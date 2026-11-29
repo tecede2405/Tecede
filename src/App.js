@@ -141,8 +141,11 @@ function App() {
                   <Route path="search/:filmSlug" element={<FilmListBySlug />} />
                   <Route path="/chi-tiet/:slug" element={<FilmInfo />} />
                   <Route path="/detail/:type" element={<ListFilm />} />
+                  <Route path="/detail/:type/:page" element={<ListFilm />} />
                   <Route path="/the-loai/:slug" element={<GenrePage />} />
+                  <Route path="/the-loai/:slug/:page" element={<GenrePage />} />
                   <Route path="/quoc-gia/:slug" element={<FilmListByCountry />} />
+                  <Route path="/quoc-gia/:slug/:page" element={<FilmListByCountry />} />
                   <Route path="/loc-phim" element={<FilterFilm />} />
                   {/* Manga */}
                   <Route path="truyen" element={<Manga />} />

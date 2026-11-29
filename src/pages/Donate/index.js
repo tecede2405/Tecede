@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   FaHandHoldingHeart,
@@ -46,6 +47,57 @@ function DonatePage() {
   const formatMoney = (money) => {
     return Number(money).toLocaleString("vi-VN") + "đ";
   };
+
+  // Thống kê Top 1 donate theo từng tháng có trong DB
+  const monthlyTopStats = useMemo(() => {
+    const monthMap = {};
+
+    donates.forEach((item) => {
+      if (!item.created_at) return;
+      const donateDate = new Date(
+        item.created_at.includes("T")
+          ? item.created_at
+          : item.created_at.replace(" ", "T")
+      );
+      if (isNaN(donateDate.getTime())) return;
+
+      const year = donateDate.getFullYear();
+      const month = donateDate.getMonth() + 1;
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+
+      if (!monthMap[key]) {
+        monthMap[key] = {
+          key,
+          monthLabel: `Tháng ${String(month).padStart(2, "0")}/${year}`,
+          donors: {},
+          count: 0,
+        };
+      }
+
+      const name = (item.nickname || "Ẩn danh").trim();
+      const amount = Number(item.amount) || 0;
+      monthMap[key].donors[name] = (monthMap[key].donors[name] || 0) + amount;
+      monthMap[key].count += 1;
+    });
+
+    return Object.values(monthMap)
+      .sort((a, b) => b.key.localeCompare(a.key))
+      .map((m) => {
+        const entries = Object.entries(m.donors);
+        const maxAmount = Math.max(...entries.map(([, amt]) => amt), 0);
+        const topNames = entries
+          .filter(([, amt]) => amt === maxAmount && maxAmount > 0)
+          .map(([name]) => name);
+
+        return {
+          key: m.key,
+          monthLabel: m.monthLabel,
+          count: m.count,
+          topNamesText: topNames.length > 0 ? topNames.join(", ") : "Chưa có",
+          maxAmount,
+        };
+      });
+  }, [donates]);
 
   if (loading) {
     return (
@@ -216,6 +268,48 @@ function DonatePage() {
             })
           )}
         </div>
+
+        {/* BẢNG THỐNG KÊ TOP DONATE CÁC THÁNG */}
+        {monthlyTopStats.length > 0 && (
+          <div className="donate-monthly-stats-section">
+            <div className="donate-monthly-header">
+              <FaCrown className="monthly-crown-icon" />
+              <h2>Bảng Thống Kê Top Donate Các Tháng</h2>
+            </div>
+
+            <div className="donate-monthly-table-card">
+              <table className="donate-monthly-table">
+                <thead>
+                  <tr>
+                    <th>Tháng</th>
+                    <th>Số lượt</th>
+                    <th>Top 1</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {monthlyTopStats.map((row) => (
+                    <tr key={row.key}>
+                      <td className="monthly-col-month">
+                        <span className="month-pill">
+                          <FaCalendarAlt className="month-icon" />
+                          <span>{row.monthLabel}</span>
+                        </span>
+                      </td>
+                      <td className="monthly-col-count">
+                        <span className="count-pill">{row.count} lượt</span>
+                      </td>
+                      <td className="monthly-col-top1">
+                        <div className="top1-cell">
+                          <span className="top1-names">{row.topNamesText}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

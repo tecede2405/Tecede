@@ -334,9 +334,29 @@ export default function FilterFilm() {
           ‹
         </button>
 
-        {start > 1 && <span>...</span>}
+        {start > 1 && (
+          <>
+            <button
+              className={`page-btn ${page === 1 ? "active" : ""}`}
+              onClick={() => setPage(1)}
+            >
+              1
+            </button>
+            {start > 2 && <span>...</span>}
+          </>
+        )}
         {pages}
-        {end < totalPages && <span>...</span>}
+        {end < totalPages && (
+          <>
+            {end < totalPages - 1 && <span>...</span>}
+            <button
+              className={`page-btn ${page === totalPages ? "active" : ""}`}
+              onClick={() => setPage(totalPages)}
+            >
+              {totalPages}
+            </button>
+          </>
+        )}
 
         <button
           disabled={page === totalPages}

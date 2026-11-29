@@ -15,6 +15,7 @@ import "./style.scss";
 // TẠO BỘ NHỚ ĐỆM (CACHE) Ở NGOÀI COMPONENT ĐỂ KHÔNG BỊ MẤT KHI RE-RENDER
 const filmCache = {};
 const commentCache = {};
+const vpPlayCache = {};
 
 // BỘ TỪ ĐIỂN ĐỂ ĐỔI TÊN NGUỒN NGẮN GỌN VÀ CHỐNG TRÙNG SERVER
 const SOURCE_NAMES = {
@@ -26,7 +27,9 @@ const SOURCE_NAMES = {
   onflix: "OF",
   nguonc: "NC",
   vm: "VM",
-  vsmov: "VM"
+  vsmov: "VM",
+  vp: "VP",
+  vipphim: "VP",
 };
 
 const DEFAULT_AVATAR = "https://ui-avatars.com/api/?name=User&background=1e293b&color=cbd5e1&size=128";
@@ -175,15 +178,18 @@ export default function FilmDetail() {
 
         const mergedServers = [];
         episodesDataToUse.forEach(src => {
-          const sourceLabel = SOURCE_NAMES[src.source] || src.source?.toUpperCase() || "Server";
+          const sourceLabel = SOURCE_NAMES[src.source?.toLowerCase()] || src.source?.toUpperCase() || "Server";
 
           (src.episodes || []).forEach(srv => {
             const serverData = srv.server_data || srv.items || [];
             const normalized = serverData.map(ep => ({
               name: ep.name,
               slug: ep.slug,
-              embedUrl: ep.link_embed || ep.embed,
-              m3u8Url: ep.link_m3u8 || ep.m3u8,
+              embedUrl: ep.link_embed || ep.embed || "",
+              m3u8Url: ep.link_m3u8 || ep.m3u8 || "",
+              subtitleUrl: ep.subtitle || "",
+              playApi: ep.play_api || "",
+              vpSlug: ep.vp_slug || "",
             }));
 
             const hasValidData = normalized.some(ep => ep.slug && ep.slug.trim() !== "");
@@ -207,7 +213,7 @@ export default function FilmDetail() {
           });
         });
 
-        const priority = { "KK": 1, "OP": 2, "OF": 3,"NC": 4, "VM": 5 };
+        const priority = { "KK": 1, "OP": 2, "OF": 3, "NC": 4, "VM": 5, "VP": 6 };
         mergedServers.sort((a, b) => {
           const rankA = priority[a.sourceName] || 99;
           const rankB = priority[b.sourceName] || 99;
@@ -281,6 +287,68 @@ export default function FilmDetail() {
     if (!episodes || episodes.length === 0) return null;
     return episodes.find((v) => v.slug === selectedEpisodeSlug) || episodes[0];
   }, [episodes, selectedEpisodeSlug]);
+
+  // Lazy-load m3u8 + subtitle cho server VP từ tập 25 trở đi (khi m3u8 rỗng và có play_api)
+  const [resolvedVpData, setResolvedVpData] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const resolveVpEpisode = async () => {
+      if (!currentVideo || currentVideo.m3u8Url || !currentVideo.playApi) {
+        if (active) setResolvedVpData(null);
+        return;
+      }
+
+      if (vpPlayCache[currentVideo.playApi]) {
+        if (active) setResolvedVpData(vpPlayCache[currentVideo.playApi]);
+        return;
+      }
+
+      try {
+        const apiBase =
+          process.env.REACT_APP_SERVER_API_URL ||
+          "https://movie1-api-worker.nguyengiaminh532.workers.dev";
+        const playUrl = currentVideo.playApi.startsWith("http")
+          ? currentVideo.playApi
+          : `${apiBase}${currentVideo.playApi}`;
+        const res = await fetch(playUrl);
+        const json = await res.json();
+        if (json?.success && (json?.data?.m3u8 || json?.data?.link_m3u8)) {
+          const resolved = {
+            playApi: currentVideo.playApi,
+            m3u8Url: json.data.m3u8 || json.data.link_m3u8 || "",
+            subtitleUrl: json.data.subtitle || "",
+          };
+          vpPlayCache[currentVideo.playApi] = resolved;
+          if (active) setResolvedVpData(resolved);
+        }
+      } catch (e) {
+        console.error("VP play_api resolve error:", e);
+      }
+    };
+
+    resolveVpEpisode();
+    return () => {
+      active = false;
+    };
+  }, [currentVideo]);
+
+  const effectiveVideo = useMemo(() => {
+    if (!currentVideo) return null;
+    if (
+      !currentVideo.m3u8Url &&
+      currentVideo.playApi &&
+      resolvedVpData &&
+      resolvedVpData.playApi === currentVideo.playApi
+    ) {
+      return {
+        ...currentVideo,
+        m3u8Url: resolvedVpData.m3u8Url,
+        subtitleUrl: resolvedVpData.subtitleUrl || currentVideo.subtitleUrl || "",
+      };
+    }
+    return currentVideo;
+  }, [currentVideo, resolvedVpData]);
 
   const isReady = !!movie && !!currentVideo && episodes.length > 0;
 
@@ -659,7 +727,7 @@ export default function FilmDetail() {
                   movie={movie}
                   servers={servers}
                   currentServer={currentServer}
-                  currentVideo={currentVideo}
+                  currentVideo={effectiveVideo}
                   episodes={episodes}
                   selectedEpisodeSlug={selectedEpisodeSlug || currentVideo?.slug}
                   onChangeServer={handleChangeServer}

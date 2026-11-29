@@ -7,14 +7,18 @@ import { formatLangBadge } from "../../utils/formatLang";
 import "./style.scss";
 
 export default function FilmListByCountry() {
-  const { slug } = useParams();
+  const { slug, page: pageParam } = useParams();
   const navigate = useNavigate();
-  const [pageInput, setPageInput] = useState(1);
+  const page = Math.max(1, parseInt(pageParam, 10) || 1);
+  const [pageInput, setPageInput] = useState(page);
   const [results, setResults] = useState([]);
   const [imageUrls, setImageUrls] = useState([]); // State lưu mảng og_image
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const setPage = (newPage) => {
+    if (newPage < 1 || newPage === page) return;
+    navigate(`/quoc-gia/${slug}/${newPage}`);
+  };
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
@@ -86,10 +90,7 @@ export default function FilmListByCountry() {
     fetchData();
   }, [slug, page]);
 
-  /* RESET PAGE KHI SLUG THAY ĐỔI */
-  useEffect(() => {
-    setPage(1);
-  }, [slug]);
+  /* PAGE ĐƯỢC QUẢN LÝ TRỰC TIẾP QUA URL */
 
   /* ================= PREVIEW LOGIC ================= */
   useEffect(() => {
@@ -201,9 +202,29 @@ export default function FilmListByCountry() {
     return (
       <div className="pagination">
         <button disabled={page === 1} onClick={() => setPage(page - 1)}>‹</button>
-        {start > 1 && <span>...</span>}
+        {start > 1 && (
+          <>
+            <button
+              className={`page-btn ${page === 1 ? "active" : ""}`}
+              onClick={() => setPage(1)}
+            >
+              1
+            </button>
+            {start > 2 && <span>...</span>}
+          </>
+        )}
         {pages}
-        {end < totalPages && <span>...</span>}
+        {end < totalPages && (
+          <>
+            {end < totalPages - 1 && <span>...</span>}
+            <button
+              className={`page-btn ${page === totalPages ? "active" : ""}`}
+              onClick={() => setPage(totalPages)}
+            >
+              {totalPages}
+            </button>
+          </>
+        )}
         <button disabled={page === totalPages} onClick={() => setPage(page + 1)}>›</button>
         <div className="page-input-wrapper">
           <input

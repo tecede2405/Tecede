@@ -25,6 +25,8 @@ const SOURCE_NAMES = {
   op: "OP",
   nc: "NC",
   nguonc: "NC",
+  vp: "VP",
+  vipphim: "VP",
 };
 
 export default function MovieDetail() {
@@ -153,7 +155,7 @@ export default function MovieDetail() {
     let list = [];
     sources.forEach((src) => {
       const sourceLabel =
-        SOURCE_NAMES[src.source] || src.source?.toUpperCase() || "Server";
+        SOURCE_NAMES[src.source?.toLowerCase()] || src.source?.toUpperCase() || "Server";
 
       (src.episodes || []).forEach((srv) => {
         const epList = srv.server_data || srv.items || [];
@@ -193,6 +195,7 @@ export default function MovieDetail() {
       OF: 3,
       NC: 4,
       VM: 5,
+      VP: 6,
     };
 
     list.sort((a, b) => {

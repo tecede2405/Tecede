@@ -198,6 +198,62 @@ export default function HlsPlayer({
     );
   }, [activeServerObj, currentVideo]);
 
+  const vpSubtitleUrl = useMemo(() => {
+    const isVp =
+      activeServerObj?.sourceName?.toUpperCase() === "VP" ||
+      activeServerObj?.server_name?.toUpperCase().startsWith("VP");
+    if (isVp && currentVideo?.subtitleUrl) {
+      return currentVideo.subtitleUrl;
+    }
+    return "";
+  }, [activeServerObj, currentVideo?.subtitleUrl]);
+
+  // Bật phụ đề VTT mặc định cho server VP và nâng vị trí sub cao hơn
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || !vpSubtitleUrl) return;
+
+    const adjustCuePosition = (track) => {
+      if (!track || !track.cues) return;
+      for (let i = 0; i < track.cues.length; i++) {
+        const cue = track.cues[i];
+        try {
+          cue.snapToLines = false;
+          cue.line = 82;
+          if ("lineAlign" in cue) cue.lineAlign = "end";
+        } catch (e) {}
+      }
+    };
+
+    const enableTrack = () => {
+      if (v.textTracks && v.textTracks.length > 0) {
+        for (let i = 0; i < v.textTracks.length; i++) {
+          const track = v.textTracks[i];
+          track.mode = i === 0 ? "showing" : "disabled";
+          if (i === 0) adjustCuePosition(track);
+        }
+      }
+    };
+
+    enableTrack();
+    const t1 = setTimeout(enableTrack, 300);
+    const t2 = setTimeout(enableTrack, 1000);
+
+    const trackEl = v.querySelector("track");
+    const onTrackLoad = () => enableTrack();
+    if (trackEl) {
+      trackEl.addEventListener("load", onTrackLoad);
+    }
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      if (trackEl) {
+        trackEl.removeEventListener("load", onTrackLoad);
+      }
+    };
+  }, [vpSubtitleUrl, currentVideo?.m3u8Url]);
+
   // Reset skip ad khi đổi tập hoặc server
   useEffect(() => {
     adSkippedRef.current = false;
@@ -1584,7 +1640,18 @@ export default function HlsPlayer({
             preload="auto"
             crossOrigin="anonymous"
             poster={posterUrl || thumbUrl}
-          />
+          >
+            {vpSubtitleUrl && (
+              <track
+                key={vpSubtitleUrl}
+                kind="subtitles"
+                label="Tiếng Việt"
+                srcLang="vi"
+                src={vpSubtitleUrl}
+                default
+              />
+            )}
+          </video>
         )}
 
         {/* LOADING BUFFER SPINNER */}

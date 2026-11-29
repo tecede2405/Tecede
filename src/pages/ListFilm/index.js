@@ -8,7 +8,7 @@ import { useMovies } from "../../context/MoviesContext";
 import "./style.scss";
 
 export default function FilmListByType() {
-  const { type } = useParams();
+  const { type, page: pageParam } = useParams();
 
   const [search, setSearch] = useState("");
   const [hoverFilm, setHoverFilm] = useState(null);
@@ -42,26 +42,20 @@ export default function FilmListByType() {
 
   /* ===================== PHÂN TRANG (27 ITEMS / PAGE) ===================== */
   const ITEMS_PER_PAGE = 27;
-  const [page, setPage] = useState(1);
-  const [pageInput, setPageInput] = useState(1);
   const totalPages = Math.ceil(results.length / ITEMS_PER_PAGE) || 1;
-
-  useEffect(() => {
-    setPage(1);
-    setPageInput(1);
-    setHoverFilm(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [type]);
+  const parsedPage = Math.max(1, parseInt(pageParam, 10) || 1);
+  const page = results.length > 0 ? Math.min(parsedPage, totalPages) : parsedPage;
+  const [pageInput, setPageInput] = useState(page);
 
   useEffect(() => {
     setPageInput(page);
     setHoverFilm(null);
-  }, [page]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [type, page]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > totalPages || newPage === page) return;
-    setPage(newPage);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigate(`/detail/${type}/${newPage}`);
   };
 
   const handlePageSubmit = () => {
@@ -70,8 +64,9 @@ export default function FilmListByType() {
     if (isNaN(newPage)) return;
     if (newPage < 1) newPage = 1;
     if (newPage > totalPages) newPage = totalPages;
-    setPage(newPage);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (newPage !== page) {
+      navigate(`/detail/${type}/${newPage}`);
+    }
   };
 
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
@@ -104,9 +99,29 @@ export default function FilmListByType() {
         >
           ‹
         </button>
-        {start > 1 && <span>...</span>}
+        {start > 1 && (
+          <>
+            <button
+              className={`page-btn ${page === 1 ? "active" : ""}`}
+              onClick={() => handlePageChange(1)}
+            >
+              1
+            </button>
+            {start > 2 && <span>...</span>}
+          </>
+        )}
         {pages}
-        {end < totalPages && <span>...</span>}
+        {end < totalPages && (
+          <>
+            {end < totalPages - 1 && <span>...</span>}
+            <button
+              className={`page-btn ${page === totalPages ? "active" : ""}`}
+              onClick={() => handlePageChange(totalPages)}
+            >
+              {totalPages}
+            </button>
+          </>
+        )}
         <button
           disabled={page === totalPages}
           onClick={() => handlePageChange(page + 1)}

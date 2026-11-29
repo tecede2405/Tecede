@@ -2270,18 +2270,6 @@ function MusicCategory({ isPlaylistView = false }) {
                           ).padStart(2, "0")}
                         </div>
 
-                        {/* AVATAR COMMENT MARKERS ON WAVEFORM */}
-                        <div className="sc-waveform-avatars">
-                          {[12, 28, 42, 60, 75].map((pos, aIdx) => (
-                            <img
-                              key={aIdx}
-                              src={`https://i.pravatar.cc/40?img=${aIdx * 7 + 10}`}
-                              alt="user"
-                              className="sc-comment-avatar"
-                              style={{ left: `${pos}%` }}
-                            />
-                          ))}
-                        </div>
                       </div>
                     </div>
 

@@ -4052,10 +4052,6 @@ export default function WatchPartyPage() {
             <h1 className="hero-title">
               Phòng Xem Chung <span className="highlight-text">Trực Tiếp</span>
             </h1>
-            <p className="hero-desc">
-              Xem phim cùng bạn bè theo thời gian thực, tự động đồng bộ và chat
-              trực tiếp mà không cần cài đặt phần mềm.
-            </p>
 
             <div className="hero-actions">
               <button
@@ -4132,10 +4128,6 @@ export default function WatchPartyPage() {
             <div className="empty-rooms-card">
               <FaUsers className="empty-icon" />
               <h3>Chưa có phòng xem nào đang mở</h3>
-              <p>
-                Hãy là người đầu tiên tạo phòng xem chung để cùng thưởng thức
-                phim với bạn bè!
-              </p>
               <button
                 className="btn-create-empty"
                 onClick={handleOpenCreateModal}

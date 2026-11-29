@@ -16,10 +16,31 @@ import { Helmet } from "react-helmet-async";
 import Swal from "sweetalert2";
 import "./style.scss";
 
-const TV_CODE = "1406972";
-const SHORT_URL = "https://aftv.news/1406972";
-const DESTINATION_URL = "https://github.com/tecede2405/tecede2405/releases/download/v1.0.3/TecedeTV-V2.0.0.apk";
+const TV_CODE = "9698929";
+const SHORT_URL = "https://aftv.news/9698929";
+const DESTINATION_URL = "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.1.apk";
 const APP_SCREENSHOT = "https://i.ibb.co/WWshyKxG/Anh-chup-man-hinh-2026-07-27-143100.webp";
+
+const APP_VERSIONS = [
+  {
+    version: "TecedeTV v2.0.1",
+    isLatest: true,
+    code: "9698929",
+    apkUrl: "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.1.apk",
+  },
+  {
+    version: "TecedeTV v2.0.0",
+    isLatest: false,
+    code: "1406972",
+    apkUrl: "https://github.com/tecede2405/tecede2405/releases/download/v1.0.3/TecedeTV-V2.0.0.apk",
+  },
+  {
+    version: "TecedeTV v1.0.3.1",
+    isLatest: false,
+    code: "5196013",
+    apkUrl: "https://github.com/tecede2405/tecede2405/releases/download/v1.0.3/TecedeTV-V1.0.3.1.apk",
+  },
+];
 
 export default function DownloadAppTV() {
   const [copiedCode, setCopiedCode] = useState(false);
@@ -66,9 +87,9 @@ export default function DownloadAppTV() {
       title: "Tải TecedeTV cho Android TV",
       html: `
         <div style="font-size: 14px; color: #cbd5e1; text-align: left; line-height: 1.6;">
-          <p><strong>Phiên bản:</strong> TecedeTV v2.0.0</p>
+          <p><strong>Phiên bản:</strong> TecedeTV v2.0.1</p>
           <p><strong>Dung lượng:</strong> ~25 MB</p>
-          <p><strong>Tệp cài đặt:</strong> <code style="color: #38bdf8;">TecedeTV-V2.0.0.apk</code></p>
+          <p><strong>Tệp cài đặt:</strong> <code style="color: #38bdf8;">TecedeTV-V2.0.1.apk</code></p>
           <p style="margin-top: 10px; color: #94a3b8; font-size: 13px;">Bạn sẽ được tải trực tiếp tệp APK cài đặt an toàn.</p>
         </div>
       `,
@@ -94,7 +115,7 @@ export default function DownloadAppTV() {
         <title>Tải TecedeTV - Ứng dụng xem phim chuyên biệt cho Android TV & Smart TV</title>
         <meta 
           name="description" 
-          content="Cài đặt TecedeTV trên Android TV qua ứng dụng Downloader với mã 1406972 hoặc tải trực tiếp file APK mượt mà, chất lượng cao, tối ưu Remote." 
+          content="Cài đặt TecedeTV trên Android TV qua ứng dụng Downloader với mã 9698929 hoặc tải trực tiếp file APK mượt mà, chất lượng cao, tối ưu Remote." 
         />
       </Helmet>
 
@@ -245,7 +266,7 @@ export default function DownloadAppTV() {
                 {/* PRIMARY ACTION BUTTON */}
                 <button className="btn-tv-download-main" onClick={handleDownloadClick}>
                   <FaDownload className="btn-icon" />
-                  <span>Tải TecedeTV APK (v2.0.0)</span>
+                  <span>Tải TecedeTV APK (v2.0.1)</span>
                 </button>
 
               </div>
@@ -311,6 +332,64 @@ export default function DownloadAppTV() {
             <div className="note-content">
               <strong>Lưu ý cho lần cài đầu tiên:</strong> Nếu TV hiển thị cảnh báo chặn cài ứng dụng từ nguồn ngoài, vào <em>Cài đặt TV &rarr; Ứng dụng &rarr; Quyền truy cập đặc biệt &rarr; Cài đặt ứng dụng không rõ nguồn gốc &rarr; Bật Cho phép cho app Downloader</em>.
             </div>
+          </div>
+        </div>
+
+        {/* ================= BẢNG CÁC PHIÊN BẢN ================= */}
+        <div className="versions-section">
+          <div className="section-title-wrap text-center">
+            <h3 className="section-title">Danh Sách Phiên Bản TecedeTV</h3>
+            <p className="section-subtitle">
+              Chọn phiên bản mới nhất hoặc tải lại các bản cũ nếu thiết bị TV của bạn cần tương thích tốt hơn
+            </p>
+          </div>
+
+          <div className="versions-table-card">
+            <table className="versions-table">
+              <thead>
+                <tr>
+                  <th>Tên phiên bản</th>
+                  <th>Mã AFTVnews</th>
+                  <th>Tải xuống</th>
+                </tr>
+              </thead>
+              <tbody>
+                {APP_VERSIONS.map((item) => (
+                  <tr key={item.code} className={item.isLatest ? "is-latest" : ""}>
+                    <td>
+                      <div className="version-name-cell">
+                        <span className="version-name">{item.version}</span>
+                        {item.isLatest && (
+                          <span className="version-badge-latest">Mới nhất</span>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="version-code-btn"
+                        onClick={() => copyToClipboard(item.code, "code")}
+                        title="Bấm để sao chép mã Downloader"
+                      >
+                        <span>{item.code}</span>
+                        <FaCopy className="copy-mini-icon" />
+                      </button>
+                    </td>
+                    <td>
+                      <a
+                        href={item.apkUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="version-dl-btn"
+                      >
+                        <FaDownload />
+                        <span>Tải APK</span>
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
 

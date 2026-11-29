@@ -69,6 +69,30 @@
     border: none;
   }
 
+  .video-core::cue {
+    background-color: transparent !important;
+    background: transparent !important;
+    color: #ffffff;
+    font-family: "Roboto", "Noto Sans", "Segoe UI", Arial, sans-serif;
+    font-size: clamp(16px, 2.4vw, 22px);
+    font-weight: 700;
+    line-height: 1.35;
+
+    @media (min-width: 769px) {
+      font-size: clamp(22px, 2.8vw, 34px);
+    }
+    text-shadow:
+      -2px -2px 0 #000,
+      0 -2px 0 #000,
+      2px -2px 0 #000,
+      -2px 0 0 #000,
+      2px 0 0 #000,
+      -2px 2px 0 #000,
+      0 2px 0 #000,
+      2px 2px 0 #000,
+      0 3px 6px rgba(0, 0, 0, 0.85);
+  }
+
   .embed-frame {
     z-index: 5;
   }
