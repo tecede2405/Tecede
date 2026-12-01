@@ -198,20 +198,39 @@ export default function HlsPlayer({
     );
   }, [activeServerObj, currentVideo]);
 
-  const vpSubtitleUrl = useMemo(() => {
-    const isVp =
-      activeServerObj?.sourceName?.toUpperCase() === "VP" ||
-      activeServerObj?.server_name?.toUpperCase().startsWith("VP");
-    if (isVp && currentVideo?.subtitleUrl) {
-      return currentVideo.subtitleUrl;
-    }
-    return "";
-  }, [activeServerObj, currentVideo?.subtitleUrl]);
+  const externalSubtitles = useMemo(() => {
+    const srcName = activeServerObj?.sourceName?.toUpperCase() || "";
+    const srvName = activeServerObj?.server_name?.toUpperCase() || "";
+    const isVp = srcName === "VP" || srvName.startsWith("VP");
 
-  // Bật phụ đề VTT mặc định cho server VP và nâng vị trí sub cao hơn
+    if (!isVp) return [];
+
+    const list = Array.isArray(currentVideo?.subtitlesList)
+      ? currentVideo.subtitlesList.filter((s) => s && s.url)
+      : [];
+    if (list.length > 0) return list;
+
+    if (currentVideo?.subtitleUrl) {
+      return [
+        {
+          code: "vie",
+          name: "Tiếng Việt",
+          url: currentVideo.subtitleUrl,
+        },
+      ];
+    }
+    return [];
+  }, [activeServerObj, currentVideo?.subtitlesList, currentVideo?.subtitleUrl]);
+
+  // Bật phụ đề VTT mặc định (ưu tiên Tiếng Việt) cho server VP & VM và nâng vị trí sub cao hơn
   useEffect(() => {
     const v = videoRef.current;
-    if (!v || !vpSubtitleUrl) return;
+    if (!v || externalSubtitles.length === 0) return;
+
+    const defaultIdx = Math.max(
+      0,
+      externalSubtitles.findIndex((s) => s.code === "vie")
+    );
 
     const adjustCuePosition = (track) => {
       if (!track || !track.cues) return;
@@ -227,10 +246,12 @@ export default function HlsPlayer({
 
     const enableTrack = () => {
       if (v.textTracks && v.textTracks.length > 0) {
+        const activeIdx =
+          defaultIdx < v.textTracks.length ? defaultIdx : 0;
         for (let i = 0; i < v.textTracks.length; i++) {
           const track = v.textTracks[i];
-          track.mode = i === 0 ? "showing" : "disabled";
-          if (i === 0) adjustCuePosition(track);
+          track.mode = i === activeIdx ? "showing" : "disabled";
+          adjustCuePosition(track);
         }
       }
     };
@@ -239,20 +260,16 @@ export default function HlsPlayer({
     const t1 = setTimeout(enableTrack, 300);
     const t2 = setTimeout(enableTrack, 1000);
 
-    const trackEl = v.querySelector("track");
+    const trackEls = Array.from(v.querySelectorAll("track"));
     const onTrackLoad = () => enableTrack();
-    if (trackEl) {
-      trackEl.addEventListener("load", onTrackLoad);
-    }
+    trackEls.forEach((el) => el.addEventListener("load", onTrackLoad));
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
-      if (trackEl) {
-        trackEl.removeEventListener("load", onTrackLoad);
-      }
+      trackEls.forEach((el) => el.removeEventListener("load", onTrackLoad));
     };
-  }, [vpSubtitleUrl, currentVideo?.m3u8Url]);
+  }, [externalSubtitles, currentVideo?.m3u8Url]);
 
   // Reset skip ad khi đổi tập hoặc server
   useEffect(() => {
@@ -1641,16 +1658,27 @@ export default function HlsPlayer({
             crossOrigin="anonymous"
             poster={posterUrl || thumbUrl}
           >
-            {vpSubtitleUrl && (
-              <track
-                key={vpSubtitleUrl}
-                kind="subtitles"
-                label="Tiếng Việt"
-                srcLang="vi"
-                src={vpSubtitleUrl}
-                default
-              />
-            )}
+            {externalSubtitles.map((sub, idx) => {
+              const isDefault =
+                sub.code === "vie" ||
+                (!externalSubtitles.some((s) => s.code === "vie") && idx === 0);
+              const label =
+                sub.code === "vie"
+                  ? "Tiếng Việt"
+                  : sub.code === "eng"
+                  ? "English"
+                  : sub.name || "Phụ đề";
+              return (
+                <track
+                  key={sub.url}
+                  kind="subtitles"
+                  label={label}
+                  srcLang={sub.code || "vi"}
+                  src={sub.url}
+                  default={isDefault}
+                />
+              );
+            })}
           </video>
         )}
 

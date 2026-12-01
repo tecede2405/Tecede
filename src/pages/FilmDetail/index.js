@@ -188,6 +188,7 @@ export default function FilmDetail() {
               embedUrl: ep.link_embed || ep.embed || "",
               m3u8Url: ep.link_m3u8 || ep.m3u8 || "",
               subtitleUrl: ep.subtitle || "",
+              subtitlesList: Array.isArray(ep.subtitles) ? ep.subtitles : [],
               playApi: ep.play_api || "",
               vpSlug: ep.vp_slug || "",
             }));
@@ -288,22 +289,30 @@ export default function FilmDetail() {
     return episodes.find((v) => v.slug === selectedEpisodeSlug) || episodes[0];
   }, [episodes, selectedEpisodeSlug]);
 
-  // Lazy-load m3u8 + subtitle cho server VP từ tập 25 trở đi (khi m3u8 rỗng và có play_api)
+  // Lazy-load m3u8 + subtitle + subtitlesList cho server VP (tập 25+) và VM (tập 13+) khi m3u8 rỗng và có play_api
   const [resolvedVpData, setResolvedVpData] = useState(null);
+  const [resolvingPlay, setResolvingPlay] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const resolveVpEpisode = async () => {
+    const resolveOnDemandEpisode = async () => {
       if (!currentVideo || currentVideo.m3u8Url || !currentVideo.playApi) {
-        if (active) setResolvedVpData(null);
+        if (active) {
+          setResolvedVpData(null);
+          setResolvingPlay(false);
+        }
         return;
       }
 
       if (vpPlayCache[currentVideo.playApi]) {
-        if (active) setResolvedVpData(vpPlayCache[currentVideo.playApi]);
+        if (active) {
+          setResolvedVpData(vpPlayCache[currentVideo.playApi]);
+          setResolvingPlay(false);
+        }
         return;
       }
 
+      if (active) setResolvingPlay(true);
       try {
         const apiBase =
           process.env.REACT_APP_SERVER_API_URL ||
@@ -313,21 +322,26 @@ export default function FilmDetail() {
           : `${apiBase}${currentVideo.playApi}`;
         const res = await fetch(playUrl);
         const json = await res.json();
-        if (json?.success && (json?.data?.m3u8 || json?.data?.link_m3u8)) {
+        if (json?.success && json?.data) {
           const resolved = {
             playApi: currentVideo.playApi,
             m3u8Url: json.data.m3u8 || json.data.link_m3u8 || "",
             subtitleUrl: json.data.subtitle || "",
+            subtitlesList: Array.isArray(json.data.subtitles)
+              ? json.data.subtitles
+              : [],
           };
           vpPlayCache[currentVideo.playApi] = resolved;
           if (active) setResolvedVpData(resolved);
         }
       } catch (e) {
-        console.error("VP play_api resolve error:", e);
+        console.error("play_api resolve error:", e);
+      } finally {
+        if (active) setResolvingPlay(false);
       }
     };
 
-    resolveVpEpisode();
+    resolveOnDemandEpisode();
     return () => {
       active = false;
     };
@@ -345,6 +359,10 @@ export default function FilmDetail() {
         ...currentVideo,
         m3u8Url: resolvedVpData.m3u8Url,
         subtitleUrl: resolvedVpData.subtitleUrl || currentVideo.subtitleUrl || "",
+        subtitlesList:
+          resolvedVpData.subtitlesList?.length > 0
+            ? resolvedVpData.subtitlesList
+            : currentVideo.subtitlesList || [],
       };
     }
     return currentVideo;
@@ -385,9 +403,9 @@ export default function FilmDetail() {
     return Boolean(
       srv?.sourceName?.toUpperCase() === "VM" ||
       srv?.server_name?.toUpperCase().includes("VM") ||
-      (!currentVideo?.m3u8Url && currentVideo?.embedUrl)
+      (!effectiveVideo?.m3u8Url && !resolvingPlay && effectiveVideo?.embedUrl)
     );
-  }, [servers, currentServer, currentVideo]);
+  }, [servers, currentServer, effectiveVideo, resolvingPlay]);
 
   const shouldUseIframe = useMemo(() => {
     if (isVmServer) return true;
