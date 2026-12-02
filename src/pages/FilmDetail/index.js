@@ -372,16 +372,21 @@ export default function FilmDetail() {
 
   const currentServerObj = servers[currentServer];
 
-  const isKkOrNcServer = useMemo(() => {
+  const isAdmin = user?.role === "admin";
+
+  const isKkServer = useMemo(() => {
     const sName = currentServerObj?.sourceName?.toUpperCase() || "";
     const sFullName = currentServerObj?.server_name?.toUpperCase() || "";
-    return Boolean(
-      sName === "KK" ||
-      sName === "NC" ||
-      sFullName.includes("KK") ||
-      sFullName.includes("NC")
-    );
+    return Boolean(sName === "KK" || sFullName.includes("KK"));
   }, [currentServerObj]);
+
+  const isNcServer = useMemo(() => {
+    const sName = currentServerObj?.sourceName?.toUpperCase() || "";
+    const sFullName = currentServerObj?.server_name?.toUpperCase() || "";
+    return Boolean(sName === "NC" || sFullName.includes("NC"));
+  }, [currentServerObj]);
+
+  const shouldShowPlayMode = isKkServer || (isNcServer && isAdmin);
 
   const [playMode, setPlayMode] = useState(() => {
     try {
@@ -409,9 +414,10 @@ export default function FilmDetail() {
 
   const shouldUseIframe = useMemo(() => {
     if (isVmServer) return true;
-    if (isKkOrNcServer && playMode === "iframe") return true;
+    if (isNcServer && !isAdmin) return true;
+    if (shouldShowPlayMode && playMode === "iframe") return true;
     return false;
-  }, [isVmServer, isKkOrNcServer, playMode]);
+  }, [isVmServer, isNcServer, isAdmin, shouldShowPlayMode, playMode]);
 
   const currentIndex = useMemo(() => {
     return episodes.findIndex((v) => v.slug === currentVideo?.slug);
@@ -773,8 +779,8 @@ export default function FilmDetail() {
               ))}
             </div>
 
-            {/* Chế độ nguồn phát: IF (cũ) / HLS (mới) cho Server KK hoặc NC */}
-            {isKkOrNcServer && (
+            {/* Chế độ nguồn phát: IF (cũ) / HLS (mới) cho Server KK hoặc NC (admin) */}
+            {shouldShowPlayMode && (
               <div className="play-mode-container mt-3 mb-2">
                 <div className="play-mode-label">
                   <MdOutlineTune /> Chế độ nguồn phát:
