@@ -12,6 +12,27 @@
  */
 
 export const PRESETS = {
+  tiktok: {
+    id: "tiktok",
+    name: "TikTok Boost",
+    icon: "🔥",
+    desc: "Chất âm mạng xã hội sôi động: Bass chắc nảy, giọng hát nổi bật, âm lượng dày và bắt tai",
+    subBass: 4.5,   // Bass ấm và đầy
+    punch: 3.8,     // Nhấn mạnh nhịp trống Kick/Bass (110Hz)
+    warmth: -1.0,   // Cắt nhẹ 240Hz để tiếng không bị đục/ùm khi nén mạnh
+    mid: 2.8,       // Đẩy rõ giọng hát & giai điệu (3.1kHz)
+    treble: 4.2,    // Sáng tiếng, bắt tai
+    spatial: 35,    // Giữ không gian vừa phải để tiếng đánh thẳng vào tai, không bị loãng
+    reverb: 4,      // Gần như khô hoàn toàn để giữ độ sắc nét
+    compress: true, // Kích hoạt nén dày tiếng
+  },
+  vshape: {
+    id: "vshape",
+    name: "V-Shape",
+    icon: "⚡",
+    desc: "Android AudioFX: BassBoost 100%, EQ 5 dải V-Shape (nhấn Bass/Treble, giữ Mid sạch, nâng Vocal), Loudness +6dB & Virtualizer 50%",
+    isVShape: true,
+  },
   atmos: {
     id: "atmos",
     name: "Dolby Atmos",
@@ -202,6 +223,10 @@ class SpatialAudioEngine {
     this.vocalFilter = null;
     this.airFilter = null;
 
+    // Punch Compressor & Makeup Gain (DSP branch)
+    this.dspCompressor = null;
+    this.dspMakeupGain = null;
+
     // Constant-Power Mid/Side (M/S) 3D Spatial Widener
     this.msSplitter = null;
     this.msMerger = null;
@@ -233,9 +258,32 @@ class SpatialAudioEngine {
     this.transparentLimiter = null;
     this.masterGain = null;
 
+    // Dedicated Android AudioFX-style V-Shape Branch (Isolated from other presets)
+    this.vshapePreGain = null;
+    this.vshapeGain = null;
+    this.vshapeBassBoost = null;
+    this.vshapeEq0 = null;
+    this.vshapeEq1 = null;
+    this.vshapeEq2 = null;
+    this.vshapeEq3 = null;
+    this.vshapeEq4 = null;
+    this.vshapeSplitter = null;
+    this.vshapeMerger = null;
+    this.vshapeMidL = null;
+    this.vshapeMidR = null;
+    this.vshapeMidBus = null;
+    this.vshapeMidOut = null;
+    this.vshapeSideL = null;
+    this.vshapeSideR = null;
+    this.vshapeSideBus = null;
+    this.vshapeSideWidth = null;
+    this.vshapeSideInvertR = null;
+    this.vshapeLoudnessGain = null;
+    this.vshapeCompressor = null;
+
     // State
     this.isEnabled = false;
-    this.currentPreset = "atmos";
+    this.currentPreset = "tiktok";
     this.currentIntensity = 80;
     this.customSettings = { ...DEFAULT_CUSTOM_SETTINGS };
   }
@@ -305,11 +353,16 @@ class SpatialAudioEngine {
       this.bypassGain = this.audioCtx.createGain();
       this.dspPreGain = this.audioCtx.createGain();
       this.dspGain = this.audioCtx.createGain();
+      this.vshapePreGain = this.audioCtx.createGain();
+      this.vshapeGain = this.audioCtx.createGain();
 
       this.isEnabled = !!initialEnabled;
+      const startVShape = this.isEnabled && this.currentPreset === "vshape";
       this.bypassGain.gain.value = this.isEnabled ? 0.0 : 1.0;
-      this.dspPreGain.gain.value = this.isEnabled ? 0.85 : 0.0;
-      this.dspGain.gain.value = this.isEnabled ? 1.0 : 0.0;
+      this.dspPreGain.gain.value = this.isEnabled && !startVShape ? 0.85 : 0.0;
+      this.dspGain.gain.value = this.isEnabled && !startVShape ? 1.0 : 0.0;
+      this.vshapePreGain.gain.value = startVShape ? 0.55 : 0.0;
+      this.vshapeGain.gain.value = startVShape ? 1.0 : 0.0;
 
       // NHÁNH ORIGIN (BYPASS)
       this.source.connect(this.bypassGain);
@@ -320,7 +373,7 @@ class SpatialAudioEngine {
       // ==========================================
       this.subBassFilter = this.audioCtx.createBiquadFilter();
       this.subBassFilter.type = "lowshelf";
-      this.subBassFilter.frequency.value = 58;
+      this.subBassFilter.frequency.value = 75;
 
       this.punchFilter = this.audioCtx.createBiquadFilter();
       this.punchFilter.type = "peaking";
@@ -339,7 +392,19 @@ class SpatialAudioEngine {
 
       this.airFilter = this.audioCtx.createBiquadFilter();
       this.airFilter.type = "highshelf";
-      this.airFilter.frequency.value = 13000;
+      this.airFilter.frequency.value = 9500;
+
+      // Tạo bộ nén tạo lực (Punch Compressor) cho nhánh DSP
+      this.dspCompressor = this.audioCtx.createDynamicsCompressor();
+      this.dspCompressor.threshold.value = -16; // Bắt đầu nén ở mức trung bình
+      this.dspCompressor.knee.value = 12;
+      this.dspCompressor.ratio.value = 3.5;     // Nén vừa đủ làm dày tiếng, không gây tiếng nổ
+      this.dspCompressor.attack.value = 0.012;  // 12ms: Giữ nguyên cú đấm của tiếng trống
+      this.dspCompressor.release.value = 0.18;  // 180ms: Đẩy phần đuôi âm thanh lên đầy đặn
+
+      // Bù âm lượng sau khi nén để nhạc luôn căng đầy (Makeup Gain)
+      this.dspMakeupGain = this.audioCtx.createGain();
+      this.dspMakeupGain.gain.value = 1.25; // Tăng lại ~ +2dB bù cho headroomFactor
 
       // ==========================================
       // 5. CONSTANT-POWER MID/SIDE (M/S) 3D SPATIAL MATRIX
@@ -409,16 +474,18 @@ class SpatialAudioEngine {
       // 8. ĐI DÂY KẾT NỐI SƠ ĐỒ ÂM HỌC (AUDIO GRAPH)
       // ==========================================
 
-      // Nhánh DSP EQ
+      // Nhánh DSP EQ -> Punch Compressor -> Makeup Gain
       this.source.connect(this.dspPreGain);
       this.dspPreGain.connect(this.subBassFilter);
       this.subBassFilter.connect(this.punchFilter);
       this.punchFilter.connect(this.warmFilter);
       this.warmFilter.connect(this.vocalFilter);
       this.vocalFilter.connect(this.airFilter);
+      this.airFilter.connect(this.dspCompressor);
+      this.dspCompressor.connect(this.dspMakeupGain);
 
       // Tách M/S
-      this.airFilter.connect(this.msSplitter);
+      this.dspMakeupGain.connect(this.msSplitter);
 
       // Mid Bus
       this.msSplitter.connect(this.midGainL, 0);
@@ -447,7 +514,7 @@ class SpatialAudioEngine {
       this.msMerger.connect(this.dspGain);
 
       // Early Reflections Ambience
-      this.airFilter.connect(this.reverbHp);
+      this.dspMakeupGain.connect(this.reverbHp);
       this.reverbHp.connect(this.reverbLp);
       this.reverbLp.connect(this.reverbDelayL);
       this.reverbLp.connect(this.reverbDelayR);
@@ -464,6 +531,109 @@ class SpatialAudioEngine {
       } else {
         this.dspGain.connect(this.sumNode);
       }
+
+      // ==========================================
+      // 8B. DEDICATED ANDROID AUDIOFX V-SHAPE BRANCH (ISOLATED)
+      // BassBoost (100%) -> 5-Band V-Shape EQ -> Virtualizer (50%) -> Loudness (+6dB) + Compressor
+      // ==========================================
+      this.vshapeBassBoost = this.audioCtx.createBiquadFilter();
+      this.vshapeBassBoost.type = "lowshelf";
+      this.vshapeBassBoost.frequency.value = 90;
+      this.vshapeBassBoost.gain.value = 5.0;
+
+      this.vshapeEq0 = this.audioCtx.createBiquadFilter();
+      this.vshapeEq0.type = "lowshelf";
+      this.vshapeEq0.frequency.value = 60;
+      this.vshapeEq0.gain.value = 4.8; // 80%
+
+      this.vshapeEq1 = this.audioCtx.createBiquadFilter();
+      this.vshapeEq1.type = "peaking";
+      this.vshapeEq1.frequency.value = 230;
+      this.vshapeEq1.Q.value = 1.0;
+      this.vshapeEq1.gain.value = 3.0; // 50%
+
+      this.vshapeEq2 = this.audioCtx.createBiquadFilter();
+      this.vshapeEq2.type = "peaking";
+      this.vshapeEq2.frequency.value = 910;
+      this.vshapeEq2.Q.value = 1.0;
+      this.vshapeEq2.gain.value = 0.0; // 0%
+
+      this.vshapeEq3 = this.audioCtx.createBiquadFilter();
+      this.vshapeEq3.type = "peaking";
+      this.vshapeEq3.frequency.value = 3600;
+      this.vshapeEq3.Q.value = 1.0;
+      this.vshapeEq3.gain.value = 2.4; // 40% Vocal
+
+      this.vshapeEq4 = this.audioCtx.createBiquadFilter();
+      this.vshapeEq4.type = "highshelf";
+      this.vshapeEq4.frequency.value = 14000;
+      this.vshapeEq4.gain.value = 4.2; // 70% Clarity
+
+      this.vshapeSplitter = this.audioCtx.createChannelSplitter(2);
+      this.vshapeMerger = this.audioCtx.createChannelMerger(2);
+
+      this.vshapeMidL = this.audioCtx.createGain();
+      this.vshapeMidL.gain.value = 0.5;
+      this.vshapeMidR = this.audioCtx.createGain();
+      this.vshapeMidR.gain.value = 0.5;
+      this.vshapeMidBus = this.audioCtx.createGain();
+      this.vshapeMidBus.gain.value = 1.0;
+      this.vshapeMidOut = this.audioCtx.createGain();
+      this.vshapeMidOut.gain.value = 0.985;
+
+      this.vshapeSideL = this.audioCtx.createGain();
+      this.vshapeSideL.gain.value = 0.5;
+      this.vshapeSideR = this.audioCtx.createGain();
+      this.vshapeSideR.gain.value = -0.5;
+      this.vshapeSideBus = this.audioCtx.createGain();
+      this.vshapeSideBus.gain.value = 1.0;
+      this.vshapeSideWidth = this.audioCtx.createGain();
+      this.vshapeSideWidth.gain.value = 1.5; // Virtualizer 50%
+      this.vshapeSideInvertR = this.audioCtx.createGain();
+      this.vshapeSideInvertR.gain.value = -1.0;
+
+      this.vshapeLoudnessGain = this.audioCtx.createGain();
+      this.vshapeLoudnessGain.gain.value = 1.995; // +6 dB LoudnessEnhancer
+
+      this.vshapeCompressor = this.audioCtx.createDynamicsCompressor();
+      this.vshapeCompressor.threshold.value = -14;
+      this.vshapeCompressor.knee.value = 12;
+      this.vshapeCompressor.ratio.value = 4.0;
+      this.vshapeCompressor.attack.value = 0.005;
+      this.vshapeCompressor.release.value = 0.15;
+
+      // Đi dây nhánh V-Shape
+      this.source.connect(this.vshapePreGain);
+      this.vshapePreGain.connect(this.vshapeBassBoost);
+      this.vshapeBassBoost.connect(this.vshapeEq0);
+      this.vshapeEq0.connect(this.vshapeEq1);
+      this.vshapeEq1.connect(this.vshapeEq2);
+      this.vshapeEq2.connect(this.vshapeEq3);
+      this.vshapeEq3.connect(this.vshapeEq4);
+      this.vshapeEq4.connect(this.vshapeSplitter);
+
+      this.vshapeSplitter.connect(this.vshapeMidL, 0);
+      this.vshapeSplitter.connect(this.vshapeMidR, 1);
+      this.vshapeMidL.connect(this.vshapeMidBus);
+      this.vshapeMidR.connect(this.vshapeMidBus);
+      this.vshapeMidBus.connect(this.vshapeMidOut);
+
+      this.vshapeSplitter.connect(this.vshapeSideL, 0);
+      this.vshapeSplitter.connect(this.vshapeSideR, 1);
+      this.vshapeSideL.connect(this.vshapeSideBus);
+      this.vshapeSideR.connect(this.vshapeSideBus);
+      this.vshapeSideBus.connect(this.vshapeSideWidth);
+
+      this.vshapeMidOut.connect(this.vshapeMerger, 0, 0);
+      this.vshapeSideWidth.connect(this.vshapeMerger, 0, 0);
+      this.vshapeMidOut.connect(this.vshapeMerger, 0, 1);
+      this.vshapeSideWidth.connect(this.vshapeSideInvertR);
+      this.vshapeSideInvertR.connect(this.vshapeMerger, 0, 1);
+
+      this.vshapeMerger.connect(this.vshapeLoudnessGain);
+      this.vshapeLoudnessGain.connect(this.vshapeCompressor);
+      this.vshapeCompressor.connect(this.vshapeGain);
+      this.vshapeGain.connect(this.sumNode);
 
       // ==========================================
       // 9. MASTER STAGE (CHỐNG NỔ & BẢO VỆ MÀNG LOA TUYỆT ĐỐI)
@@ -590,7 +760,6 @@ class SpatialAudioEngine {
 
     if (this.isEnabled) {
       this.bypassGain.gain.setTargetAtTime(0.0, now, tc);
-      this.dspGain.gain.setTargetAtTime(1.0, now, tc);
       this.applySettings({
         preset: this.currentPreset,
         intensity: this.currentIntensity,
@@ -602,6 +771,12 @@ class SpatialAudioEngine {
       this.bypassGain.gain.setTargetAtTime(1.0, now, tc);
       if (this.dspPreGain) {
         this.dspPreGain.gain.setTargetAtTime(0.0, now, tc);
+      }
+      if (this.vshapeGain) {
+        this.vshapeGain.gain.setTargetAtTime(0.0, now, tc);
+      }
+      if (this.vshapePreGain) {
+        this.vshapePreGain.gain.setTargetAtTime(0.0, now, tc);
       }
       this.stop8DLoop();
     }
@@ -623,8 +798,52 @@ class SpatialAudioEngine {
       if (this.dspPreGain) {
         this.dspPreGain.gain.setTargetAtTime(0.0, now, tc);
       }
+      if (this.vshapePreGain) {
+        this.vshapePreGain.gain.setTargetAtTime(0.0, now, tc);
+      }
       return;
     }
+
+    // Nhánh riêng cho V-Shape (Android AudioFX: BassBoost + 5-Band EQ + Virtualizer + Loudness)
+    if (this.currentPreset === "vshape") {
+      this.stop8DLoop();
+      if (this.dspGain) this.dspGain.gain.setTargetAtTime(0.0, now, tc);
+      if (this.dspPreGain) this.dspPreGain.gain.setTargetAtTime(0.0, now, tc);
+      if (this.vshapeGain) this.vshapeGain.gain.setTargetAtTime(1.0, now, tc);
+      if (this.vshapePreGain) this.vshapePreGain.gain.setTargetAtTime(0.55, now, tc);
+
+      const factor = this.currentIntensity / 100;
+      if (this.vshapeBassBoost)
+        this.vshapeBassBoost.gain.setTargetAtTime(5.0 * factor, now, tc);
+      if (this.vshapeEq0)
+        this.vshapeEq0.gain.setTargetAtTime(4.8 * factor, now, tc);
+      if (this.vshapeEq1)
+        this.vshapeEq1.gain.setTargetAtTime(3.0 * factor, now, tc);
+      if (this.vshapeEq2)
+        this.vshapeEq2.gain.setTargetAtTime(0.0, now, tc);
+      if (this.vshapeEq3)
+        this.vshapeEq3.gain.setTargetAtTime(2.4 * factor, now, tc);
+      if (this.vshapeEq4)
+        this.vshapeEq4.gain.setTargetAtTime(4.2 * factor, now, tc);
+
+      const vWidth = 1.0 + 0.5 * factor;
+      const vMidCoeff =
+        1.0 / Math.sqrt(1.0 + Math.pow((vWidth - 1.0) * 0.35, 2));
+      if (this.vshapeMidOut)
+        this.vshapeMidOut.gain.setTargetAtTime(vMidCoeff, now, tc);
+      if (this.vshapeSideWidth)
+        this.vshapeSideWidth.gain.setTargetAtTime(vWidth, now, tc);
+
+      const loudnessLinear = Math.pow(10, (6.0 * factor) / 20);
+      if (this.vshapeLoudnessGain)
+        this.vshapeLoudnessGain.gain.setTargetAtTime(loudnessLinear, now, tc);
+      return;
+    }
+
+    // Tắt nhánh V-Shape và bật lại nhánh DSP chuẩn cho các preset khác
+    if (this.vshapeGain) this.vshapeGain.gain.setTargetAtTime(0.0, now, tc);
+    if (this.vshapePreGain) this.vshapePreGain.gain.setTargetAtTime(0.0, now, tc);
+    if (this.dspGain) this.dspGain.gain.setTargetAtTime(1.0, now, tc);
 
     // Quản lý 8D
     if (this.currentPreset === "eightD") {
@@ -698,6 +917,20 @@ class SpatialAudioEngine {
     const wetReverb = (reverbVal / 100) * 0.16;
     if (this.reverbWetGain)
       this.reverbWetGain.gain.setTargetAtTime(wetReverb, now, tc);
+
+    // Kiểm tra preset hiện tại có bật nén mạnh (TikTok / Siêu Bass) hay không
+    const cfg = PRESETS[this.currentPreset] || PRESETS.tiktok;
+    const isPunchMode = cfg.compress === true || this.currentPreset === "bass";
+
+    if (this.dspCompressor && this.dspMakeupGain) {
+      const targetThreshold = isPunchMode ? -16 : -6; // -6dB là nén rất nhẹ, giữ độ tự nhiên
+      const targetRatio = isPunchMode ? 3.5 : 1.5;
+      const targetMakeup = isPunchMode ? 1.28 : 1.08;
+
+      this.dspCompressor.threshold.setTargetAtTime(targetThreshold, now, tc);
+      this.dspCompressor.ratio.setTargetAtTime(targetRatio, now, tc);
+      this.dspMakeupGain.gain.setTargetAtTime(targetMakeup, now, tc);
+    }
   }
 }
 

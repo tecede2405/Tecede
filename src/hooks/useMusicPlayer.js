@@ -62,7 +62,7 @@ export default function useMusicPlayer(initialSongs) {
         }
       } catch (e) {}
     }
-    return "atmos";
+    return "tiktok";
   });
 
   const [audioEffectIntensity, setAudioEffectIntensity] = useState(() => {
@@ -169,6 +169,7 @@ export default function useMusicPlayer(initialSongs) {
         try {
           if (!prefetchAudioRef.current) {
             prefetchAudioRef.current = new Audio();
+            prefetchAudioRef.current.crossOrigin = "anonymous";
             prefetchAudioRef.current.preload = "auto";
             prefetchAudioRef.current.muted = true;
           }
