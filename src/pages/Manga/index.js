@@ -11,18 +11,19 @@ import {
   FaClock,
   FaStar,
   FaBookOpen,
-  FaFilter,
   FaChevronLeft,
   FaChevronRight,
   FaImage,
   FaFeatherAlt,
   FaSyncAlt,
   FaCompass,
-  FaLayerGroup,
   FaHistory,
   FaTrashAlt,
   FaPlayCircle,
-  FaTimes
+  FaTimes,
+  FaEye,
+  FaArrowRight,
+  FaCrown,
 } from "react-icons/fa";
 import { fetchStories, fetchGenres, getCoverUrl } from "../../utils/truyenApi";
 import "./style.scss";
@@ -45,24 +46,30 @@ const formatTimeAgo = (timestamp) => {
   return `${Math.floor(diffMonth / 12)} năm trước`;
 };
 
+const formatCompactNumber = (num) => {
+  if (!num) return "0";
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
+  if (num >= 1000) return `${(num / 1000).toFixed(1)}k`;
+  return String(num);
+};
+
 export default function Manga() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Đọc các bộ lọc trực tiếp từ URL query parameters
   const selectedType = searchParams.get("type") || ""; // "" | "manga" | "novel" | "history"
-  const selectedSort = searchParams.get("sort") || "updated_desc"; // updated_desc | views_desc | rating_desc | chapter_desc
-  const selectedStatus = searchParams.get("status") || ""; // "" | "ongoing" | "completed"
+  const selectedSort = searchParams.get("sort") || "updated_desc";
+  const selectedStatus = searchParams.get("status") || "";
   const selectedGenre = searchParams.get("genre") || "";
   const currentPage = parseInt(searchParams.get("page") || "1", 10) || 1;
 
-  // Cập nhật bộ lọc lên URL query params (giúp lưu trạng thái trang khi xem chi tiết/đọc truyện rồi quay lại)
+  // Cập nhật bộ lọc lên URL query params
   const updateFilters = useCallback(
     (newParams) => {
       const current = Object.fromEntries(searchParams.entries());
       const next = { ...current, ...newParams };
 
-      // Làm sạch các giá trị rỗng hoặc giá trị mặc định để URL ngắn gọn, sạch sẽ
       Object.keys(next).forEach((key) => {
         if (
           !next[key] ||
@@ -80,7 +87,6 @@ export default function Manga() {
 
   // Lịch sử đọc truyện từ localStorage
   const [readingHistory, setReadingHistory] = useState([]);
-  const [showAllHistory, setShowAllHistory] = useState(false);
 
   // Dữ liệu
   const [trendingStories, setTrendingStories] = useState([]);
@@ -91,10 +97,10 @@ export default function Manga() {
   const [trendingLoading, setTrendingLoading] = useState(true);
 
   const listRef = useRef(null);
-  const historySwiperRef = useRef(null);
   const homeHistorySwiperRef = useRef(null);
+  const trendingSwiperRef = useRef(null);
 
-  // Lưu URL danh sách truyện hiện tại (kèm toàn bộ query bộ lọc & trang) để khi ở chi tiết quay lại đúng vị trí
+  // Lưu URL danh sách truyện hiện tại để khi ở chi tiết quay lại đúng vị trí
   useEffect(() => {
     try {
       const currentUrl = window.location.pathname + window.location.search;
@@ -151,7 +157,7 @@ export default function Manga() {
     }
   };
 
-  // 2. Tải top truyện thịnh hành theo selectedType (mỗi khi đổi loại truyện)
+  // Tải top truyện thịnh hành theo selectedType
   useEffect(() => {
     if (selectedType === "history") return;
     setTrendingLoading(true);
@@ -159,7 +165,7 @@ export default function Manga() {
       type: selectedType,
       sort: "views_desc",
       perPage: 12,
-      page: 1
+      page: 1,
     })
       .then((res) => {
         setTrendingStories(res?.data || []);
@@ -167,7 +173,7 @@ export default function Manga() {
       .finally(() => setTrendingLoading(false));
   }, [selectedType]);
 
-  // 3. Tải danh sách truyện theo bộ lọc và phân trang
+  // Tải danh sách truyện theo bộ lọc và phân trang
   const loadStories = useCallback(() => {
     if (selectedType === "history") return;
     setLoading(true);
@@ -177,7 +183,7 @@ export default function Manga() {
       filter: selectedStatus,
       genres: selectedGenre,
       page: currentPage,
-      perPage: 24
+      perPage: 24,
     })
       .then((res) => {
         setStories(res?.data || []);
@@ -190,7 +196,7 @@ export default function Manga() {
     loadStories();
   }, [loadStories]);
 
-  // Xử lý chuyển trang
+  // Chuyển trang
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > meta.totalPages || newPage === currentPage) return;
     updateFilters({ page: newPage });
@@ -201,28 +207,30 @@ export default function Manga() {
     }
   };
 
-  // Reset về trang 1 khi đổi bộ lọc
-  const handleTypeChange = (type) => {
-    updateFilters({ type, page: 1 });
-    setShowAllHistory(false);
-  };
+  const handleTypeChange = (type) => updateFilters({ type, page: 1 });
+  const handleSortChange = (sort) => updateFilters({ sort, page: 1 });
+  const handleStatusChange = (status) => updateFilters({ status, page: 1 });
+  const handleGenreChange = (genre) => updateFilters({ genre, page: 1 });
+  const handleResetFilters = () => setSearchParams({});
 
-  const handleSortChange = (sort) => {
-    updateFilters({ sort, page: 1 });
-  };
+  const hasActiveDiscoverFilters = Boolean(
+    selectedGenre || selectedStatus || selectedSort !== "updated_desc"
+  );
 
-  const handleStatusChange = (status) => {
-    updateFilters({ status, page: 1 });
-  };
-
-  const handleGenreChange = (genre) => {
-    updateFilters({ genre, page: 1 });
-  };
-
-  const handleResetFilters = () => {
-    setSearchParams({});
-    setShowAllHistory(false);
-  };
+  // Truyện spotlight #1 cho Hero
+  const spotlightStory = trendingStories[0] || null;
+  const spotlightCover = spotlightStory
+    ? getCoverUrl(spotlightStory.cover || spotlightStory.thumb_url)
+    : "";
+  const spotlightChap =
+    Array.isArray(spotlightStory?.chapters) && spotlightStory.chapters.length > 0
+      ? spotlightStory.chapters[0]?.numberText ||
+        (spotlightStory.chapters[0]?.num !== undefined
+          ? `Chương ${spotlightStory.chapters[0].num}`
+          : null)
+      : spotlightStory?.chaptersLatest?.[0]?.chapter_name
+      ? `Chương ${spotlightStory.chaptersLatest[0].chapter_name}`
+      : null;
 
   // Render thẻ truyện trong lịch sử đọc
   const renderHistoryCard = (item, idx) => {
@@ -250,12 +258,16 @@ export default function Manga() {
                 "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop&q=60";
             }}
           />
+          <div className="manga-card__vignette" />
           <div className="manga-card__overlay">
-            <FaPlayCircle className="read-icon" />
+            <span className="read-pill">
+              <FaPlayCircle className="read-icon" />
+              <span>Đọc tiếp</span>
+            </span>
           </div>
 
-          {/* Nút xoá khỏi lịch sử */}
           <button
+            type="button"
             className="manga-card__delete-btn"
             title="Xoá khỏi lịch sử"
             onClick={(e) => handleRemoveHistoryItem(e, item.slug)}
@@ -263,9 +275,8 @@ export default function Manga() {
             <FaTimes />
           </button>
 
-          {/* Badge Chương đang đọc */}
           <span className="manga-badge manga-badge--chapter">
-            {item.chapterText || (item.chapter ? `Chương ${item.chapter}` : "Đang đọc")}
+            {item.chapterText || (item.chapter ? `Ch. ${item.chapter}` : "Đang đọc")}
           </span>
         </div>
 
@@ -273,12 +284,10 @@ export default function Manga() {
           <h4 className="manga-title">{item.comicName}</h4>
           <div className="manga-meta">
             <span className="manga-history-time">
-              <FaClock className="me-1" />
+              <FaClock />
               {formatTimeAgo(item.time)}
             </span>
-            <span className="manga-history-action text-primary">
-              Đọc tiếp &rarr;
-            </span>
+            <span className="manga-history-action">Tiếp &rarr;</span>
           </div>
         </div>
       </div>
@@ -287,291 +296,178 @@ export default function Manga() {
 
   return (
     <div className="manga-home">
-      {/* 🚀 HERO SECTION */}
-      <div className="manga-hero">
-        <div className="manga-hero__badge">
-          <span className="dot"></span> Kho Truyện Tranh & Truyện Chữ Không Giới Hạn
-        </div>
-        <h1 className="manga-hero__title">Tecede - Thế Giới Truyện</h1>
+      {/* HERO BANNER */}
+      <section className="manga-hero">
+        {spotlightCover && (
+          <div
+            className="manga-hero__backdrop"
+            style={{ backgroundImage: `url(${spotlightCover})` }}
+            aria-hidden="true"
+          />
+        )}
+        <div className="manga-hero__inner">
+          <div className="manga-hero__left">
+            <div className="manga-hero__badge">
+              <span className="dot" />
+              <span>Kho Truyện Tranh &amp; Tiểu Thuyết</span>
+            </div>
 
-        {/* Thanh tìm kiếm */}
-        <div className="manga-hero__search-wrap">
-          <SearchComic />
-        </div>
+            <h1 className="manga-hero__title">Thế Giới Truyện Tecede</h1>
+            <p className="manga-hero__desc">
+              Đọc truyện tranh sắc nét và tiểu thuyết hỗ trợ giọng đọc AI mượt mà, cập nhật chương mới liên tục mỗi ngày.
+            </p>
 
-        {/* Quick Type Selection Pills */}
-        <div className="manga-type-pills-wrap">
-          <div className="manga-type-pills" role="tablist" aria-label="Chọn định dạng truyện">
-            <button
-              role="tab"
-              aria-selected={selectedType === ""}
-              className={`type-pill ${selectedType === "" ? "active" : ""}`}
-              onClick={() => handleTypeChange("")}
-            >
-              <FaBookOpen className="type-pill__icon" />
-              <span>Tất Cả</span>
-            </button>
-            <button
-              role="tab"
-              aria-selected={selectedType === "manga"}
-              className={`type-pill manga ${selectedType === "manga" ? "active" : ""}`}
-              onClick={() => handleTypeChange("manga")}
-            >
-              <FaImage className="type-pill__icon" />
-              <span>Truyện Tranh</span>
-            </button>
-            <button
-              role="tab"
-              aria-selected={selectedType === "novel"}
-              className={`type-pill novel ${selectedType === "novel" ? "active" : ""}`}
-              onClick={() => handleTypeChange("novel")}
-            >
-              <FaFeatherAlt className="type-pill__icon" />
-              <span>Truyện Chữ</span>
-            </button>
-            <button
-              role="tab"
-              aria-selected={selectedType === "history"}
-              className={`type-pill history ${selectedType === "history" ? "active" : ""}`}
-              onClick={() => handleTypeChange("history")}
-            >
-              <FaHistory className="type-pill__icon" />
-              <span>Lịch Sử</span>
-              {readingHistory.length > 0 && (
-                <span className="type-pill__badge">{readingHistory.length}</span>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
+            <div className="manga-hero__search-wrap">
+              <SearchComic />
+            </div>
 
-      <div className="manga-sections container-fluid p-0">
-        {/* 🎛️ BỘ LỌC TOÀN DIỆN (ĐẶT NGAY TRÊN TAB LỊCH SỬ) */}
-        <div className="manga-filter-bar mb-4">
-          {/* 1. Định dạng truyện */}
-          <div className="filter-group">
-            <label className="filter-label">
-              <FaLayerGroup className="me-1" /> Định dạng:
-            </label>
-            <div className="filter-pills">
+            {/* Thanh chuyển định dạng thống nhất (không lặp lại bên dưới) */}
+            <div className="manga-type-pills" role="tablist" aria-label="Chọn định dạng truyện">
               <button
-                className={`filter-btn ${selectedType === "" ? "active" : ""}`}
+                type="button"
+                role="tab"
+                aria-selected={selectedType === ""}
+                className={`type-pill ${selectedType === "" ? "active" : ""}`}
                 onClick={() => handleTypeChange("")}
               >
-                Tất cả
+                <FaBookOpen className="type-pill__icon" />
+                <span>Tất cả</span>
               </button>
               <button
-                className={`filter-btn manga ${selectedType === "manga" ? "active" : ""}`}
+                type="button"
+                role="tab"
+                aria-selected={selectedType === "manga"}
+                className={`type-pill manga ${selectedType === "manga" ? "active" : ""}`}
                 onClick={() => handleTypeChange("manga")}
               >
-                <FaImage className="me-1" /> Truyện tranh
+                <FaImage className="type-pill__icon" />
+                <span>Truyện tranh</span>
               </button>
               <button
-                className={`filter-btn novel ${selectedType === "novel" ? "active" : ""}`}
+                type="button"
+                role="tab"
+                aria-selected={selectedType === "novel"}
+                className={`type-pill novel ${selectedType === "novel" ? "active" : ""}`}
                 onClick={() => handleTypeChange("novel")}
               >
-                <FaFeatherAlt className="me-1" /> Truyện chữ
+                <FaFeatherAlt className="type-pill__icon" />
+                <span>Truyện chữ</span>
               </button>
               <button
-                className={`filter-btn history ${selectedType === "history" ? "active" : ""}`}
+                type="button"
+                role="tab"
+                aria-selected={selectedType === "history"}
+                className={`type-pill history ${selectedType === "history" ? "active" : ""}`}
                 onClick={() => handleTypeChange("history")}
               >
-                <FaHistory className="me-1 text-warning" /> Lịch sử
+                <FaHistory className="type-pill__icon" />
+                <span>Lịch sử</span>
                 {readingHistory.length > 0 && (
-                  <span className="type-pill__badge ms-1">{readingHistory.length}</span>
+                  <span className="type-pill__badge">{readingHistory.length}</span>
                 )}
               </button>
             </div>
           </div>
 
-          {/* 2. Sắp xếp */}
-          {selectedType !== "history" && (
-            <div className="filter-group">
-              <label className="filter-label">
-                <FaFilter className="me-1" /> Sắp xếp:
-              </label>
-              <div className="filter-pills">
-                <button
-                  className={`filter-btn ${selectedSort === "updated_desc" ? "active" : ""}`}
-                  onClick={() => handleSortChange("updated_desc")}
-                >
-                  <FaClock className="me-1" /> Mới cập nhật
-                </button>
-                <button
-                  className={`filter-btn ${selectedSort === "views_desc" ? "active" : ""}`}
-                  onClick={() => handleSortChange("views_desc")}
-                >
-                  <FaFire className="me-1" /> Đọc nhiều
-                </button>
-                <button
-                  className={`filter-btn ${selectedSort === "rating_desc" ? "active" : ""}`}
-                  onClick={() => handleSortChange("rating_desc")}
-                >
-                  <FaStar className="me-1" /> Đánh giá cao
-                </button>
-                <button
-                  className={`filter-btn ${selectedSort === "chapter_desc" ? "active" : ""}`}
-                  onClick={() => handleSortChange("chapter_desc")}
-                >
-                  <FaBookOpen className="me-1" /> Nhiều chương
-                </button>
+          {/* SPOTLIGHT #1 TRÊN PC */}
+          {spotlightStory && selectedType !== "history" && (
+            <div
+              className="manga-hero__spotlight"
+              onClick={() => navigate(`/truyen/chi-tiet/${spotlightStory.slug}`)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  navigate(`/truyen/chi-tiet/${spotlightStory.slug}`);
+                }
+              }}
+            >
+              <div className="spotlight-cover">
+                <img
+                  src={spotlightCover}
+                  alt={spotlightStory.title || spotlightStory.name}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src =
+                      "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop&q=60";
+                  }}
+                />
+                <span className="spotlight-rank-tag">
+                  <FaCrown /> Top #1
+                </span>
               </div>
-            </div>
-          )}
-
-          {/* 3. Trạng thái & Thể loại */}
-          {selectedType !== "history" && (
-            <div className="filter-group-row d-flex flex-wrap gap-2 align-items-center">
-              {/* Trạng thái */}
-              <div className="filter-dropdown-wrap">
-                <select
-                  value={selectedStatus}
-                  onChange={(e) => handleStatusChange(e.target.value)}
-                  className="filter-select"
-                >
-                  <option value="">Trạng thái: Tất cả</option>
-                  <option value="ongoing">Đang phát hành</option>
-                  <option value="completed">Đã hoàn thành</option>
-                </select>
-              </div>
-
-              {/* Thể loại */}
-              {genresList.length > 0 && (
-                <div className="filter-dropdown-wrap">
-                  <select
-                    value={selectedGenre}
-                    onChange={(e) => handleGenreChange(e.target.value)}
-                    className="filter-select"
-                  >
-                    <option value="">Thể loại: Tất cả</option>
-                    {genresList.map((g) => (
-                      <option key={g.slug} value={g.slug}>
-                        {g.name} {g.count ? `(${g.count})` : ""}
-                      </option>
-                    ))}
-                  </select>
+              <div className="spotlight-info">
+                <span className="spotlight-kicker">Đề cử nổi bật</span>
+                <h2 className="spotlight-title">
+                  {spotlightStory.title || spotlightStory.name}
+                </h2>
+                <div className="spotlight-meta">
+                  {spotlightChap && <span className="spotlight-pill">{spotlightChap}</span>}
+                  {spotlightStory.views > 0 && (
+                    <span className="spotlight-stat">
+                      <FaEye /> {formatCompactNumber(spotlightStory.views)}
+                    </span>
+                  )}
+                  {spotlightStory.rating > 0 && (
+                    <span className="spotlight-stat spotlight-stat--star">
+                      <FaStar /> {Number(spotlightStory.rating).toFixed(1)}
+                    </span>
+                  )}
                 </div>
-              )}
-
-              {(selectedType || selectedGenre || selectedStatus || selectedSort !== "updated_desc") && (
-                <button className="btn-reset-filters ms-auto" onClick={handleResetFilters} title="Đặt lại bộ lọc">
-                  <FaSyncAlt className="me-1" /> Đặt lại
-                </button>
-              )}
+                <span className="spotlight-cta">
+                  Đọc ngay <FaArrowRight />
+                </span>
+              </div>
             </div>
           )}
         </div>
+      </section>
 
+      <div className="manga-sections">
         {selectedType === "history" ? (
-          /* 🕒 TAB LỊCH SỬ ĐỌC TRUYỆN (KIỂU SWIPER KÉO NGANG 1 HÀNG) */
-          <div className="manga-block manga-block--history-tab">
-            <div className="manga-block__header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-              <div>
-                <h3 className="manga-block__title mb-1">
-                  <FaHistory className="text-warning" />{" "}
-                  <span>Lịch Sử Đọc Truyện</span>
-                  {readingHistory.length > 0 && (
-                    <span className="manga-count-badge">
-                      ({readingHistory.length} bộ)
-                    </span>
-                  )}
-                </h3>
-                <span className="manga-block__sub">
-                  Kéo ngang để xem lại các bộ truyện bạn đã đọc gần đây
-                </span>
+          /* TAB LỊCH SỬ ĐỌC TRUYỆN DẠNG LƯỚI ĐẦY ĐỦ */
+          <section className="manga-block manga-block--history-tab">
+            <div className="manga-section-head">
+              <div className="section-head-left">
+                <span className="section-accent-bar section-accent-bar--amber" />
+                <div>
+                  <h2 className="manga-block__title">
+                    <span>Lịch Sử Đọc Truyện</span>
+                    {readingHistory.length > 0 && (
+                      <span className="manga-count-badge">{readingHistory.length} bộ</span>
+                    )}
+                  </h2>
+                  <p className="manga-block__sub">
+                    Toàn bộ truyện bạn đã mở đọc gần đây được lưu tự động trên thiết bị này
+                  </p>
+                </div>
               </div>
 
               {readingHistory.length > 0 && (
-                <div className="manga-block__actions d-flex align-items-center gap-2">
-                  {readingHistory.length > 8 && (
-                    <button
-                      className="btn-view-all-link"
-                      onClick={() => setShowAllHistory(!showAllHistory)}
-                    >
-                      {showAllHistory
-                        ? "Thu gọn (8 bộ)"
-                        : `Xem tất cả (${readingHistory.length})`}
-                    </button>
-                  )}
-                  <button
-                    className="btn-clear-history"
-                    onClick={handleClearHistory}
-                    title="Xoá toàn bộ lịch sử"
-                  >
-                    <FaTrashAlt className="me-1" /> Xoá lịch sử
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="btn-clear-history"
+                  onClick={handleClearHistory}
+                  title="Xoá toàn bộ lịch sử"
+                >
+                  <FaTrashAlt /> Xoá tất cả
+                </button>
               )}
             </div>
 
             {readingHistory.length > 0 ? (
-              <div className="manga-history-swiper-wrap">
-                <button
-                  className="swiper-nav-btn swiper-nav-btn--prev"
-                  onClick={() => historySwiperRef.current?.slidePrev()}
-                  aria-label="Cuộn sang trái"
-                >
-                  <FaChevronLeft />
-                </button>
-
-                <Swiper
-                  onSwiper={(swiper) => {
-                    historySwiperRef.current = swiper;
-                  }}
-                  modules={[FreeMode]}
-                  freeMode={true}
-                  slidesPerView="auto"
-                  spaceBetween={12}
-                  grabCursor={true}
-                  className="manga-history-swiper-component"
-                >
-                  {(showAllHistory
-                    ? readingHistory
-                    : readingHistory.slice(0, 8)
-                  ).map((item, idx) => (
-                    <SwiperSlide key={item.slug || idx}>
-                      {renderHistoryCard(item, idx)}
-                    </SwiperSlide>
-                  ))}
-
-                  {/* Thẻ xem tất cả ở cuối swiper nếu chưa mở rộng */}
-                  {!showAllHistory && readingHistory.length > 8 && (
-                    <SwiperSlide key="see-all-history">
-                      <div
-                        className="manga-card manga-card--history manga-card--history-more"
-                        onClick={() => setShowAllHistory(true)}
-                        title="Xem tất cả lịch sử"
-                      >
-                        <div className="history-more-content">
-                          <div className="history-more-icon-wrap">
-                            <FaChevronRight />
-                          </div>
-                          <span className="history-more-title">Xem tất cả</span>
-                          <span className="history-more-sub">
-                            +{readingHistory.length - 8} bộ nữa
-                          </span>
-                        </div>
-                      </div>
-                    </SwiperSlide>
-                  )}
-                </Swiper>
-
-                <button
-                  className="swiper-nav-btn swiper-nav-btn--next"
-                  onClick={() => historySwiperRef.current?.slideNext()}
-                  aria-label="Cuộn sang phải"
-                >
-                  <FaChevronRight />
-                </button>
+              <div className="comicList">
+                {readingHistory.map((item, idx) => renderHistoryCard(item, idx))}
               </div>
             ) : (
               <div className="manga-empty-state">
-                <FaHistory className="empty-icon text-warning" />
+                <FaHistory className="empty-icon" />
                 <h4>Chưa có lịch sử đọc truyện</h4>
                 <p>
-                  Bạn chưa đọc bộ truyện nào. Hãy khám phá và chọn một bộ truyện tranh hoặc truyện chữ để bắt đầu nhé!
+                  Bạn chưa mở đọc bộ truyện nào. Hãy chọn một bộ truyện tranh hoặc tiểu thuyết để bắt đầu nhé!
                 </p>
                 <button
+                  type="button"
                   className="btn-empty-reset"
                   onClick={() => handleTypeChange("")}
                 >
@@ -579,43 +475,40 @@ export default function Manga() {
                 </button>
               </div>
             )}
-          </div>
+          </section>
         ) : (
           <>
-            {/* 🕒 SECTION LỊCH SỬ ĐỌC GẦN ĐÂY TRÊN TRANG CHỦ (SWIPER 1 HÀNG) */}
+            {/* SECTION 1: TIẾP TỤC ĐỌC (LỊCH SỬ GẦN ĐÂY) */}
             {currentPage === 1 && !selectedGenre && readingHistory.length > 0 && (
-              <div className="manga-block manga-block--history">
-                <div className="manga-block__header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-                  <div>
-                    <h3 className="manga-block__title mb-1">
-                      <FaHistory className="text-warning" />{" "}
-                      <span>Lịch Sử Đọc Gần Đây</span>
-                      <span className="manga-count-badge">
-                        ({readingHistory.length} bộ)
-                      </span>
-                    </h3>
-                    <span className="manga-block__sub">
-                      Kéo ngang để tiếp tục những bộ truyện đang đọc dở
-                    </span>
+              <section className="manga-block manga-block--history">
+                <div className="manga-section-head">
+                  <div className="section-head-left">
+                    <span className="section-accent-bar section-accent-bar--emerald" />
+                    <div>
+                      <h2 className="manga-block__title">
+                        <span>Tiếp Tục Đọc</span>
+                        <span className="manga-count-badge">{readingHistory.length}</span>
+                      </h2>
+                      <p className="manga-block__sub">
+                        Quay lại đúng chương đang đọc dở chỉ với một chạm
+                      </p>
+                    </div>
                   </div>
 
-                  {readingHistory.length > 8 && (
-                    <div className="manga-block__actions">
-                      <button
-                        className="btn-view-all-link"
-                        onClick={() => {
-                          handleTypeChange("history");
-                          setShowAllHistory(true);
-                        }}
-                      >
-                        Xem tất cả ({readingHistory.length}) &rarr;
-                      </button>
-                    </div>
+                  {readingHistory.length > 6 && (
+                    <button
+                      type="button"
+                      className="btn-view-all-link"
+                      onClick={() => handleTypeChange("history")}
+                    >
+                      Tất cả ({readingHistory.length}) <FaChevronRight />
+                    </button>
                   )}
                 </div>
 
-                <div className="manga-history-swiper-wrap">
+                <div className="manga-swiper-shell">
                   <button
+                    type="button"
                     className="swiper-nav-btn swiper-nav-btn--prev"
                     onClick={() => homeHistorySwiperRef.current?.slidePrev()}
                     aria-label="Cuộn sang trái"
@@ -632,39 +525,17 @@ export default function Manga() {
                     slidesPerView="auto"
                     spaceBetween={12}
                     grabCursor={true}
-                    className="manga-history-swiper-component"
+                    className="manga-row-swiper"
                   >
-                    {readingHistory.slice(0, 8).map((item, idx) => (
+                    {readingHistory.slice(0, 10).map((item, idx) => (
                       <SwiperSlide key={item.slug || idx}>
                         {renderHistoryCard(item, idx)}
                       </SwiperSlide>
                     ))}
-
-                    {readingHistory.length > 8 && (
-                      <SwiperSlide key="see-all-home">
-                        <div
-                          className="manga-card manga-card--history manga-card--history-more"
-                          onClick={() => {
-                            handleTypeChange("history");
-                            setShowAllHistory(true);
-                          }}
-                          title="Xem tất cả lịch sử"
-                        >
-                          <div className="history-more-content">
-                            <div className="history-more-icon-wrap">
-                              <FaChevronRight />
-                            </div>
-                            <span className="history-more-title">Xem tất cả</span>
-                            <span className="history-more-sub">
-                              +{readingHistory.length - 8} bộ nữa
-                            </span>
-                          </div>
-                        </div>
-                      </SwiperSlide>
-                    )}
                   </Swiper>
 
                   <button
+                    type="button"
                     className="swiper-nav-btn swiper-nav-btn--next"
                     onClick={() => homeHistorySwiperRef.current?.slideNext()}
                     aria-label="Cuộn sang phải"
@@ -672,169 +543,291 @@ export default function Manga() {
                     <FaChevronRight />
                   </button>
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* 🔥 SECTION TOP THỊNH HÀNH (ĐỌC NHIỀU) */}
-        {currentPage === 1 && !selectedGenre && (
-          <div className="manga-block manga-block--trending">
-            <div className="manga-block__header">
-              <h3 className="manga-block__title">
-                <FaFire className="text-danger" />{" "}
-                <span>
-                  {selectedType === "manga"
-                    ? "Truyện Tranh Thịnh Hành"
-                    : selectedType === "novel"
-                    ? "Truyện Chữ Thịnh Hành"
-                    : "Truyện Thịnh Hành & Đọc Nhiều"}
-                </span>
-              </h3>
-              <span className="manga-block__sub">
-                {selectedType === "manga"
-                  ? "Top truyện tranh & comic được đọc nhiều nhất"
-                  : selectedType === "novel"
-                  ? "Top tiểu thuyết & truyện chữ được đọc nhiều nhất"
-                  : "Top những tác phẩm được yêu thích nhất"}
-              </span>
-            </div>
-
-            {trendingLoading ? (
-              <div className="comicList">
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <div key={idx} className="manga-card skeleton">
-                    <div className="skeleton-box manga-card__thumb"></div>
-                    <div className="manga-card__info">
-                      <div className="skeleton-line title"></div>
-                      <div className="skeleton-line small"></div>
+            {/* SECTION 2: BẢNG XẾP HẠNG THỊNH HÀNH (CAROUSEL TOP #1 -> #12) */}
+            {currentPage === 1 && !selectedGenre && (
+              <section className="manga-block manga-block--trending">
+                <div className="manga-section-head">
+                  <div className="section-head-left">
+                    <span className="section-accent-bar section-accent-bar--amber" />
+                    <div>
+                      <h2 className="manga-block__title">
+                        <FaFire className="title-fire-icon" />
+                        <span>
+                          {selectedType === "manga"
+                            ? "Bảng Xếp Hạng Truyện Tranh"
+                            : selectedType === "novel"
+                            ? "Bảng Xếp Hạng Truyện Chữ"
+                            : "Bảng Xếp Hạng Thịnh Hành"}
+                        </span>
+                      </h2>
+                      <p className="manga-block__sub">
+                        Top 12 tác phẩm có lượt đọc nổi bật nhất tuần này
+                      </p>
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : trendingStories.length > 0 ? (
-              <div className="comicList">
-                {trendingStories.slice(0, 12).map((item) => (
-                  <ComicCard key={item.id || item.slug} comic={item} />
-                ))}
-              </div>
-            ) : null}
-          </div>
-        )}
+                </div>
 
-        {/* 🎛️ BỘ LỌC TOÀN DIỆN & DANH SÁCH KHÁM PHÁ */}
-        <div className="manga-block" ref={listRef}>
-          <div className="manga-block__header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-            <h3 className="manga-block__title mb-0">
-              <FaCompass className="text-primary" />{" "}
-              <span>
-                {selectedType === "manga"
-                  ? "Khám Phá Truyện Tranh"
-                  : selectedType === "novel"
-                  ? "Khám Phá Truyện Chữ"
-                  : "Khám Phá Truyện"}
-              </span>
-              {meta.total > 0 && (
-                <span className="manga-count-badge">({meta.total.toLocaleString()} bộ)</span>
-              )}
-            </h3>
+                {trendingLoading ? (
+                  <div className="manga-swiper-skeleton">
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <div key={idx} className="manga-card skeleton">
+                        <div className="skeleton-box manga-card__thumb" />
+                        <div className="manga-card__info">
+                          <div className="skeleton-line title" />
+                          <div className="skeleton-line small" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : trendingStories.length > 0 ? (
+                  <div className="manga-swiper-shell">
+                    <button
+                      type="button"
+                      className="swiper-nav-btn swiper-nav-btn--prev"
+                      onClick={() => trendingSwiperRef.current?.slidePrev()}
+                      aria-label="Cuộn sang trái"
+                    >
+                      <FaChevronLeft />
+                    </button>
 
-            {(selectedType || selectedGenre || selectedStatus || selectedSort !== "updated_desc") && (
-              <button className="btn-reset-filters" onClick={handleResetFilters}>
-                <FaSyncAlt className="me-1" /> Đặt lại bộ lọc
-              </button>
+                    <Swiper
+                      onSwiper={(swiper) => {
+                        trendingSwiperRef.current = swiper;
+                      }}
+                      modules={[FreeMode]}
+                      freeMode={true}
+                      slidesPerView="auto"
+                      spaceBetween={14}
+                      grabCursor={true}
+                      className="manga-row-swiper manga-row-swiper--trending"
+                    >
+                      {trendingStories.slice(0, 12).map((item, idx) => (
+                        <SwiperSlide key={item.id || item.slug || idx}>
+                          <ComicCard comic={item} rank={idx + 1} />
+                        </SwiperSlide>
+                      ))}
+                    </Swiper>
+
+                    <button
+                      type="button"
+                      className="swiper-nav-btn swiper-nav-btn--next"
+                      onClick={() => trendingSwiperRef.current?.slideNext()}
+                      aria-label="Cuộn sang phải"
+                    >
+                      <FaChevronRight />
+                    </button>
+                  </div>
+                ) : null}
+              </section>
             )}
-          </div>
 
-          {/* Grid danh sách truyện */}
-          {loading ? (
-            <div className="comicList">
-              {Array.from({ length: 18 }).map((_, idx) => (
-                <div key={idx} className="manga-card skeleton">
-                  <div className="skeleton-box manga-card__thumb"></div>
-                  <div className="manga-card__info">
-                    <div className="skeleton-line title"></div>
-                    <div className="skeleton-line small"></div>
+            {/* SECTION 3: KHÁM PHÁ + THANH BỘ LỌC TÍCH HỢP GỌN GÀNG */}
+            <section className="manga-block manga-block--discover" ref={listRef}>
+              <div className="manga-section-head">
+                <div className="section-head-left">
+                  <span className="section-accent-bar section-accent-bar--sky" />
+                  <div>
+                    <h2 className="manga-block__title">
+                      <FaCompass className="title-compass-icon" />
+                      <span>
+                        {selectedType === "manga"
+                          ? "Khám Phá Truyện Tranh"
+                          : selectedType === "novel"
+                          ? "Khám Phá Truyện Chữ"
+                          : "Khám Phá Kho Truyện"}
+                      </span>
+                      {meta.total > 0 && (
+                        <span className="manga-count-badge">
+                          {meta.total.toLocaleString()} bộ
+                        </span>
+                      )}
+                    </h2>
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : stories.length > 0 ? (
-            <div className="comicList">
-              {stories.map((item) => (
-                <ComicCard key={item.id || item.slug} comic={item} />
-              ))}
-            </div>
-          ) : (
-            <div className="manga-empty-state">
-              <FaBookOpen className="empty-icon" />
-              <h4>Không tìm thấy bộ truyện nào</h4>
-              <p>Hãy thử thay đổi bộ lọc hoặc tìm kiếm với từ khóa khác nhé.</p>
-              <button className="btn-empty-reset" onClick={handleResetFilters}>
-                Xem tất cả truyện
-              </button>
-            </div>
-          )}
 
-          {/* Phân trang (Pagination) */}
-          {meta.totalPages > 1 && (
-            <div className="manga-pagination">
-              <button
-                className="page-btn prev"
-                disabled={currentPage <= 1}
-                onClick={() => handlePageChange(currentPage - 1)}
-                title="Trang trước"
-              >
-                <FaChevronLeft />
-              </button>
-
-              <div className="page-numbers">
-                {/* Trang đầu */}
-                {currentPage > 3 && (
-                  <>
-                    <button className="page-btn" onClick={() => handlePageChange(1)}>
-                      1
-                    </button>
-                    {currentPage > 4 && <span className="page-dots">...</span>}
-                  </>
-                )}
-
-                {/* Các trang lân cận */}
-                {Array.from({ length: 5 }, (_, i) => currentPage - 2 + i)
-                  .filter((p) => p >= 1 && p <= meta.totalPages)
-                  .map((p) => (
-                    <button
-                      key={p}
-                      className={`page-btn ${p === currentPage ? "active" : ""}`}
-                      onClick={() => handlePageChange(p)}
-                    >
-                      {p}
-                    </button>
-                  ))}
-
-                {/* Trang cuối */}
-                {currentPage < meta.totalPages - 2 && (
-                  <>
-                    {currentPage < meta.totalPages - 3 && <span className="page-dots">...</span>}
-                    <button className="page-btn" onClick={() => handlePageChange(meta.totalPages)}>
-                      {meta.totalPages}
-                    </button>
-                  </>
+                {hasActiveDiscoverFilters && (
+                  <button
+                    type="button"
+                    className="btn-reset-filters"
+                    onClick={handleResetFilters}
+                    title="Đặt lại tất cả bộ lọc"
+                  >
+                    <FaSyncAlt /> Đặt lại
+                  </button>
                 )}
               </div>
 
-              <button
-                className="page-btn next"
-                disabled={currentPage >= meta.totalPages}
-                onClick={() => handlePageChange(currentPage + 1)}
-                title="Trang sau"
-              >
-                <FaChevronRight />
-              </button>
-            </div>
-          )}
-        </div>
-      </>
-    )}
-  </div>
-</div>
+              {/* THANH LỌC 1 HÀNG DUY NHẤT: SẮP XẾP + TRẠNG THÁI + THỂ LOẠI */}
+              <div className="manga-filter-bar">
+                <div className="filter-pills" role="group" aria-label="Sắp xếp truyện">
+                  <button
+                    type="button"
+                    className={`filter-btn ${selectedSort === "updated_desc" ? "active" : ""}`}
+                    onClick={() => handleSortChange("updated_desc")}
+                  >
+                    <FaClock /> Mới cập nhật
+                  </button>
+                  <button
+                    type="button"
+                    className={`filter-btn ${selectedSort === "views_desc" ? "active" : ""}`}
+                    onClick={() => handleSortChange("views_desc")}
+                  >
+                    <FaFire /> Đọc nhiều
+                  </button>
+                  <button
+                    type="button"
+                    className={`filter-btn ${selectedSort === "rating_desc" ? "active" : ""}`}
+                    onClick={() => handleSortChange("rating_desc")}
+                  >
+                    <FaStar /> Đánh giá cao
+                  </button>
+                  <button
+                    type="button"
+                    className={`filter-btn ${selectedSort === "chapter_desc" ? "active" : ""}`}
+                    onClick={() => handleSortChange("chapter_desc")}
+                  >
+                    <FaBookOpen /> Nhiều chương
+                  </button>
+                </div>
+
+                <div className="filter-selects">
+                  <select
+                    value={selectedStatus}
+                    onChange={(e) => handleStatusChange(e.target.value)}
+                    className="filter-select"
+                    aria-label="Lọc theo trạng thái"
+                  >
+                    <option value="">Trạng thái: Tất cả</option>
+                    <option value="ongoing">Đang phát hành</option>
+                    <option value="completed">Đã hoàn thành</option>
+                  </select>
+
+                  {genresList.length > 0 && (
+                    <select
+                      value={selectedGenre}
+                      onChange={(e) => handleGenreChange(e.target.value)}
+                      className="filter-select"
+                      aria-label="Lọc theo thể loại"
+                    >
+                      <option value="">Thể loại: Tất cả</option>
+                      {genresList.map((g) => (
+                        <option key={g.slug} value={g.slug}>
+                          {g.name} {g.count ? `(${g.count})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </div>
+
+              {/* GRID DANH SÁCH TRUYỆN */}
+              {loading ? (
+                <div className="comicList">
+                  {Array.from({ length: 18 }).map((_, idx) => (
+                    <div key={idx} className="manga-card skeleton">
+                      <div className="skeleton-box manga-card__thumb" />
+                      <div className="manga-card__info">
+                        <div className="skeleton-line title" />
+                        <div className="skeleton-line small" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : stories.length > 0 ? (
+                <div className="comicList">
+                  {stories.map((item) => (
+                    <ComicCard key={item.id || item.slug} comic={item} />
+                  ))}
+                </div>
+              ) : (
+                <div className="manga-empty-state">
+                  <FaBookOpen className="empty-icon" />
+                  <h4>Không tìm thấy bộ truyện nào</h4>
+                  <p>Hãy thử thay đổi bộ lọc hoặc tìm kiếm với từ khóa khác nhé.</p>
+                  <button
+                    type="button"
+                    className="btn-empty-reset"
+                    onClick={handleResetFilters}
+                  >
+                    Xem tất cả truyện
+                  </button>
+                </div>
+              )}
+
+              {/* PHÂN TRANG */}
+              {meta.totalPages > 1 && (
+                <div className="manga-pagination">
+                  <button
+                    type="button"
+                    className="page-btn prev"
+                    disabled={currentPage <= 1}
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    title="Trang trước"
+                  >
+                    <FaChevronLeft />
+                  </button>
+
+                  <div className="page-numbers">
+                    {currentPage > 3 && (
+                      <>
+                        <button
+                          type="button"
+                          className="page-btn"
+                          onClick={() => handlePageChange(1)}
+                        >
+                          1
+                        </button>
+                        {currentPage > 4 && <span className="page-dots">...</span>}
+                      </>
+                    )}
+
+                    {Array.from({ length: 5 }, (_, i) => currentPage - 2 + i)
+                      .filter((p) => p >= 1 && p <= meta.totalPages)
+                      .map((p) => (
+                        <button
+                          type="button"
+                          key={p}
+                          className={`page-btn ${p === currentPage ? "active" : ""}`}
+                          onClick={() => handlePageChange(p)}
+                        >
+                          {p}
+                        </button>
+                      ))}
+
+                    {currentPage < meta.totalPages - 2 && (
+                      <>
+                        {currentPage < meta.totalPages - 3 && (
+                          <span className="page-dots">...</span>
+                        )}
+                        <button
+                          type="button"
+                          className="page-btn"
+                          onClick={() => handlePageChange(meta.totalPages)}
+                        >
+                          {meta.totalPages}
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="page-btn next"
+                    disabled={currentPage >= meta.totalPages}
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    title="Trang sau"
+                  >
+                    <FaChevronRight />
+                  </button>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

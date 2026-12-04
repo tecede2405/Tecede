@@ -1,52 +1,121 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTecedeYtPlayer } from "../../../context/TecedeYtPlayerContext";
-import { FaExpand, FaTimes } from "react-icons/fa";
+import {
+  FaExpand,
+  FaTimes,
+  FaExternalLinkAlt,
+  FaSyncAlt,
+  FaSearch,
+  FaExclamationTriangle,
+} from "react-icons/fa";
 import "../style.scss";
 
+const EMBED_MODES = [
+  { id: "standard", label: "YouTube Chuẩn", host: "www.youtube.com", withOrigin: true },
+  { id: "nocookie", label: "YouTube NoCookie", host: "www.youtube-nocookie.com", withOrigin: false },
+  { id: "clean", label: "YouTube Tương Thích", host: "www.youtube.com", withOrigin: false },
+];
+
 export default function TecedeYtMiniPlayer() {
-  const { activeVideo, isMini, dragProgress = 0, maximizePlayer, closeMiniPlayer, triggerVideoEnded } = useTecedeYtPlayer();
+  const {
+    activeVideo,
+    isMini,
+    dragProgress = 0,
+    maximizePlayer,
+    closeMiniPlayer,
+    triggerVideoEnded,
+  } = useTecedeYtPlayer();
   const location = useLocation();
+  const navigate = useNavigate();
   const [slotRect, setSlotRect] = useState(null);
   const playerRef = useRef(null);
+
+  // Chế độ nhúng (tự fallback nếu bị lỗi 101/150/153 hoặc chặn domain/quốc gia)
+  const [embedModeIdx, setEmbedModeIdx] = useState(0);
+  const [embedErrorCode, setEmbedErrorCode] = useState(null);
 
   // Vị trí kéo thả tự do của Mini Player
   const [miniPos, setMiniPos] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
-  const dragRef = useRef({ startX: 0, startY: 0, initialX: 0, initialY: 0, width: 340, height: 191 });
+  const dragRef = useRef({
+    startX: 0,
+    startY: 0,
+    initialX: 0,
+    initialY: 0,
+    width: 340,
+    height: 191,
+  });
 
   const videoId = activeVideo?.videoId;
+  const playlistId = activeVideo?.playlistId;
+  const isPlaylistEmbed = Boolean(activeVideo?.isPlaylistEmbed && playlistId);
   const title = activeVideo?.title;
 
-  const isWatchPage = activeVideo && location.pathname.startsWith(`/tecede-yt/watch/`);
-  const isPlaylistPage = activeVideo && location.pathname.startsWith(`/tecede-yt/playlist/`);
+  const isWatchPage =
+    activeVideo && location.pathname.startsWith(`/tecede-yt/watch/`);
+  const isPlaylistPage =
+    activeVideo && location.pathname.startsWith(`/tecede-yt/playlist/`);
   const isDockedPage = Boolean(isWatchPage || isPlaylistPage);
 
   // Chế độ thu nhỏ khi user bật isMini HOẶC khi rời khỏi trang xem chi tiết / playlist
   const isFloatingMini = Boolean(isMini || !isDockedPage);
 
-  // Khi chuyển từ chế độ mini sang chế độ đầy đủ (docked), reset lại vị trí kéo thả
+  // Reset trạng thái lỗi & mode mỗi khi đổi video / playlist
+  useEffect(() => {
+    setEmbedModeIdx(0);
+    setEmbedErrorCode(null);
+  }, [videoId, playlistId, isPlaylistEmbed]);
+
+  // Lắng nghe lệnh đổi nguồn nhúng từ YouTubeWatch / YouTubePlaylist
+  useEffect(() => {
+    const handleSwitchEmbed = () => {
+      setEmbedErrorCode(null);
+      setEmbedModeIdx((prev) => (prev + 1) % EMBED_MODES.length);
+    };
+    window.addEventListener("tecede-yt:switch-embed", handleSwitchEmbed);
+    return () =>
+      window.removeEventListener("tecede-yt:switch-embed", handleSwitchEmbed);
+  }, []);
+
   useEffect(() => {
     if (!isFloatingMini) {
       setMiniPos(null);
     }
   }, [isFloatingMini]);
 
-  // Lắng nghe sự kiện kết thúc video từ YouTube Player Iframe API
+  // Lắng nghe sự kiện kết thúc video VÀ lỗi phát (onError: 100/101/150/153) từ YouTube IFrame API
   useEffect(() => {
     const handleMessage = (e) => {
       try {
         const data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
         if (!data) return;
 
-        // YouTube gửi onStateChange với info === 0 khi phát hết video
-        // hoặc infoDelivery với info.playerState === 0
         const isEnded =
           (data.event === "onStateChange" && data.info === 0) ||
           (data.event === "infoDelivery" && data.info?.playerState === 0);
 
         if (isEnded && typeof triggerVideoEnded === "function") {
           triggerVideoEnded();
+        }
+
+        // Bắt lỗi nhúng / khóa quốc gia từ YouTube player
+        const errorCode =
+          data.event === "onError"
+            ? data.info
+            : data.event === "infoDelivery" && data.info?.errorCode
+            ? data.info.errorCode
+            : null;
+
+        if (errorCode !== null && errorCode !== undefined) {
+          setEmbedModeIdx((curIdx) => {
+            if (curIdx === 0) {
+              // Tự động thử ngay youtube-nocookie khi gặp lỗi lần đầu
+              return 1;
+            }
+            setEmbedErrorCode(errorCode);
+            return curIdx;
+          });
         }
       } catch {}
     };
@@ -55,7 +124,6 @@ export default function TecedeYtMiniPlayer() {
     return () => window.removeEventListener("message", handleMessage);
   }, [triggerVideoEnded]);
 
-  // Giới hạn lại vị trí nếu người dùng thay đổi kích thước cửa sổ trình duyệt
   useEffect(() => {
     if (!miniPos) return;
 
@@ -67,13 +135,16 @@ export default function TecedeYtMiniPlayer() {
       const headerH = 56;
 
       const maxX = Math.max(margin, window.innerWidth - width - margin);
-      const maxY = Math.max(headerH + margin, window.innerHeight - height - margin);
+      const maxY = Math.max(
+        headerH + margin,
+        window.innerHeight - height - margin
+      );
 
       setMiniPos((prev) => {
         if (!prev) return null;
         return {
           x: Math.min(Math.max(prev.x, margin), maxX),
-          y: Math.min(Math.max(prev.y, headerH + margin), maxY)
+          y: Math.min(Math.max(prev.y, headerH + margin), maxY),
         };
       });
     };
@@ -82,7 +153,6 @@ export default function TecedeYtMiniPlayer() {
     return () => window.removeEventListener("resize", handleWindowResize);
   }, [miniPos]);
 
-  // Xử lý kéo thả (Mouse & Touch events)
   useEffect(() => {
     if (!isDragging) return;
 
@@ -96,10 +166,22 @@ export default function TecedeYtMiniPlayer() {
       const height = dragRef.current.height || 191;
 
       const maxX = Math.max(margin, window.innerWidth - width - margin);
-      const maxY = Math.max(headerH + margin, window.innerHeight - height - margin);
+      const maxY = Math.max(
+        headerH + margin,
+        window.innerHeight - height - margin
+      );
 
-      const nextX = Math.min(Math.max(dragRef.current.initialX + (clientX - dragRef.current.startX), margin), maxX);
-      const nextY = Math.min(Math.max(dragRef.current.initialY + (clientY - dragRef.current.startY), headerH + margin), maxY);
+      const nextX = Math.min(
+        Math.max(dragRef.current.initialX + (clientX - dragRef.current.startX), margin),
+        maxX
+      );
+      const nextY = Math.min(
+        Math.max(
+          dragRef.current.initialY + (clientY - dragRef.current.startY),
+          headerH + margin
+        ),
+        maxY
+      );
 
       setMiniPos({ x: nextX, y: nextY });
 
@@ -128,14 +210,11 @@ export default function TecedeYtMiniPlayer() {
   }, [isDragging]);
 
   const handleDragStart = (e) => {
-    // Không bắt đầu drag nếu click vào nút đóng hoặc nút phóng to
     if (e.target.closest(".tecede-mini-icon-btn")) return;
-
     if (!playerRef.current) return;
 
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
     const rect = playerRef.current.getBoundingClientRect();
 
     dragRef.current = {
@@ -144,7 +223,7 @@ export default function TecedeYtMiniPlayer() {
       initialX: rect.left,
       initialY: rect.top,
       width: rect.width,
-      height: rect.height
+      height: rect.height,
     };
 
     setMiniPos({ x: rect.left, y: rect.top });
@@ -155,7 +234,6 @@ export default function TecedeYtMiniPlayer() {
     }
   };
 
-  // Đo vị trí slot trên trang xem khi ở chế độ xem đầy đủ (watch slot hoặc playlist slot)
   useEffect(() => {
     if (!isDockedPage) {
       setSlotRect(null);
@@ -163,7 +241,10 @@ export default function TecedeYtMiniPlayer() {
     }
 
     const getSlot = () => {
-      return document.getElementById("yt-watch-slot") || document.getElementById("yt-playlist-slot");
+      return (
+        document.getElementById("yt-watch-slot") ||
+        document.getElementById("yt-playlist-slot")
+      );
     };
 
     const updateRect = () => {
@@ -175,7 +256,7 @@ export default function TecedeYtMiniPlayer() {
             top: rect.top + window.scrollY,
             left: rect.left + window.scrollX,
             width: rect.width,
-            height: rect.height
+            height: rect.height,
           });
         }
       }
@@ -209,14 +290,20 @@ export default function TecedeYtMiniPlayer() {
     };
   }, [isMini, isDockedPage, location.pathname, location.search]);
 
-  if (!activeVideo) {
+  if (!activeVideo || (!videoId && !isPlaylistEmbed)) {
     return null;
   }
 
-  // Lấy vị trí tức thì đồng bộ nếu chưa kịp lưu trong state
   let currentRect = slotRect;
-  if (!currentRect && isDockedPage && !isMini && typeof document !== "undefined") {
-    const slot = document.getElementById("yt-watch-slot") || document.getElementById("yt-playlist-slot");
+  if (
+    !currentRect &&
+    isDockedPage &&
+    !isMini &&
+    typeof document !== "undefined"
+  ) {
+    const slot =
+      document.getElementById("yt-watch-slot") ||
+      document.getElementById("yt-playlist-slot");
     if (slot) {
       const r = slot.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
@@ -224,13 +311,12 @@ export default function TecedeYtMiniPlayer() {
           top: r.top + window.scrollY,
           left: r.left + window.scrollX,
           width: r.width,
-          height: r.height
+          height: r.height,
         };
       }
     }
   }
 
-  // Tính toán style chuyển đổi giữa chế độ Mini và Docked trên trang xem
   let containerStyle = {};
 
   if (isFloatingMini) {
@@ -241,9 +327,13 @@ export default function TecedeYtMiniPlayer() {
     containerStyle = {
       position: "fixed",
       ...(miniPos
-        ? { left: `${miniPos.x}px`, top: `${miniPos.y}px`, right: "auto", bottom: "auto" }
-        : { right: defaultRight, bottom: defaultBottom }
-      ),
+        ? {
+            left: `${miniPos.x}px`,
+            top: `${miniPos.y}px`,
+            right: "auto",
+            bottom: "auto",
+          }
+        : { right: defaultRight, bottom: defaultBottom }),
       width: isMobile ? "240px" : "340px",
       height: isMobile ? "135px" : "191px",
       zIndex: 99999,
@@ -252,11 +342,12 @@ export default function TecedeYtMiniPlayer() {
       boxShadow: isDragging
         ? "0 24px 50px rgba(0, 0, 0, 0.95), 0 0 0 2px rgba(245, 158, 11, 0.7)"
         : "0 16px 40px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.15)",
-      transition: isDragging ? "none" : "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-      touchAction: "none"
+      transition: isDragging
+        ? "none"
+        : "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
+      touchAction: "none",
     };
   } else if (currentRect) {
-    // Hiệu ứng tương tác kéo vuốt mượt mà theo ngón tay trên mobile
     const translateY = dragProgress ? dragProgress * 80 : 0;
     const scale = dragProgress ? 1 - dragProgress * 0.15 : 1;
 
@@ -272,28 +363,64 @@ export default function TecedeYtMiniPlayer() {
       boxShadow: "0 8px 30px rgba(0, 0, 0, 0.7)",
       transform: `translateY(${translateY}px) scale(${scale})`,
       transformOrigin: "bottom right",
-      transition: dragProgress > 0 ? "none" : "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
+      transition:
+        dragProgress > 0 ? "none" : "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
     };
   } else {
     containerStyle = {
       position: "fixed",
       opacity: 0,
-      pointerEvents: "none"
+      pointerEvents: "none",
     };
   }
+
+  const mode = EMBED_MODES[embedModeIdx] || EMBED_MODES[0];
+  const originStr =
+    mode.withOrigin && typeof window !== "undefined"
+      ? `&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`
+      : `&enablejsapi=1`;
+
+  const iframeSrc = isPlaylistEmbed
+    ? `https://${mode.host}/embed/videoseries?list=${encodeURIComponent(
+        playlistId
+      )}&autoplay=1&rel=0&playsinline=1&hl=vi&cc_lang_pref=vi${originStr}`
+    : `https://${mode.host}/embed/${encodeURIComponent(
+        videoId
+      )}?autoplay=1&rel=0&playsinline=1&hl=vi&cc_lang_pref=vi${originStr}`;
+
+  const directYoutubeUrl = isPlaylistEmbed
+    ? `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`
+    : `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+
+  const handleFindVnAlternative = () => {
+    const cleanTerm = String(title || "")
+      .replace(/\[.*?\]|\(.*?\)/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const q = cleanTerm ? `${cleanTerm} lồng tiếng` : "pops anime";
+    setEmbedErrorCode(null);
+    closeMiniPlayer();
+    navigate(`/tecede-yt/search?q=${encodeURIComponent(q)}`);
+  };
 
   return (
     <div
       ref={playerRef}
-      className={`tecede-yt-master-player ${isFloatingMini ? "is-mini" : "is-docked"} ${isDragging ? "is-dragging" : ""}`}
+      className={`tecede-yt-master-player ${
+        isFloatingMini ? "is-mini" : "is-docked"
+      } ${isDragging ? "is-dragging" : ""}`}
       style={containerStyle}
     >
       <iframe
-        key={videoId}
-        src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(typeof window !== "undefined" ? window.location.origin : "")}`}
+        key={`${videoId || playlistId}-${mode.id}`}
+        src={iframeSrc}
+        referrerPolicy="strict-origin-when-cross-origin"
         onLoad={(e) => {
           try {
-            e.target.contentWindow.postMessage(JSON.stringify({ event: "listening" }), "*");
+            e.target.contentWindow.postMessage(
+              JSON.stringify({ event: "listening" }),
+              "*"
+            );
           } catch {}
         }}
         title={title || "TecedeYT Video"}
@@ -302,7 +429,54 @@ export default function TecedeYtMiniPlayer() {
         className="tecede-yt-master-iframe"
       />
 
-      {/* LỚP CHẮN BẮT SỰ KIỆN KHI ĐANG KÉO ĐỂ KHÔNG BỊ IFRAME NUỐT CHUỘT / TOUCH */}
+      {/* THANH KHẮC PHỤC LỖI KHI YOUTUBE BÁO CHẶN NHÚNG HOẶC KHÓA QUỐC GIA */}
+      {!isFloatingMini && embedErrorCode !== null && (
+        <div className="tecede-yt-embed-error-banner">
+          <div className="tecede-yt-err-msg">
+            <FaExclamationTriangle className="text-warning flex-shrink-0" />
+            <span>
+              Video này bị giới hạn nhúng hoặc khóa bản quyền khu vực (Mã{" "}
+              {embedErrorCode}).
+            </span>
+          </div>
+          <div className="tecede-yt-err-actions">
+            <button
+              type="button"
+              className="tecede-yt-err-btn"
+              onClick={() => {
+                setEmbedErrorCode(null);
+                setEmbedModeIdx((prev) => (prev + 1) % EMBED_MODES.length);
+              }}
+            >
+              <FaSyncAlt size={11} /> Đổi nguồn nhúng
+            </button>
+            <button
+              type="button"
+              className="tecede-yt-err-btn primary"
+              onClick={handleFindVnAlternative}
+            >
+              <FaSearch size={11} /> Tìm bản xem tại VN
+            </button>
+            <a
+              href={directYoutubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tecede-yt-err-btn"
+            >
+              <FaExternalLinkAlt size={11} /> Mở YouTube
+            </a>
+            <button
+              type="button"
+              className="tecede-yt-err-close"
+              onClick={() => setEmbedErrorCode(null)}
+              title="Đóng thông báo"
+            >
+              <FaTimes size={11} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {isFloatingMini && isDragging && (
         <div
           className="tecede-mini-drag-shield"
@@ -312,15 +486,16 @@ export default function TecedeYtMiniPlayer() {
             zIndex: 100000,
             cursor: "grabbing",
             userSelect: "none",
-            WebkitUserSelect: "none"
+            WebkitUserSelect: "none",
           }}
         />
       )}
 
-      {/* KHI THU NHỎ (MINI PLAYER): NÚT ĐÓNG, THANH KÉO DI CHUYỂN, VÀ NÚT PHÓNG TO */}
       {isFloatingMini && (
         <div
-          className={`tecede-mini-actions-overlay ${isDragging ? "is-active-dragging" : ""}`}
+          className={`tecede-mini-actions-overlay ${
+            isDragging ? "is-active-dragging" : ""
+          }`}
           onMouseDown={handleDragStart}
           onTouchStart={handleDragStart}
         >
@@ -336,8 +511,10 @@ export default function TecedeYtMiniPlayer() {
             <FaTimes />
           </button>
 
-          {/* THANH KÉO THẢ DI CHUYỂN MINI PLAYER */}
-          <div className="tecede-mini-drag-handle" title="Kéo thả để đặt video ở bất kỳ đâu">
+          <div
+            className="tecede-mini-drag-handle"
+            title="Kéo thả để đặt video ở bất kỳ đâu"
+          >
             <span className="drag-pill" />
           </div>
 

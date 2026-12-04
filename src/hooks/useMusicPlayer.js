@@ -1,7 +1,40 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import spatialEngine, { PRESETS, DEFAULT_CUSTOM_SETTINGS } from "../audio/SpatialAudioEngine";
+import spatialEngine, {
+  PRESETS,
+  DEFAULT_CUSTOM_SETTINGS,
+} from "../audio/SpatialAudioEngine";
+import {
+  isYouTubeSong,
+  getNormalizedSongId,
+  getStreamUrl,
+  DEFAULT_COVER,
+} from "../services/youtubeMusicService";
 
 const STORAGE_KEY = "tecede_spatial_audio_settings";
+const PLAYER_PREFS_KEY = "tecede_music_player_prefs";
+
+function loadPlayerPrefs() {
+  if (typeof window === "undefined") {
+    return { volume: 1, shuffle: false, repeatMode: "all" };
+  }
+  try {
+    const raw = localStorage.getItem(PLAYER_PREFS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        volume:
+          typeof p.volume === "number" && p.volume >= 0 && p.volume <= 1
+            ? p.volume
+            : 1,
+        shuffle: Boolean(p.shuffle),
+        repeatMode: ["off", "all", "one"].includes(p.repeatMode)
+          ? p.repeatMode
+          : "all",
+      };
+    }
+  } catch {}
+  return { volume: 1, shuffle: false, repeatMode: "all" };
+}
 
 function shuffleArray(arr) {
   const newArr = [...arr];
@@ -12,6 +45,7 @@ function shuffleArray(arr) {
   return newArr;
 }
 
+// 1. HTML5 Audio Engine (Server MP3 + SpatialAudioEngine DSP)
 const globalAudio = new Audio();
 globalAudio.preload = "auto";
 globalAudio.crossOrigin = "anonymous";
@@ -22,18 +56,81 @@ if (typeof window !== "undefined") {
   globalAudio.setAttribute("x-webkit-airplay", "allow");
 }
 
-let consecutiveErrors = 0; // Biến theo dõi số lần lỗi liên tiếp
+// 2. Singleton Loader cho YouTube IFrame Player API (khung ẩn 1x1px)
+let ytApiPromise = null;
+function loadYouTubeIframeApi() {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return Promise.reject(new Error("No DOM"));
+  }
+  if (window.YT && window.YT.Player) {
+    return Promise.resolve(window.YT);
+  }
+  if (ytApiPromise) return ytApiPromise;
+
+  ytApiPromise = new Promise((resolve, reject) => {
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === "function") {
+        try {
+          prevReady();
+        } catch {}
+      }
+      resolve(window.YT);
+    };
+
+    const existing = document.querySelector(
+      'script[src="https://www.youtube.com/iframe_api"]'
+    );
+    if (!existing) {
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      tag.async = true;
+      tag.onerror = () => {
+        ytApiPromise = null;
+        reject(new Error("Không thể tải YouTube IFrame API"));
+      };
+      document.head.appendChild(tag);
+    }
+
+    // Fallback check nếu script đã tải xong trước khi gán callback
+    const checkTimer = setInterval(() => {
+      if (window.YT && window.YT.Player) {
+        clearInterval(checkTimer);
+        resolve(window.YT);
+      }
+    }, 150);
+
+    setTimeout(() => {
+      clearInterval(checkTimer);
+      if (!window.YT || !window.YT.Player) {
+        ytApiPromise = null;
+        reject(new Error("Timeout tải YouTube IFrame API"));
+      }
+    }, 10000);
+  });
+
+  return ytApiPromise;
+}
+
+let consecutiveErrors = 0;
 
 export default function useMusicPlayer(initialSongs) {
+  const initialPrefs = useRef(loadPlayerPrefs()).current;
+
   const [originalPlaylist, setOriginalPlaylist] = useState(initialSongs);
   const [currentPlaylist, setCurrentPlaylist] = useState(initialSongs);
   const [currentIndex, setCurrentIndex] = useState(null);
-  const [isShuffle, setIsShuffle] = useState(false);
+  const [isShuffle, setIsShuffle] = useState(initialPrefs.shuffle);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoading, setIsLoading] = useState(false); 
+  const [isLoading, setIsLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [isRepeat, setIsRepeat] = useState(false); // Thêm trạng thái lặp lại
+  const [repeatMode, setRepeatMode] = useState(initialPrefs.repeatMode); // 'off' | 'all' | 'one'
+  const [volume, setVolumeState] = useState(initialPrefs.volume);
+  const [isMuted, setIsMutedState] = useState(false);
+  const [isCurrentYouTube, setIsCurrentYouTube] = useState(false);
+
+  const isRepeat = repeatMode === "one";
 
   // 🎛️ KHỞI TẠO SETTINGS HIỆU ỨNG TỪ LOCALSTORAGE
   const [audioEffectEnabled, setAudioEffectEnabled] = useState(() => {
@@ -45,9 +142,10 @@ export default function useMusicPlayer(initialSongs) {
           if (typeof parsed.enabled === "boolean") return parsed.enabled;
         }
       } catch (e) {}
-      const isMobileOrTablet = /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      return !isMobileOrTablet; 
+      const isMobileOrTablet =
+        /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      return !isMobileOrTablet;
     }
     return false;
   });
@@ -84,47 +182,319 @@ export default function useMusicPlayer(initialSongs) {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed.custom) return { ...DEFAULT_CUSTOM_SETTINGS, ...parsed.custom };
+          if (parsed.custom)
+            return { ...DEFAULT_CUSTOM_SETTINGS, ...parsed.custom };
         }
       } catch (e) {}
     }
     return { ...DEFAULT_CUSTOM_SETTINGS };
   });
 
-  const stateRef = useRef({ playlist: initialSongs, index: null, isRepeat: false });
-  const actionsRef = useRef({ next: null, prev: null });
+  // Refs quản lý 2 engine song song (HTML5 <audio> và YouTube YT.Player)
+  const activeEngineRef = useRef("audio"); // 'audio' | 'youtube'
+  const ytPlayerRef = useRef(null);
+  const ytReadyRef = useRef(false);
+  const ytPendingVideoRef = useRef(null);
+  const ytCurrentVideoIdRef = useRef(null);
+  const ytPollTimerRef = useRef(null);
+  const listenedIdsRef = useRef(new Set());
+
+  const stateRef = useRef({
+    playlist: initialSongs,
+    index: null,
+    repeatMode: initialPrefs.repeatMode,
+    volume: initialPrefs.volume,
+    isMuted: false,
+  });
+  const actionsRef = useRef({ next: null, prev: null, seek: null });
+
+  // Đồng bộ volume ban đầu cho globalAudio
+  useEffect(() => {
+    globalAudio.volume = initialPrefs.volume;
+  }, [initialPrefs.volume]);
+
+  // Lưu volume / shuffle / repeatMode vào localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        PLAYER_PREFS_KEY,
+        JSON.stringify({
+          volume,
+          shuffle: isShuffle,
+          repeatMode,
+        })
+      );
+    } catch {}
+  }, [volume, isShuffle, repeatMode]);
+
+  useEffect(() => {
+    stateRef.current.playlist = currentPlaylist;
+    stateRef.current.index = currentIndex;
+    stateRef.current.repeatMode = repeatMode;
+    stateRef.current.volume = volume;
+    stateRef.current.isMuted = isMuted;
+  }, [currentPlaylist, currentIndex, repeatMode, volume, isMuted]);
+
+  const stopYtPolling = useCallback(() => {
+    if (ytPollTimerRef.current) {
+      clearInterval(ytPollTimerRef.current);
+      ytPollTimerRef.current = null;
+    }
+  }, []);
+
+  const startYtPolling = useCallback(() => {
+    stopYtPolling();
+    ytPollTimerRef.current = setInterval(() => {
+      if (
+        activeEngineRef.current !== "youtube" ||
+        !ytPlayerRef.current ||
+        !ytReadyRef.current
+      ) {
+        return;
+      }
+      try {
+        const cur = ytPlayerRef.current.getCurrentTime?.() || 0;
+        const dur = ytPlayerRef.current.getDuration?.() || 0;
+        setCurrentTime(cur);
+        if (dur > 0) setDuration(dur);
+      } catch {}
+    }, 250);
+  }, [stopYtPolling]);
+
+  // Dừng YouTube player khi chuyển sang bài MP3
+  const pauseYouTubeEngine = useCallback(() => {
+    stopYtPolling();
+    if (ytPlayerRef.current && ytReadyRef.current) {
+      try {
+        ytPlayerRef.current.pauseVideo?.();
+      } catch {}
+    }
+  }, [stopYtPolling]);
+
+  // Khởi tạo YT.Player ẩn 1x1px một lần duy nhất
+  const ensureYouTubePlayer = useCallback(async () => {
+    if (ytPlayerRef.current && ytReadyRef.current) {
+      return ytPlayerRef.current;
+    }
+    const YT = await loadYouTubeIframeApi();
+
+    return new Promise((resolve) => {
+      if (ytPlayerRef.current && ytReadyRef.current) {
+        resolve(ytPlayerRef.current);
+        return;
+      }
+
+      let host = document.getElementById("tecede-unified-yt-player-host");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "tecede-unified-yt-player-host";
+        host.setAttribute("aria-hidden", "true");
+        Object.assign(host.style, {
+          position: "fixed",
+          bottom: "0px",
+          left: "0px",
+          width: "1px",
+          height: "1px",
+          opacity: "0.001",
+          pointerEvents: "none",
+          zIndex: "-1",
+          overflow: "hidden",
+        });
+        const inner = document.createElement("div");
+        inner.id = "tecede-unified-yt-iframe";
+        host.appendChild(inner);
+        document.body.appendChild(host);
+      }
+
+      const player = new YT.Player("tecede-unified-yt-iframe", {
+        height: "1",
+        width: "1",
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: (ev) => {
+            ytPlayerRef.current = ev.target;
+            ytReadyRef.current = true;
+            try {
+              ev.target.setVolume(Math.round((stateRef.current.volume ?? 1) * 100));
+              if (stateRef.current.isMuted) ev.target.mute();
+              else ev.target.unMute();
+            } catch {}
+            if (ytPendingVideoRef.current) {
+              const vid = ytPendingVideoRef.current;
+              ytPendingVideoRef.current = null;
+              ytCurrentVideoIdRef.current = vid;
+              ev.target.loadVideoById(vid);
+            }
+            resolve(ev.target);
+          },
+          onStateChange: (ev) => {
+            if (activeEngineRef.current !== "youtube") return;
+            const YTState = window.YT?.PlayerState || {
+              ENDED: 0,
+              PLAYING: 1,
+              PAUSED: 2,
+              BUFFERING: 3,
+            };
+
+            if (ev.data === YTState.PLAYING) {
+              setIsLoading(false);
+              setIsPlaying(true);
+              consecutiveErrors = 0;
+              try {
+                const dur = ev.target.getDuration?.() || 0;
+                if (dur > 0) setDuration(dur);
+              } catch {}
+              startYtPolling();
+              if ("mediaSession" in navigator) {
+                navigator.mediaSession.playbackState = "playing";
+              }
+            } else if (ev.data === YTState.PAUSED) {
+              setIsLoading(false);
+              setIsPlaying(false);
+              if ("mediaSession" in navigator) {
+                navigator.mediaSession.playbackState = "paused";
+              }
+            } else if (ev.data === YTState.BUFFERING) {
+              setIsLoading(true);
+            } else if (ev.data === YTState.ENDED) {
+              const mode = stateRef.current.repeatMode;
+              if (mode === "one") {
+                try {
+                  ev.target.seekTo(0, true);
+                  ev.target.playVideo();
+                } catch {}
+              } else {
+                const list = stateRef.current.playlist || [];
+                const idx = stateRef.current.index;
+                if (mode === "off" && idx !== null && idx >= list.length - 1) {
+                  setIsPlaying(false);
+                } else if (actionsRef.current.next) {
+                  actionsRef.current.next();
+                }
+              }
+            }
+          },
+          onError: (ev) => {
+            if (activeEngineRef.current !== "youtube") return;
+            console.warn("[UnifiedPlayer YT] Lỗi phát video:", ev.data);
+            setIsLoading(false);
+            setIsPlaying(false);
+            consecutiveErrors++;
+            if (consecutiveErrors <= 3) {
+              setTimeout(() => {
+                if (
+                  activeEngineRef.current === "youtube" &&
+                  actionsRef.current.next
+                ) {
+                  actionsRef.current.next();
+                }
+              }, 1600);
+            }
+          },
+        },
+      });
+      ytPlayerRef.current = player;
+    });
+  }, [startYtPolling]);
+
+  // Unified Seek (dùng chung cho cả <audio> và YT.Player)
+  const seekTo = useCallback((time) => {
+    const safeTime = Math.max(0, Number(time) || 0);
+    if (activeEngineRef.current === "youtube") {
+      if (ytPlayerRef.current && ytReadyRef.current) {
+        try {
+          ytPlayerRef.current.seekTo(safeTime, true);
+        } catch {}
+      }
+      setCurrentTime(safeTime);
+      return safeTime;
+    }
+
+    if (spatialEngine.isInitialized) {
+      spatialEngine.prepareTrackChange();
+    }
+    globalAudio.currentTime = safeTime;
+    setCurrentTime(safeTime);
+    return safeTime;
+  }, []);
 
   const soundRef = useRef({
     seek: (time) => {
       if (time !== undefined) {
-        if (spatialEngine.isInitialized) {
-          spatialEngine.prepareTrackChange();
+        return seekTo(time);
+      }
+      if (activeEngineRef.current === "youtube") {
+        try {
+          return ytPlayerRef.current?.getCurrentTime?.() || 0;
+        } catch {
+          return 0;
         }
-        globalAudio.currentTime = time;
-        setCurrentTime(time);
       }
       return globalAudio.currentTime || 0;
     },
-    duration: () => globalAudio.duration || 0,
-    pause: () => globalAudio.pause(),
+    duration: () => {
+      if (activeEngineRef.current === "youtube") {
+        try {
+          return ytPlayerRef.current?.getDuration?.() || 0;
+        } catch {
+          return 0;
+        }
+      }
+      return globalAudio.duration || 0;
+    },
+    pause: () => {
+      if (activeEngineRef.current === "youtube") {
+        try {
+          ytPlayerRef.current?.pauseVideo?.();
+        } catch {}
+        return;
+      }
+      globalAudio.pause();
+    },
     play: () => {
+      if (activeEngineRef.current === "youtube") {
+        try {
+          ytPlayerRef.current?.playVideo?.();
+        } catch {}
+        return Promise.resolve();
+      }
       if (spatialEngine.isInitialized) {
         spatialEngine.resumeContext();
       }
       return globalAudio.play();
     },
-    rate: (speed) => { globalAudio.playbackRate = speed; }
+    rate: (speed) => {
+      if (activeEngineRef.current === "youtube") {
+        try {
+          ytPlayerRef.current?.setPlaybackRate?.(speed);
+        } catch {}
+        return;
+      }
+      globalAudio.playbackRate = speed;
+    },
   });
 
+  // Cập nhật time & duration cho HTML5 <audio>
   useEffect(() => {
-    stateRef.current.playlist = currentPlaylist;
-    stateRef.current.index = currentIndex;
-    stateRef.current.isRepeat = isRepeat;
-  }, [currentPlaylist, currentIndex, isRepeat]);
-
-  useEffect(() => {
-    const handleTimeUpdate = () => setCurrentTime(globalAudio.currentTime);
-    const handleLoadedMetadata = () => setDuration(globalAudio.duration);
+    const handleTimeUpdate = () => {
+      if (activeEngineRef.current === "audio") {
+        setCurrentTime(globalAudio.currentTime);
+      }
+    };
+    const handleLoadedMetadata = () => {
+      if (activeEngineRef.current === "audio") {
+        setDuration(globalAudio.duration);
+      }
+    };
 
     globalAudio.addEventListener("timeupdate", handleTimeUpdate);
     globalAudio.addEventListener("loadedmetadata", handleLoadedMetadata);
@@ -135,11 +505,10 @@ export default function useMusicPlayer(initialSongs) {
     };
   }, []);
 
-  // ⚡ TỰ ĐỘNG PREFETCH / TẢI NGẦM TRƯỚC BÀI HÁT TIẾP THEO (GAPLESS PRE-BUFFERING)
+  // ⚡ PREFETCH BÀI HÁT TIẾP THEO (Chỉ prefetch cho bài MP3 Server)
   const prefetchAudioRef = useRef(null);
   const prefetchedTrackIdRef = useRef(null);
 
-  // Reset prefetched track id khi đổi bài
   useEffect(() => {
     prefetchedTrackIdRef.current = null;
   }, [currentIndex]);
@@ -149,22 +518,18 @@ export default function useMusicPlayer(initialSongs) {
     const list = stateRef.current.playlist;
     if (!Array.isArray(list) || list.length <= 1 || isRepeat) return;
 
-    // Kích hoạt khi bài hiện tại chạy ổn định qua 10s hoặc khi còn dưới 25s
     const remainingTime = duration > 0 ? duration - currentTime : 999;
-    const shouldPrefetch = (currentTime >= 10) || (remainingTime <= 25);
+    const shouldPrefetch = currentTime >= 10 || remainingTime <= 25;
 
     if (shouldPrefetch && !prefetchedTrackIdRef.current) {
       const nextIdx = (currentIndex + 1) % list.length;
       const nextSong = list[nextIdx];
-      const nextSongId = nextSong?.id || nextSong?._id;
+      if (!nextSong || isYouTubeSong(nextSong)) return;
 
+      const nextSongId = getNormalizedSongId(nextSong);
       if (nextSongId) {
         prefetchedTrackIdRef.current = nextSongId;
-        const baseUrl = process.env.REACT_APP_API_URL || "http://localhost:5000";
-        const directUrl = nextSong.file && typeof nextSong.file === "string" && nextSong.file.startsWith("http")
-          ? nextSong.file
-          : null;
-        const nextSrc = directUrl || `${baseUrl}/api/songs/stream/${nextSongId}`;
+        const nextSrc = getStreamUrl(nextSong);
 
         try {
           if (!prefetchAudioRef.current) {
@@ -184,30 +549,39 @@ export default function useMusicPlayer(initialSongs) {
 
   useEffect(() => {
     return () => {
+      stopYtPolling();
       if (prefetchAudioRef.current) {
         prefetchAudioRef.current.src = "";
         prefetchAudioRef.current = null;
       }
     };
-  }, []);
+  }, [stopYtPolling]);
 
-  // 🎛️ LƯU THIẾT LẬP VÀO LOCALSTORAGE
+  // 🎛️ LƯU THIẾT LẬP DSP VÀO LOCALSTORAGE
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        enabled: audioEffectEnabled,
-        preset: audioEffectPreset,
-        intensity: audioEffectIntensity,
-        custom: customAudioSettings
-      }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          enabled: audioEffectEnabled,
+          preset: audioEffectPreset,
+          intensity: audioEffectIntensity,
+          custom: customAudioSettings,
+        })
+      );
     } catch (e) {}
-  }, [audioEffectEnabled, audioEffectPreset, audioEffectIntensity, customAudioSettings]);
+  }, [
+    audioEffectEnabled,
+    audioEffectPreset,
+    audioEffectIntensity,
+    customAudioSettings,
+  ]);
 
   const audioEffectRef = useRef({
     enabled: audioEffectEnabled,
     preset: audioEffectPreset,
     intensity: audioEffectIntensity,
-    custom: customAudioSettings
+    custom: customAudioSettings,
   });
 
   useEffect(() => {
@@ -215,11 +589,16 @@ export default function useMusicPlayer(initialSongs) {
       enabled: audioEffectEnabled,
       preset: audioEffectPreset,
       intensity: audioEffectIntensity,
-      custom: customAudioSettings
+      custom: customAudioSettings,
     };
-  }, [audioEffectEnabled, audioEffectPreset, audioEffectIntensity, customAudioSettings]);
+  }, [
+    audioEffectEnabled,
+    audioEffectPreset,
+    audioEffectIntensity,
+    customAudioSettings,
+  ]);
 
-  // 🎛️ KHỞI TẠO VÀ CẤP ĐIỆN CHO SPATIAL ENGINE
+  // 🎛️ KHỞI TẠO SPATIAL ENGINE
   const initAudioContext = useCallback(() => {
     try {
       if (!spatialEngine.isInitialized) {
@@ -230,7 +609,7 @@ export default function useMusicPlayer(initialSongs) {
         spatialEngine.applySettings({
           preset: audioEffectRef.current.preset,
           intensity: audioEffectRef.current.intensity,
-          custom: audioEffectRef.current.custom
+          custom: audioEffectRef.current.custom,
         });
       }
     } catch (err) {
@@ -238,7 +617,6 @@ export default function useMusicPlayer(initialSongs) {
     }
   }, []);
 
-  // 🎛️ KHỞI TẠO TỰ ĐỘNG KHI CÓ TƯƠNG TÁC ĐẦU TIÊN
   useEffect(() => {
     const handleFirstInteraction = () => {
       if (typeof navigator !== "undefined" && "audioSession" in navigator) {
@@ -250,15 +628,16 @@ export default function useMusicPlayer(initialSongs) {
         initAudioContext();
       }
     };
-    window.addEventListener('click', handleFirstInteraction, { once: true });
-    window.addEventListener('touchstart', handleFirstInteraction, { once: true });
+    window.addEventListener("click", handleFirstInteraction, { once: true });
+    window.addEventListener("touchstart", handleFirstInteraction, {
+      once: true,
+    });
     return () => {
-      window.removeEventListener('click', handleFirstInteraction);
-      window.removeEventListener('touchstart', handleFirstInteraction);
+      window.removeEventListener("click", handleFirstInteraction);
+      window.removeEventListener("touchstart", handleFirstInteraction);
     };
   }, [initAudioContext]);
 
-  // 🍏 Hồi sinh Web Audio Context trên iOS khi người dùng quay lại tab/app
   useEffect(() => {
     const handleAppResume = () => {
       if (typeof navigator !== "undefined" && "audioSession" in navigator) {
@@ -270,20 +649,22 @@ export default function useMusicPlayer(initialSongs) {
         spatialEngine.resumeContext();
       }
     };
-    window.addEventListener("pageshow", handleAppResume);
-    window.addEventListener("focus", handleAppResume);
-    document.addEventListener("visibilitychange", () => {
+    const handleVisibility = () => {
       if (document.visibilityState === "visible") {
         handleAppResume();
       }
-    });
+    };
+    window.addEventListener("pageshow", handleAppResume);
+    window.addEventListener("focus", handleAppResume);
+    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       window.removeEventListener("pageshow", handleAppResume);
       window.removeEventListener("focus", handleAppResume);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, []);
 
-  // 🌟 ĐIỀU KHIỂN BẬT/TẮT HIỆU ỨNG
+  // 🌟 ĐIỀU KHIỂN HIỆU ỨNG DSP
   const toggleAudioEffect = useCallback(() => {
     setAudioEffectEnabled((prev) => {
       const next = !prev;
@@ -297,7 +678,7 @@ export default function useMusicPlayer(initialSongs) {
         spatialEngine.applySettings({
           preset: audioEffectRef.current.preset,
           intensity: audioEffectRef.current.intensity,
-          custom: audioEffectRef.current.custom
+          custom: audioEffectRef.current.custom,
         });
       }
       return next;
@@ -315,7 +696,7 @@ export default function useMusicPlayer(initialSongs) {
     spatialEngine.applySettings({
       preset: presetId,
       intensity: audioEffectRef.current.intensity,
-      custom: audioEffectRef.current.custom
+      custom: audioEffectRef.current.custom,
     });
   }, []);
 
@@ -337,7 +718,6 @@ export default function useMusicPlayer(initialSongs) {
         spatialEngine.init(globalAudio, true);
       }
       spatialEngine.resumeContext();
-      // Tự động bật hiệu ứng nếu đang tắt để nghe thấy ngay lập tức
       setAudioEffectEnabled((curEnabled) => {
         if (!curEnabled) {
           spatialEngine.setEnabled(true);
@@ -366,162 +746,303 @@ export default function useMusicPlayer(initialSongs) {
     setOriginalPlaylist(songs);
     setCurrentPlaylist(songs);
     setCurrentIndex(null);
-    setIsShuffle(false);
   }, []);
 
-  const handlePlay = useCallback((index, optionalPlaylist = null) => {
-    const listToUse = optionalPlaylist || stateRef.current.playlist;
-    if (listToUse.length === 0 || index === null) return;
-    const song = listToUse[index];
-    const songId = song?.song_id || song?._id || song?.id;
-    if (!songId) return;
-
-    // Cấp quyền AudioSession playback cho iOS Safari (vượt qua công tắc gạt rung/im lặng của iPhone)
-    if (typeof navigator !== "undefined" && "audioSession" in navigator) {
-      try {
-        navigator.audioSession.type = "playback";
-      } catch (e) {}
+  // Cập nhật danh sách phát đang chạy mà KHÔNG làm gián đoạn bài hát hiện tại (dùng cho Hàng đợi theo phiên)
+  const syncPlaylistKeepCurrent = useCallback((songs, keepIndex = null) => {
+    const safeList = Array.isArray(songs) ? songs : [];
+    setOriginalPlaylist(safeList);
+    setCurrentPlaylist(safeList);
+    if (keepIndex !== null && keepIndex >= 0 && keepIndex < safeList.length) {
+      setCurrentIndex(keepIndex);
+    } else if (safeList.length === 0) {
+      setCurrentIndex(null);
     }
+  }, []);
 
-    if (!spatialEngine.isInitialized) {
-      spatialEngine.init(globalAudio, audioEffectRef.current.enabled);
-    }
-    spatialEngine.resumeContext();
-
-    // Fade micro để không bị tiếng nổ tạch khi trình duyệt ngắt/nạp audio pipeline
-    spatialEngine.prepareTrackChange();
-
-    if (!optionalPlaylist && index === stateRef.current.index) {
-        if (globalAudio.paused) globalAudio.play();
-        return;
-    }
-
-    const baseUrl = process.env.REACT_APP_API_URL || "http://localhost:5000";
-    const directUrl = song.file && typeof song.file === "string" && song.file.startsWith("http") ? song.file : null;
-    const newSrc = directUrl || `${baseUrl}/api/songs/stream/${songId}`;
-    
-    setIsPlaying(true); 
-    setIsLoading(true); 
-
-    globalAudio.onplay = null;
-    globalAudio.onpause = null;
-    globalAudio.onended = null;
-    globalAudio.onerror = null;
-    globalAudio.onwaiting = null;
-    globalAudio.oncanplay = null;
-
-    // Tránh set lại src nếu bài hát đang phát trùng với bài yêu cầu, ngăn lỗi trình duyệt
-    if (globalAudio.src === newSrc || (!directUrl && globalAudio.src.endsWith(`/api/songs/stream/${songId}`))) {
-      globalAudio.currentTime = 0;
-    } else {
-      globalAudio.src = newSrc;
-      globalAudio.load();
-    }
-
-    // Đăng ký MediaSession NGAY LẬP TỨC để OS (Android/iOS) biết app vẫn đang active khi chuyển bài dưới nền
-    if ('mediaSession' in navigator) {
+  // Đăng ký Web Media Session (hỗ trợ cả Server MP3 & YouTube + seekto)
+  const registerMediaSession = useCallback((song) => {
+    if (!("mediaSession" in navigator) || !song) return;
+    try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: song.title || "Unknown Title",
         artist: song.artist || "Unknown Artist",
-        artwork: [{ src: song.image || 'https://via.placeholder.com/512', sizes: '512x512', type: 'image/jpeg' }]
+        artwork: [
+          {
+            src: song.image || DEFAULT_COVER,
+            sizes: "512x512",
+            type: "image/jpeg",
+          },
+        ],
       });
-      navigator.mediaSession.playbackState = 'playing';
-      navigator.mediaSession.setActionHandler('play', () => { globalAudio.play(); setIsPlaying(true); });
-      navigator.mediaSession.setActionHandler('pause', () => { globalAudio.pause(); setIsPlaying(false); });
-      navigator.mediaSession.setActionHandler('previoustrack', () => actionsRef.current.prev && actionsRef.current.prev());
-      navigator.mediaSession.setActionHandler('nexttrack', () => actionsRef.current.next && actionsRef.current.next());
-    }
-
-    globalAudio.onplay = () => {
-      setIsLoading(false);
-      setIsPlaying(true);
-      consecutiveErrors = 0; // Reset lỗi khi phát thành công
-      
-      // Đánh thức Web Audio Context mỗi khi nhạc bắt đầu phát (chỉ khi effect đã bật)
-      if (spatialEngine.isInitialized) {
-        spatialEngine.resumeContext();
-      }
-    };
-
-    globalAudio.onwaiting = () => {
-      setIsLoading(true);
-    };
-
-    globalAudio.oncanplay = () => {
-      setIsLoading(false);
-    };
-
-    globalAudio.onplaying = () => {
-      setIsLoading(false);
-      setIsPlaying(true);
-    };
-
-    globalAudio.onpause = () => setIsPlaying(false);
-    
-    globalAudio.onended = () => {
-      if (stateRef.current.isRepeat) {
-        globalAudio.currentTime = 0;
-        globalAudio.play();
-      } else {
-        if (actionsRef.current.next) actionsRef.current.next(); 
-      }
-    };
-    
-    globalAudio.onerror = (e) => {
-      console.warn("Lỗi nhạc:", e);
-      setIsLoading(false);
-      setIsPlaying(false);
-      consecutiveErrors++;
-      
-      // Chỉ next tự động nếu số lần lỗi liên tiếp < 3 để tránh nhảy cóc liên tục dưới nền
-      if (consecutiveErrors <= 3) {
-        setTimeout(() => {
-          if (actionsRef.current.next) actionsRef.current.next();
-        }, 2000);
-      } else {
-        console.warn("Quá nhiều lỗi liên tiếp. Vòng lặp autoplay bị chặn.");
-      }
-    };
-
-    globalAudio.play().catch((err) => {
-      setIsLoading(false);
-      setIsPlaying(false);
-      
-      // Nếu HĐH chặn autoplay dưới nền hoặc màn hình tắt -> Ngưng vòng lặp
-      if (err.name === 'NotAllowedError' || (typeof document !== 'undefined' && document.hidden)) {
-         consecutiveErrors = 99; // Bứt dây vòng lặp ngay lập tức
-      }
-    });
-
-    let authToken = "";
-    try {
-      const savedUser = localStorage.getItem("user");
-      if (savedUser) authToken = JSON.parse(savedUser)?.token || "";
-    } catch (e) {}
-
-    fetch(`${baseUrl}/api/songs/${songId}/listen`, {
-      method: "PUT",
-      headers: {
-        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-      },
-    }).catch(() => {});
-    
-    setCurrentPlaylist((prev) => {
-      const baseList = optionalPlaylist || prev;
-      const updated = [...baseList];
-      if (updated[index]) {
-        updated[index] = { ...updated[index], listens: (updated[index].listens || 0) + 1 };
-      }
-      return updated;
-    });
-    
-    setCurrentIndex(index);
+      navigator.mediaSession.playbackState = "playing";
+      navigator.mediaSession.setActionHandler("play", () => {
+        soundRef.current.play();
+        setIsPlaying(true);
+      });
+      navigator.mediaSession.setActionHandler("pause", () => {
+        soundRef.current.pause();
+        setIsPlaying(false);
+      });
+      navigator.mediaSession.setActionHandler(
+        "previoustrack",
+        () => actionsRef.current.prev && actionsRef.current.prev()
+      );
+      navigator.mediaSession.setActionHandler(
+        "nexttrack",
+        () => actionsRef.current.next && actionsRef.current.next()
+      );
+      navigator.mediaSession.setActionHandler("seekto", (details) => {
+        if (details && typeof details.seekTime === "number") {
+          actionsRef.current.seek && actionsRef.current.seek(details.seekTime);
+        }
+      });
+    } catch {}
   }, []);
+
+  const handlePlay = useCallback(
+    (index, optionalPlaylist = null) => {
+      const listToUse = optionalPlaylist || stateRef.current.playlist;
+      if (!Array.isArray(listToUse) || listToUse.length === 0 || index === null)
+        return;
+
+      const song = listToUse[index];
+      const songId = getNormalizedSongId(song);
+      if (!songId) return;
+
+      if (typeof navigator !== "undefined" && "audioSession" in navigator) {
+        try {
+          navigator.audioSession.type = "playback";
+        } catch (e) {}
+      }
+
+      const isYt = isYouTubeSong(song);
+
+      // Nếu phát lại chính bài đang chọn
+      if (
+        !optionalPlaylist &&
+        index === stateRef.current.index &&
+        ((isYt && activeEngineRef.current === "youtube") ||
+          (!isYt && activeEngineRef.current === "audio"))
+      ) {
+        if (isYt) {
+          try {
+            ytPlayerRef.current?.playVideo?.();
+          } catch {}
+          setIsPlaying(true);
+        } else if (globalAudio.paused) {
+          if (spatialEngine.isInitialized) spatialEngine.resumeContext();
+          globalAudio.play().catch(() => {});
+        }
+        return;
+      }
+
+      if (optionalPlaylist) {
+        setOriginalPlaylist(optionalPlaylist);
+        setCurrentPlaylist(optionalPlaylist);
+      }
+      setCurrentIndex(index);
+      setCurrentTime(0);
+      setDuration(Number(song.duration) || 0);
+      setIsPlaying(true);
+      setIsLoading(true);
+
+      registerMediaSession(song);
+
+      // ================================================================
+      // NHÁNH A: BÀI HÁT YOUTUBE -> YouTube IFrame Player API (YT.Player)
+      // ================================================================
+      if (isYt) {
+        globalAudio.pause();
+        activeEngineRef.current = "youtube";
+        setIsCurrentYouTube(true);
+
+        if (ytPlayerRef.current && ytReadyRef.current) {
+          try {
+            ytCurrentVideoIdRef.current = songId;
+            ytPlayerRef.current.loadVideoById(songId);
+            ytPlayerRef.current.setVolume(
+              Math.round((stateRef.current.volume ?? 1) * 100)
+            );
+            if (stateRef.current.isMuted) ytPlayerRef.current.mute();
+            else ytPlayerRef.current.unMute();
+            startYtPolling();
+          } catch (err) {
+            console.warn("Lỗi loadVideoById:", err);
+            setIsLoading(false);
+          }
+        } else {
+          ytPendingVideoRef.current = songId;
+          ensureYouTubePlayer().catch((err) => {
+            console.warn("Lỗi khởi tạo YouTube IFrame:", err);
+            setIsLoading(false);
+            setIsPlaying(false);
+          });
+        }
+        return;
+      }
+
+      // ================================================================
+      // NHÁNH B: BÀI HÁT SERVER MP3 -> HTML5 <audio> + SpatialAudioEngine
+      // ================================================================
+      pauseYouTubeEngine();
+      activeEngineRef.current = "audio";
+      setIsCurrentYouTube(false);
+
+      if (!spatialEngine.isInitialized) {
+        spatialEngine.init(globalAudio, audioEffectRef.current.enabled);
+      }
+      spatialEngine.resumeContext();
+      spatialEngine.prepareTrackChange();
+
+      const newSrc = getStreamUrl(song);
+
+      globalAudio.onplay = null;
+      globalAudio.onpause = null;
+      globalAudio.onended = null;
+      globalAudio.onerror = null;
+      globalAudio.onwaiting = null;
+      globalAudio.oncanplay = null;
+      globalAudio.onplaying = null;
+
+      const isSameSrc =
+        globalAudio.src === newSrc ||
+        (!song.file?.startsWith("http") &&
+          globalAudio.src.endsWith(`/api/songs/stream/${songId}`));
+
+      if (isSameSrc) {
+        globalAudio.currentTime = 0;
+      } else {
+        globalAudio.src = newSrc;
+        globalAudio.load();
+      }
+
+      globalAudio.onplay = () => {
+        if (activeEngineRef.current !== "audio") return;
+        setIsLoading(false);
+        setIsPlaying(true);
+        consecutiveErrors = 0;
+        if (spatialEngine.isInitialized) {
+          spatialEngine.resumeContext();
+        }
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "playing";
+        }
+      };
+
+      globalAudio.onwaiting = () => {
+        if (activeEngineRef.current === "audio") setIsLoading(true);
+      };
+
+      globalAudio.oncanplay = () => {
+        if (activeEngineRef.current === "audio") setIsLoading(false);
+      };
+
+      globalAudio.onplaying = () => {
+        if (activeEngineRef.current !== "audio") return;
+        setIsLoading(false);
+        setIsPlaying(true);
+      };
+
+      globalAudio.onpause = () => {
+        if (activeEngineRef.current === "audio") {
+          setIsPlaying(false);
+          if ("mediaSession" in navigator) {
+            navigator.mediaSession.playbackState = "paused";
+          }
+        }
+      };
+
+      globalAudio.onended = () => {
+        if (activeEngineRef.current !== "audio") return;
+        const mode = stateRef.current.repeatMode;
+        if (mode === "one") {
+          globalAudio.currentTime = 0;
+          globalAudio.play().catch(() => {});
+        } else {
+          const list = stateRef.current.playlist || [];
+          const curIdx = stateRef.current.index;
+          if (mode === "off" && curIdx !== null && curIdx >= list.length - 1) {
+            setIsPlaying(false);
+          } else if (actionsRef.current.next) {
+            actionsRef.current.next();
+          }
+        }
+      };
+
+      globalAudio.onerror = (e) => {
+        if (activeEngineRef.current !== "audio") return;
+        console.warn("Lỗi nhạc:", e);
+        setIsLoading(false);
+        setIsPlaying(false);
+        consecutiveErrors++;
+        if (consecutiveErrors <= 3) {
+          setTimeout(() => {
+            if (actionsRef.current.next) actionsRef.current.next();
+          }, 2000);
+        } else {
+          console.warn("Quá nhiều lỗi liên tiếp. Vòng lặp autoplay bị chặn.");
+        }
+      };
+
+      globalAudio.play().catch((err) => {
+        if (activeEngineRef.current !== "audio") return;
+        setIsLoading(false);
+        setIsPlaying(false);
+        if (
+          err.name === "NotAllowedError" ||
+          (typeof document !== "undefined" && document.hidden)
+        ) {
+          consecutiveErrors = 99;
+        }
+      });
+
+      // Tăng lượt nghe: CHỈ gọi 1 lần/bài trong phiên và KHÔNG gọi cho bài YouTube
+      if (!listenedIdsRef.current.has(songId)) {
+        listenedIdsRef.current.add(songId);
+        const baseUrl =
+          process.env.REACT_APP_API_URL ||
+          "https://my-worker-backend.pqtmv2.workers.dev";
+        let authToken = "";
+        try {
+          const savedUser = localStorage.getItem("user");
+          if (savedUser) authToken = JSON.parse(savedUser)?.token || "";
+        } catch (e) {}
+
+        fetch(`${baseUrl}/api/songs/${encodeURIComponent(songId)}/listen`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          },
+          body: JSON.stringify({}),
+        }).catch(() => {});
+
+        setCurrentPlaylist((prev) => {
+          const baseList = optionalPlaylist || prev;
+          const updated = [...baseList];
+          if (updated[index]) {
+            updated[index] = {
+              ...updated[index],
+              listens: (Number(updated[index].listens) || 0) + 1,
+            };
+          }
+          return updated;
+        });
+      }
+    },
+    [
+      ensureYouTubePlayer,
+      pauseYouTubeEngine,
+      registerMediaSession,
+      startYtPolling,
+    ]
+  );
 
   const handlePrev = useCallback(() => {
     const list = stateRef.current.playlist;
     const cur = stateRef.current.index;
-    if (list.length === 0 || cur === null) return;
+    if (!Array.isArray(list) || list.length === 0 || cur === null) return;
     const newIdx = cur - 1 < 0 ? list.length - 1 : cur - 1;
     handlePlay(newIdx);
   }, [handlePlay]);
@@ -529,7 +1050,7 @@ export default function useMusicPlayer(initialSongs) {
   const handleNext = useCallback(() => {
     const list = stateRef.current.playlist;
     const cur = stateRef.current.index;
-    if (list.length === 0 || cur === null) return;
+    if (!Array.isArray(list) || list.length === 0 || cur === null) return;
     const newIdx = cur + 1 >= list.length ? 0 : cur + 1;
     handlePlay(newIdx);
   }, [handlePlay]);
@@ -537,12 +1058,18 @@ export default function useMusicPlayer(initialSongs) {
   useEffect(() => {
     actionsRef.current.next = handleNext;
     actionsRef.current.prev = handlePrev;
-  }, [handleNext, handlePrev]);
+    actionsRef.current.seek = seekTo;
+  }, [handleNext, handlePrev, seekTo]);
 
   const handleShufflePlaylist = useCallback(() => {
-    let newPlaylist = !isShuffle ? shuffleArray(originalPlaylist) : originalPlaylist;
-    setIsShuffle(!isShuffle);
-    handlePlay(0, newPlaylist); 
+    const nextShuffle = !isShuffle;
+    const newPlaylist = nextShuffle
+      ? shuffleArray(originalPlaylist)
+      : originalPlaylist;
+    setIsShuffle(nextShuffle);
+    if (Array.isArray(newPlaylist) && newPlaylist.length > 0) {
+      handlePlay(0, newPlaylist);
+    }
   }, [isShuffle, originalPlaylist, handlePlay]);
 
   const togglePlay = useCallback(() => {
@@ -551,6 +1078,22 @@ export default function useMusicPlayer(initialSongs) {
         navigator.audioSession.type = "playback";
       } catch (e) {}
     }
+
+    if (activeEngineRef.current === "youtube") {
+      if (!ytPlayerRef.current || !ytReadyRef.current) return;
+      try {
+        const state = ytPlayerRef.current.getPlayerState?.();
+        if (state === 1) {
+          ytPlayerRef.current.pauseVideo();
+          setIsPlaying(false);
+        } else {
+          ytPlayerRef.current.playVideo();
+          setIsPlaying(true);
+        }
+      } catch {}
+      return;
+    }
+
     if (audioEffectRef.current.enabled) {
       if (!spatialEngine.isInitialized) {
         spatialEngine.init(globalAudio, true);
@@ -558,38 +1101,79 @@ export default function useMusicPlayer(initialSongs) {
       spatialEngine.resumeContext();
     }
     if (globalAudio.paused) {
-      globalAudio.play().catch(()=>{});
+      globalAudio.play().catch(() => {});
     } else {
       globalAudio.pause();
     }
   }, []);
 
-  const setGlobalVolume = useCallback((vol) => { globalAudio.volume = vol; }, []);
-  const setGlobalMute = useCallback((isMuted) => { globalAudio.muted = isMuted; }, []);
+  const setGlobalVolume = useCallback((vol) => {
+    const clamped = Math.min(1, Math.max(0, Number(vol) || 0));
+    setVolumeState(clamped);
+    setIsMutedState(clamped === 0);
+    globalAudio.volume = clamped;
+    globalAudio.muted = clamped === 0;
+    if (ytPlayerRef.current && ytReadyRef.current) {
+      try {
+        ytPlayerRef.current.setVolume(Math.round(clamped * 100));
+        if (clamped === 0) ytPlayerRef.current.mute();
+        else ytPlayerRef.current.unMute();
+      } catch {}
+    }
+  }, []);
+
+  const setGlobalMute = useCallback((muted) => {
+    const nextMuted = Boolean(muted);
+    setIsMutedState(nextMuted);
+    globalAudio.muted = nextMuted;
+    if (ytPlayerRef.current && ytReadyRef.current) {
+      try {
+        if (nextMuted) ytPlayerRef.current.mute();
+        else ytPlayerRef.current.unMute();
+      } catch {}
+    }
+  }, []);
 
   const toggleRepeat = useCallback(() => {
-    setIsRepeat((prev) => !prev);
+    setRepeatMode((prev) => (prev === "one" ? "all" : "one"));
   }, []);
+
+  const cycleRepeatMode = useCallback(() => {
+    setRepeatMode((prev) =>
+      prev === "off" ? "all" : prev === "all" ? "one" : "off"
+    );
+  }, []);
+
+  const currentSong =
+    Array.isArray(currentPlaylist) && currentIndex !== null
+      ? currentPlaylist[currentIndex] || null
+      : null;
 
   return {
     playlist: currentPlaylist,
     currentIndex,
-    soundRef, 
-    isPlaying, 
-    isLoading, 
+    currentSong,
+    isCurrentYouTube,
+    soundRef,
+    seekTo,
+    isPlaying,
+    isLoading,
     isShuffle,
-    currentTime, 
-    duration,    
-    togglePlay, 
+    currentTime,
+    duration,
+    volume,
+    isMuted,
+    togglePlay,
     handlePlay,
     handleShufflePlaylist,
     handlePrev,
     handleNext,
     updatePlaylist,
+    syncPlaylistKeepCurrent,
     setGlobalVolume,
     setGlobalMute,
-    
-    // 🌌 Hiệu ứng âm thanh vòm Dolby Atmos & Spatial DSP
+
+    // 🌌 Hiệu ứng âm thanh vòm & DSP (V-Shape, TikTok Boost, Dolby Atmos, 8D...)
     audioEffectEnabled,
     setAudioEffectEnabled,
     toggleAudioEffect,
@@ -602,11 +1186,14 @@ export default function useMusicPlayer(initialSongs) {
     resetCustomAudioSettings,
     audioPresets: PRESETS,
 
-    // Tương thích ngược với các component cũ
+    // Tương thích ngược
     isVibeEnabled: audioEffectEnabled,
     toggleVibe: toggleAudioEffect,
 
     isRepeat,
-    toggleRepeat
+    repeatMode,
+    setRepeatMode,
+    toggleRepeat,
+    cycleRepeatMode,
   };
 }

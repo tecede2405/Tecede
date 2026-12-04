@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMusic } from "../../context/MusicContext";
-import { FaPlay, FaPause, FaStepForward, FaListUl, FaExpandAlt, FaTimes } from "react-icons/fa";
+import { FaPlay, FaPause, FaStepBackward, FaStepForward, FaListUl, FaExpandAlt, FaTimes } from "react-icons/fa";
 import { MdDevices } from "react-icons/md";
 import { FiX } from "react-icons/fi";
 import "./style.scss";
@@ -20,6 +20,7 @@ export default function MiniFloatingPlayer() {
     duration,
     togglePlay,
     handlePlay,
+    handlePrev,
     handleNext,
     currentCategory,
     isMiniPlayerVisible,
@@ -29,9 +30,7 @@ export default function MiniFloatingPlayer() {
   const currentSong = playlist && currentIndex !== null ? playlist[currentIndex] : null;
 
   // Tự động đóng drawer nếu chuyển sang trang nhạc hoặc youtube
-  const isMusicDetailPage =
-    location.pathname.startsWith("/music") &&
-    location.pathname !== "/music/playlist";
+  const isMusicDetailPage = location.pathname.startsWith("/music");
   const isYouTubePage = location.pathname.startsWith("/tecede-yt");
   useEffect(() => {
     if (isMusicDetailPage || isYouTubePage) {
@@ -60,6 +59,10 @@ export default function MiniFloatingPlayer() {
   }
 
   const handleOpenMusicPage = () => {
+    if (currentCategory?.isDiscovery || currentCategory?.slug === "playlist") {
+      navigate("/music/playlist");
+      return;
+    }
     if (
       currentCategory?.isPlaylist ||
       currentCategory?.playlistId ||
@@ -128,6 +131,15 @@ export default function MiniFloatingPlayer() {
               title="Danh sách phát"
             >
               <MdDevices size={18} />
+            </button>
+
+            {/* 1.5. Nút Bài trước (FaStepBackward) */}
+            <button
+              className="mini-floating-ctrl-btn prev-btn"
+              onClick={handlePrev}
+              title="Bài trước"
+            >
+              <FaStepBackward size={13} />
             </button>
 
             {/* 2. Nút Phát / Tạm dừng (FaPlay / FaPause) */}

@@ -5,6 +5,9 @@ import YouTubeHeader from "../components/YouTubeHeader";
 import { useTecedeYtPlayer } from "../../../context/TecedeYtPlayerContext";
 import {
   fetchPlaylist,
+  fetchNextPlaylistPage,
+  updatePlaylistCache,
+  fetchOEmbed,
   formatDuration,
   extractVideoId,
   saveWatchHistory,
@@ -36,8 +39,11 @@ export default function YouTubePlaylist() {
 
   const [playlistData, setPlaylistData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [nextPageToken, setNextPageToken] = useState(null);
   const [selectedVideoId, setSelectedVideoId] = useState(queryVideoId || null);
   const [filterKeyword, setFilterKeyword] = useState("");
+  const [localizedTitleMap, setLocalizedTitleMap] = useState({});
 
   const activeItemRef = useRef(null);
 
@@ -51,21 +57,90 @@ export default function YouTubePlaylist() {
     if (!playlistId) return;
 
     let isMounted = true;
+    const initialQueryVid = new URLSearchParams(window.location.search).get("v");
     setIsLoading(true);
+    setIsLoadingMore(false);
+    setNextPageToken(null);
+    setFilterKeyword("");
+    setSelectedVideoId(initialQueryVid || null);
 
     fetchPlaylist(playlistId)
-      .then((data) => {
+      .then(async (data) => {
         if (!isMounted) return;
+        const initialStreams = Array.isArray(data?.relatedStreams)
+          ? data.relatedStreams
+          : [];
         setPlaylistData(data);
+        setNextPageToken(data?.nextpage || null);
         setIsLoading(false);
 
-        // Nếu chưa có selectedVideoId từ query params, mặc định chọn video đầu tiên
-        if (Array.isArray(data?.relatedStreams) && data.relatedStreams.length > 0) {
-          const firstVidId = data.relatedStreams[0].id || extractVideoId(data.relatedStreams[0].url);
-          if (!queryVideoId && firstVidId) {
+        // Nếu chưa có video trên URL (?v=...), mặc định chọn video đầu tiên
+        if (initialStreams.length > 0) {
+          const firstVidId =
+            initialStreams[0].id || extractVideoId(initialStreams[0].url);
+          if (!initialQueryVid && firstVidId) {
             setSelectedVideoId(firstVidId);
           }
         }
+
+        // Tự động tải ngầm toàn bộ các trang tiếp theo (cho playlist 300–1000+ tập như Naruto Shippuden 541 tập!)
+        const seenIds = new Set(
+          initialStreams
+            .map((v) => v.id || extractVideoId(v.url))
+            .filter(Boolean)
+        );
+        let accumulated = [...initialStreams];
+        let cursor = data?.nextpage || null;
+        let safetyPages = 0;
+
+        while (cursor && isMounted && safetyPages < 12) {
+          safetyPages++;
+          setIsLoadingMore(true);
+          const nextRes = await fetchNextPlaylistPage(playlistId, cursor);
+          if (!isMounted) break;
+
+          const incoming = Array.isArray(nextRes?.relatedStreams)
+            ? nextRes.relatedStreams
+            : [];
+          if (incoming.length === 0) {
+            cursor = null;
+            setNextPageToken(null);
+            break;
+          }
+
+          const fresh = [];
+          for (const v of incoming) {
+            const id = v.id || extractVideoId(v.url);
+            if (!id || seenIds.has(id)) continue;
+            seenIds.add(id);
+            fresh.push({ ...v, id });
+          }
+
+          if (fresh.length === 0) {
+            cursor = null;
+            setNextPageToken(null);
+            break;
+          }
+
+          accumulated = [...accumulated, ...fresh];
+          const nextCursor = nextRes?.nextpage || null;
+          const mergedStreams = accumulated;
+
+          setPlaylistData((prev) => {
+            if (!prev) return prev;
+            const updated = {
+              ...prev,
+              relatedStreams: mergedStreams,
+              nextpage: nextCursor,
+            };
+            updatePlaylistCache(playlistId, updated);
+            return updated;
+          });
+
+          cursor = nextCursor;
+          setNextPageToken(cursor);
+        }
+        if (isMounted) setIsLoadingMore(false);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -81,7 +156,7 @@ export default function YouTubePlaylist() {
     return () => {
       isMounted = false;
     };
-  }, [playlistId, queryVideoId]);
+  }, [playlistId]);
 
   // Đồng bộ query parameter khi query thay đổi
   useEffect(() => {
@@ -126,16 +201,29 @@ export default function YouTubePlaylist() {
   }, [playlistData?.relatedStreams]);
   const videosCount = playlistData?.videos || videos.length;
 
+  const videoIndexMap = useMemo(() => {
+    const map = new Map();
+    videos.forEach((v, i) => {
+      const id = v.id || extractVideoId(v.url);
+      if (id && !map.has(id)) map.set(id, i);
+    });
+    return map;
+  }, [videos]);
+
   // Lọc video theo từ khóa tìm kiếm trong danh sách phát
   const filteredVideos = useMemo(() => {
     if (!filterKeyword.trim()) return videos;
     const lower = filterKeyword.toLowerCase();
-    return videos.filter(
-      (v) =>
+    return videos.filter((v) => {
+      const id = v.id || extractVideoId(v.url);
+      const localTitle = id ? localizedTitleMap[id] : "";
+      return (
         (v.title && v.title.toLowerCase().includes(lower)) ||
+        (localTitle && localTitle.toLowerCase().includes(lower)) ||
         (v.uploaderName && v.uploaderName.toLowerCase().includes(lower))
-    );
-  }, [videos, filterKeyword]);
+      );
+    });
+  }, [videos, filterKeyword, localizedTitleMap]);
 
   // Xác định video hiện đang phát
   const activeIndex = videos.findIndex(
@@ -143,13 +231,42 @@ export default function YouTubePlaylist() {
   );
   const currentPlaying = activeIndex >= 0 ? videos[activeIndex] : (videos[0] || null);
   const currentVideoId = selectedVideoId || (currentPlaying?.id || extractVideoId(currentPlaying?.url));
+  const displayPlayingTitle =
+    (currentVideoId && localizedTitleMap[currentVideoId]) ||
+    currentPlaying?.title ||
+    name;
+
+  // Tự động lấy tiêu đề tiếng Việt chính xác từ YouTube oEmbed (theo IP Việt Nam của trình duyệt)
+  // khi server quốc tế trả về bản dịch tiếng Anh (vd: "Naruto Shippuden Episode 1 - ...")
+  useEffect(() => {
+    if (!currentVideoId || localizedTitleMap[currentVideoId]) return;
+    let mounted = true;
+    fetchOEmbed(currentVideoId)
+      .then((oe) => {
+        if (mounted && oe?.title) {
+          setLocalizedTitleMap((prev) => ({
+            ...prev,
+            [currentVideoId]: oe.title
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [currentVideoId, localizedTitleMap]);
 
   // Đồng bộ phát đè lên Master Player & Lưu lịch sử xem khi video thay đổi
+  // Hỗ trợ tự động phát trực tiếp YouTube Native Playlist (videoseries) cho playlist bản quyền VN bị ẩn trên server ngoại!
   useEffect(() => {
     if (currentVideoId && currentPlaying) {
       // 1. Ghi đè video lên Master Player (phát đè lên video đang phát, không phát 2 video cùng lúc)
       setActiveVideo((prev) => {
-        if (prev?.videoId === currentVideoId && prev?.playlistId === playlistId) {
+        if (
+          prev?.videoId === currentVideoId &&
+          prev?.playlistId === playlistId &&
+          !prev?.isPlaylistEmbed
+        ) {
           return prev;
         }
         return {
@@ -158,6 +275,7 @@ export default function YouTubePlaylist() {
           uploader: currentPlaying.uploaderName || uploader,
           thumbnailUrl: currentPlaying.thumbnail || `https://i.ytimg.com/vi/${currentVideoId}/hqdefault.jpg`,
           playlistId: playlistId,
+          isPlaylistEmbed: false,
           currentTime: 0
         };
       });
@@ -173,8 +291,25 @@ export default function YouTubePlaylist() {
         duration: currentPlaying.duration,
         views: currentPlaying.views || 0
       });
+    } else if (!isLoading && playlistId && videos.length === 0) {
+      // Playlist bản quyền lãnh thổ VN (VD: Naruto Shippuden 541 tập trên POPS Anime)
+      // -> Phát trực tiếp bằng YouTube Native Playlist Embed từ IP Việt Nam của người dùng!
+      setActiveVideo((prev) => {
+        if (prev?.playlistId === playlistId && prev?.isPlaylistEmbed) {
+          return prev;
+        }
+        return {
+          videoId: null,
+          playlistId: playlistId,
+          isPlaylistEmbed: true,
+          title: name,
+          uploader: uploader,
+          currentTime: 0
+        };
+      });
+      setIsMini(false);
     }
-  }, [currentVideoId, currentPlaying, playlistId, name, uploader, playlistData, setActiveVideo, setIsMini]);
+  }, [currentVideoId, currentPlaying, isLoading, videos.length, playlistId, name, uploader, playlistData, setActiveVideo, setIsMini]);
 
   const handleSelectVideo = (vidId) => {
     if (!vidId) return;
@@ -210,8 +345,8 @@ export default function YouTubePlaylist() {
     <div className="yt-page yt-theme-dark yt-playlist-page">
       <Helmet>
         <title>
-          {currentPlaying?.title
-            ? `${currentPlaying.title} | ${name} - TecedeYT`
+          {displayPlayingTitle && displayPlayingTitle !== name
+            ? `${displayPlayingTitle} | ${name} - TecedeYT`
             : `${name} - Danh sách phát TecedeYT`}
         </title>
         <meta
@@ -262,8 +397,8 @@ export default function YouTubePlaylist() {
 
                 <div className="pl-now-playing-info">
                   <span className="now-label">Đang phát:</span>
-                  <span className="now-title" title={currentPlaying?.title}>
-                    {currentPlaying?.title || `Video #${activeIndex + 1}`}
+                  <span className="now-title" title={displayPlayingTitle}>
+                    {displayPlayingTitle || `Video #${activeIndex + 1}`}
                   </span>
                 </div>
 
@@ -287,7 +422,7 @@ export default function YouTubePlaylist() {
                   {currentPlaying?.title && (
                     <h2 className="current-video-subtitle">
                       <FaPlay className="me-2 text-danger" />
-                      {currentPlaying.title}
+                      {displayPlayingTitle}
                     </h2>
                   )}
                 </div>
@@ -369,7 +504,8 @@ export default function YouTubePlaylist() {
                     <h3 className="list-title">Danh sách video</h3>
                     <span className="count-pill">
                       {activeIndex >= 0 ? `${activeIndex + 1}/` : ""}
-                      {videos.length || videosCount} video
+                      {videos.length || videosCount}
+                      {videosCount > videos.length ? ` (Tổng ${videosCount})` : ""} video
                     </span>
                   </div>
 
@@ -399,15 +535,48 @@ export default function YouTubePlaylist() {
                 </div>
 
                 {filteredVideos.length === 0 ? (
-                  <div className="empty-playlist-msg">
-                    {filterKeyword ? "Không tìm thấy video phù hợp." : "Danh sách chưa có video."}
+                  <div className="empty-playlist-msg yt-native-playlist-notice">
+                    {filterKeyword ? (
+                      "Không tìm thấy video phù hợp."
+                    ) : (
+                      <>
+                        <div className="native-badge">
+                          <FaPlay size={11} /> Đang phát trực tiếp từ YouTube Việt Nam
+                        </div>
+                        <p className="mt-2 mb-2">
+                          Danh sách phát này có giới hạn bản quyền khu vực Việt Nam ({videosCount > 0 ? `${videosCount} tập` : "trọn bộ"}) nên máy chủ quốc tế không đọc được danh sách tập lẻ.
+                        </p>
+                        <p className="mb-3 text-warning" style={{ fontSize: "13px" }}>
+                          👉 Bạn hãy nhấn biểu tượng <b>Danh sách tập (☰) ở góc trên bên phải khung video</b> để chọn bất kỳ tập nào!
+                        </p>
+                        <div className="d-flex flex-wrap gap-2 justify-content-center">
+                          <button
+                            type="button"
+                            className="yt-ts-btn"
+                            onClick={() =>
+                              window.dispatchEvent(new CustomEvent("tecede-yt:switch-embed"))
+                            }
+                          >
+                            Đổi nguồn phát
+                          </button>
+                          <a
+                            href={`https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="yt-ts-btn highlight"
+                          >
+                            <FaExternalLinkAlt size={11} /> Mở trên YouTube
+                          </a>
+                        </div>
+                      </>
+                    )}
                   </div>
                 ) : (
                   <div className="yt-playlist-videos-list">
                     {filteredVideos.map((vid, idx) => {
                       const vidId = vid.id || extractVideoId(vid.url);
                       const isActive = vidId === currentVideoId;
-                      const originalIndex = videos.findIndex((v) => (v.id || extractVideoId(v.url)) === vidId);
+                      const originalIndex = vidId && videoIndexMap.has(vidId) ? videoIndexMap.get(vidId) : -1;
                       const displayIndex = originalIndex >= 0 ? originalIndex + 1 : idx + 1;
 
                       return (
@@ -449,8 +618,8 @@ export default function YouTubePlaylist() {
                           </div>
 
                           <div className="row-details">
-                            <h4 className="row-title" title={vid.title}>
-                              {vid.title}
+                            <h4 className="row-title" title={localizedTitleMap[vidId] || vid.title}>
+                              {localizedTitleMap[vidId] || vid.title}
                             </h4>
                             <span className="row-author">{vid.uploaderName || uploader}</span>
                             {isActive && (
@@ -462,6 +631,51 @@ export default function YouTubePlaylist() {
                         </div>
                       );
                     })}
+
+                    {(isLoadingMore || nextPageToken) && (
+                      <div className="text-center py-3">
+                        {isLoadingMore ? (
+                          <span style={{ fontSize: "12.5px", color: "#a1a1aa" }}>
+                            <FaSpinner className="yt-spin-icon me-2" />
+                            Đang tải thêm các tập tiếp theo ({videos.length}
+                            {videosCount > videos.length ? `/${videosCount}` : ""} video)...
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="yt-ts-btn highlight"
+                            onClick={async () => {
+                              if (!nextPageToken || isLoadingMore) return;
+                              setIsLoadingMore(true);
+                              const nextRes = await fetchNextPlaylistPage(playlistId, nextPageToken);
+                              const incoming = Array.isArray(nextRes?.relatedStreams) ? nextRes.relatedStreams : [];
+                              setPlaylistData((prev) => {
+                                if (!prev) return prev;
+                                const existing = Array.isArray(prev.relatedStreams) ? prev.relatedStreams : [];
+                                const seen = new Set(existing.map((v) => v.id || extractVideoId(v.url)));
+                                const fresh = incoming.filter((v) => {
+                                  const id = v.id || extractVideoId(v.url);
+                                  if (!id || seen.has(id)) return false;
+                                  seen.add(id);
+                                  return true;
+                                });
+                                const updated = {
+                                  ...prev,
+                                  relatedStreams: [...existing, ...fresh],
+                                  nextpage: nextRes?.nextpage || null,
+                                };
+                                updatePlaylistCache(playlistId, updated);
+                                return updated;
+                              });
+                              setNextPageToken(nextRes?.nextpage || null);
+                              setIsLoadingMore(false);
+                            }}
+                          >
+                            Tải thêm tập tiếp theo
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </>

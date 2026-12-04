@@ -7,7 +7,7 @@ import { fetchSearch, parseYouTubeInput } from "../../../services/pipedApi";
 import { useAuth } from "../../../context/AuthContext";
 import { useTecedeYtPlayer } from "../../../context/TecedeYtPlayerContext";
 import { checkYtWatchAccess } from "../utils/watchAuth";
-import { FaSearch, FaUndo, FaExclamationTriangle, FaInfoCircle } from "react-icons/fa";
+import { FaSearch, FaUndo, FaExclamationTriangle } from "react-icons/fa";
 import "../style.scss";
 
 export default function YouTubeSearch() {
@@ -57,14 +57,15 @@ export default function YouTubeSearch() {
     setError(null);
 
     try {
-      const data = await fetchSearch(searchTerm.trim(), filterType);
+      const data = await fetchSearch(searchTerm.trim(), filterType, region);
       let items = data?.items || (Array.isArray(data) ? data : []);
 
-      // Đưa các kênh phù hợp lên đầu trang kết quả (giống như YouTube)
+      // Đưa nội dung bản quyền VN & các kênh phù hợp lên đầu trang kết quả
       if (filterType === "all") {
-        const channels = items.filter((i) => i.type === "channel");
-        const others = items.filter((i) => i.type !== "channel");
-        items = [...channels, ...others];
+        const vnTop = items.filter((i) => i.isVnLicensed);
+        const channels = items.filter((i) => !i.isVnLicensed && i.type === "channel");
+        const others = items.filter((i) => !i.isVnLicensed && i.type !== "channel");
+        items = [...vnTop, ...channels, ...others];
       }
 
       setResults(items);
@@ -117,17 +118,6 @@ export default function YouTubeSearch() {
                 {f.label}
               </button>
             ))}
-          </div>
-        </div>
-
-        {/* HINT BANNER CHO ANIME / VIDEO BẢN QUYỀN ĐỘC QUYỀN VIỆT NAM */}
-        <div className="yt-search-vietnam-tip">
-          <FaInfoCircle className="yt-search-tip-icon" />
-          <div className="yt-search-tip-content">
-            <span className="yt-search-tip-title">Mẹo xem Anime & Video bản quyền Việt Nam (POPS Anime, Muse VN...):</span>
-            <span className="yt-search-tip-desc">
-              Một số anime (như <i>Naruto, Conan, One Piece</i>) do vấn đề bản quyền lãnh thổ nên máy chủ tìm kiếm quốc tế không thể lấy danh sách. Bạn chỉ cần <b>copy link video hoặc mã ID trên YouTube dán vào ô tìm kiếm</b> là xem được ngay!
-            </span>
           </div>
         </div>
 

@@ -962,7 +962,8 @@
   .music-scroll-area { padding: 0; }
   .main-content-area { max-width: 100vw; }
   .main-layout-grid { flex-direction: column; }
-  .left-column, .right-column { width: 100%; padding: 0; }
+  .left-column { width: 100%; padding: 0; }
+  .right-column { display: none !important; }
   .song-name-box { justify-content: space-between; }
   /* 🌟 ALBUM HEADER TRÊN MOBILE: FULL WIDTH, KHÔNG BO GÓC, ẢNH GÓC TRÁI + LỚP MỜ BÊN PHẢI */
   .album-header {

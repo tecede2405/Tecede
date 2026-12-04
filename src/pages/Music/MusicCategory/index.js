@@ -10,6 +10,11 @@ import {
   getPlaylistDetail,
   removeSongFromPlaylist,
 } from "../../../services/playlistApi";
+import {
+  fetchCategorySongs,
+  fetchSyncedLyrics,
+  isYouTubeSong,
+} from "../../../services/youtubeMusicService";
 import Swal from "sweetalert2";
 import {
   FaStepBackward,
@@ -365,45 +370,26 @@ function MusicCategory({ isPlaylistView = false }) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Fetch Lyrics LRCLIB
+  // Fetch Lyrics LRCLIB (làm sạch tên bài + nghệ sĩ, có Map cache)
   useEffect(() => {
     if (!playlist[currentIndex]) return;
     const { title, artist } = playlist[currentIndex];
+    let mounted = true;
+    setLyrics([]);
 
-    setLyrics([]); // reset
-
-    fetch(
-      `https://lrclib.net/api/search?track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}`,
-    )
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && data.length > 0 && data[0].syncedLyrics) {
-          const lrc = data[0].syncedLyrics;
-          const lines = lrc.split("\n");
-          const result = [];
-          const timeRegex = /\[(\d{2}):(\d{2}\.\d{2})\]/;
-
-          lines.forEach((line) => {
-            const match = timeRegex.exec(line);
-            if (match) {
-              const minutes = parseInt(match[1], 10);
-              const seconds = parseFloat(match[2]);
-              const time = minutes * 60 + seconds;
-              const text = line.replace(timeRegex, "").trim();
-              if (text) {
-                result.push({ time, text });
-              }
-            }
-          });
-          setLyrics(result);
-        } else {
-          setLyrics([]);
+    fetchSyncedLyrics(title, artist)
+      .then(({ synced }) => {
+        if (mounted) {
+          setLyrics(Array.isArray(synced) ? synced : []);
         }
       })
-      .catch((err) => {
-        console.error("Lỗi lấy lời bài hát:", err);
-        setLyrics([]);
+      .catch(() => {
+        if (mounted) setLyrics([]);
       });
+
+    return () => {
+      mounted = false;
+    };
   }, [currentIndex, playlist]);
 
   // Find active lyric index
@@ -581,14 +567,21 @@ function MusicCategory({ isPlaylistView = false }) {
             setLoading(false);
             return;
           }
-          const formatted = rawSongs.map((s) => ({
-            ...s,
-            id: s.song_id || s._id || s.id,
-            _id: s.song_id || s._id || s.id,
-            playlist_item_id: s.id,
-            song_id: s.song_id || s._id || s.id,
-            listens: s.listens !== undefined ? s.listens : 0,
-          }));
+          const formatted = rawSongs.map((s) => {
+            const normId = String(s.song_id || s._id || s.id || "");
+            const yt = isYouTubeSong({ ...s, id: normId });
+            return {
+              ...s,
+              id: normId,
+              _id: normId,
+              playlist_item_id: s.id,
+              song_id: normId,
+              category: yt ? "youtube" : s.category || "nhactre",
+              file: yt ? "" : s.file || "",
+              isYouTube: yt,
+              listens: s.listens !== undefined ? s.listens : 0,
+            };
+          });
           updatePlaylist(formatted);
           setCurrentCategory({
             slug: `playlist/${actualPlaylistId}`,
@@ -647,20 +640,7 @@ function MusicCategory({ isPlaylistView = false }) {
       CATEGORY_CONFIG[categorySlug]?.img ||
       "https://i.ibb.co/tpQF1yq5/85ea2a41bcba853ca1656f17b54d6a71.webp";
 
-    const baseUrl = process.env.REACT_APP_API_URL || "http://localhost:5000";
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
-
-    fetch(`${baseUrl}/api/songs/category/${dbType}`, {
-      signal: controller.signal,
-    })
-      .then((res) => {
-        clearTimeout(timeoutId);
-        if (!res.ok) {
-          throw new Error(`HTTP error ${res.status}`);
-        }
-        return res.json();
-      })
+    fetchCategorySongs(dbType, { force: retryKey > 0 })
       .then((data) => {
         if (!isMounted) return;
         if (Array.isArray(data) && data.length > 0) {
@@ -679,7 +659,6 @@ function MusicCategory({ isPlaylistView = false }) {
         setLoading(false);
       })
       .catch((err) => {
-        clearTimeout(timeoutId);
         if (!isMounted) return;
         console.warn("Lỗi tải danh sách bài hát:", err);
         updatePlaylist([]);
@@ -689,8 +668,6 @@ function MusicCategory({ isPlaylistView = false }) {
 
     return () => {
       isMounted = false;
-      clearTimeout(timeoutId);
-      controller.abort();
     };
   }, [isPlaylist, categorySlug, retryKey, updatePlaylist, setCurrentCategory]);
 

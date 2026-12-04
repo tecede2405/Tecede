@@ -43,6 +43,16 @@ const DEFAULT_CHIPS = [
     query: null 
   },
   { 
+    label: "Anime VN", 
+    query: "naruto shippuden pops anime",
+    variants: [
+      "naruto shippuden pops anime",
+      "doraemon lồng tiếng pops kids",
+      "thám tử lừng danh conan pops anime",
+      "anime vietsub muse việt nam"
+    ]
+  },
+  { 
     label: "Âm nhạc", 
     query: "nhạc trẻ thịnh hành việt nam",
     variants: ["nhạc trẻ thịnh hành việt nam", "nhạc remix tiktok mới nhất", "bxh nhạc việt triệu view", "acoustic cover việt nam"]
@@ -283,7 +293,7 @@ export default function YouTubePremium({ initialView = "feed" }) {
           searchQuery = otherVariants[Math.floor(Math.random() * otherVariants.length)] || selectedChip.query;
         }
 
-        const data = await fetchSearch(searchQuery, "videos");
+        const data = await fetchSearch(searchQuery, "videos", reg);
         let list = data?.items || (Array.isArray(data) ? data : []);
         if (isRefresh && list.length > 3) {
           list = shuffleArray(list);
@@ -313,12 +323,12 @@ export default function YouTubePremium({ initialView = "feed" }) {
 
         if (recKeywords.length > 0) {
           recKeywords.slice(0, 3).forEach((kw) => {
-            promises.push(fetchSearch(kw, "videos"));
+            promises.push(fetchSearch(kw, "videos", reg));
           });
           // Thêm 1 chủ đề khám phá ngẫu nhiên khi làm mới để luôn có video mới
           if (isRefresh) {
             const randomExplore = MORE_EXPLORE_QUERIES[Math.floor(Math.random() * MORE_EXPLORE_QUERIES.length)];
-            promises.push(fetchSearch(randomExplore, "videos"));
+            promises.push(fetchSearch(randomExplore, "videos", reg));
           }
         } else {
           const explorePick1 = isRefresh 
@@ -327,8 +337,8 @@ export default function YouTubePremium({ initialView = "feed" }) {
           const explorePick2 = isRefresh 
             ? MORE_EXPLORE_QUERIES[(Math.floor(Math.random() * MORE_EXPLORE_QUERIES.length) + 1) % MORE_EXPLORE_QUERIES.length]
             : "gaming highlight hay nhất";
-          promises.push(fetchSearch(explorePick1, "videos"));
-          promises.push(fetchSearch(explorePick2, "videos"));
+          promises.push(fetchSearch(explorePick1, "videos", reg));
+          promises.push(fetchSearch(explorePick2, "videos", reg));
         }
 
         const results = await Promise.allSettled(promises);

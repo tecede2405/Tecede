@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { FaCheckCircle, FaTv } from "react-icons/fa";
 import { formatViews, cleanImageUrl } from "../../../services/pipedApi";
 
-export default function ChannelCard({ channel }) {
+export default function ChannelCard({ channel, compact = false }) {
   if (!channel) return null;
 
   const name = channel.name || channel.title || "Kênh";
@@ -20,7 +20,7 @@ export default function ChannelCard({ channel }) {
   const channelUrl = rawChannel ? `/tecede-yt/channel/${encodeURIComponent(rawChannel)}` : null;
 
   return (
-    <div className="yt-channel-card">
+    <div className={`yt-channel-card ${compact ? "yt-channel-card--compact" : ""}`}>
       {/* AVATAR KÊNH */}
       <Link to={channelUrl} className="yt-channel-card__avatar-wrap">
         <img

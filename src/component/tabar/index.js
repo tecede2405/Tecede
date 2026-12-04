@@ -150,7 +150,7 @@ function Tabbar({ isOpen, onClose }) {
             >
               <span className="title">
                 <FaMusic style={{ fontSize: "16px" }} />
-                <span className="tab-label">Thể loại nhạc</span>
+                <span className="tab-label">Nghe nhạc</span>
               </span>
               {openTab === "music" ? (
                 <GoChevronRight className="arrow" />
@@ -166,7 +166,7 @@ function Tabbar({ isOpen, onClose }) {
                   className="tab-link"
                   onClick={handleLinkClick}
                 >
-                  Danh sách phát
+                  Khám phá ngay
                 </NavLink>
               </li>
               <li>

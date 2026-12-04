@@ -27,6 +27,19 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  // Tự đồng bộ trạng thái hết phiên khi bất kỳ API nào trả 401 Unauthorized
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      localStorage.removeItem("user");
+      localStorage.removeItem("isLoggedIn");
+      setUser(null);
+    };
+    window.addEventListener("tecede:auth-expired", handleAuthExpired);
+    return () => {
+      window.removeEventListener("tecede:auth-expired", handleAuthExpired);
+    };
+  }, []);
+
   return (
     <AuthContext.Provider value={{ user, setUser, login, logout }}>
       {children}

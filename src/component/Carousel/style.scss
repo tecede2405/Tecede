@@ -78,7 +78,7 @@
   font-weight: 600;
   color: #fff;
 }
-// GENRE CAROUSEL
+// GENRE CAROUSEL (CYBER GAMER GOLD CHAMFERED)
 
 .genre-carousel {
   margin-top: 10px;
@@ -96,16 +96,93 @@
     width: 200px !important;
   }
 
+  &__card-wrap {
+    --cut: 16px;
+    width: 100%;
+    height: 120px;
+    cursor: pointer;
+    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.45));
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1),
+      filter 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+
+    &:hover {
+      transform: translateY(-4px);
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
+
+      .genre-carousel__card {
+        background: linear-gradient(
+          135deg,
+          rgba(254, 240, 138, 0.85) 0%,
+          rgba(212, 168, 56, 0.72) 50%,
+          rgba(254, 240, 138, 0.85) 100%
+        );
+      }
+
+      .genre-carousel__bg img {
+        transform: scale(1.08);
+      }
+
+      .genre-carousel__overlay {
+        background: linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0.94) 0%,
+          rgba(0, 0, 0, 0.45) 52%,
+          transparent 100%
+        );
+      }
+
+      .genre-carousel__card-title {
+        color: #fcd34d;
+      }
+
+      .genre-carousel__card-divider {
+        background: linear-gradient(
+          90deg,
+          rgba(252, 211, 77, 0.75) 0%,
+          rgba(252, 211, 77, 0.2) 65%,
+          transparent 100%
+        );
+      }
+    }
+  }
+
   &__card {
     position: relative;
     width: 100%;
-    height: 120px;
-    border-radius: 16px;
+    height: 100%;
+    padding: 1px;
+    border-radius: 0;
+    background: linear-gradient(
+      135deg,
+      rgba(245, 208, 108, 0.6) 0%,
+      rgba(180, 138, 42, 0.38) 50%,
+      rgba(245, 208, 108, 0.55) 100%
+    );
+    clip-path: polygon(
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%,
+      0 var(--cut)
+    );
+    transition: background 0.3s ease;
+  }
+
+  &__inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
-    cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    background: #0c0e14;
+    clip-path: polygon(
+      calc(var(--cut) - 0.5px) 0,
+      100% 0,
+      100% calc(100% - var(--cut) + 0.5px),
+      calc(100% - var(--cut) + 0.5px) 100%,
+      0 100%,
+      0 calc(var(--cut) - 0.5px)
+    );
   }
 
   &__bg {
@@ -113,7 +190,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    
+
     img {
       width: 100%;
       height: 100%;
@@ -127,12 +204,12 @@
     inset: 0;
     background: linear-gradient(
       to top,
-      rgba(0, 0, 0, 0.95) 0%,
+      rgba(0, 0, 0, 0.94) 0%,
       rgba(0, 0, 0, 0.4) 50%,
       rgba(0, 0, 0, 0.1) 100%
     );
     z-index: 1;
-    transition: opacity 0.3s ease;
+    transition: background 0.3s ease;
   }
 
   &__content {
@@ -140,7 +217,7 @@
     bottom: 0;
     left: 0;
     right: 0;
-    padding: 10px 14px 10px;
+    padding: 10px 20px 10px 14px;
     z-index: 2;
     display: flex;
     flex-direction: column;
@@ -155,7 +232,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
     letter-spacing: 0.2px;
     transition: color 0.3s ease;
   }
@@ -165,8 +242,8 @@
     height: 1px;
     background: linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.35) 0%,
-      rgba(255, 255, 255, 0.1) 80%,
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(255, 255, 255, 0.1) 75%,
       transparent 100%
     );
     margin: 6px 0 5px;
@@ -183,40 +260,8 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     letter-spacing: 0.1px;
-  }
-
-  &__card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 24px rgba(0,0,0,0.5), 0 0 16px rgba(168, 85, 247, 0.2);
-    border-color: rgba(168, 85, 247, 0.4);
-
-    .genre-carousel__bg img {
-      transform: scale(1.08);
-    }
-    
-    .genre-carousel__overlay {
-      background: linear-gradient(
-        to top,
-        rgba(10, 8, 20, 0.96) 0%,
-        rgba(10, 8, 20, 0.5) 50%,
-        transparent 100%
-      );
-    }
-    
-    .genre-carousel__card-title {
-      color: #fcd34d;
-    }
-
-    .genre-carousel__card-divider {
-      background: linear-gradient(
-        90deg,
-        #fcd34d 0%,
-        rgba(168, 85, 247, 0.6) 60%,
-        transparent 100%
-      );
-    }
   }
 }
 
@@ -254,31 +299,36 @@
       font-size: 16px;
       margin-bottom: 10px;
     }
-    
+
     .swiper-slide {
       width: 150px !important;
     }
-    
-    &__card {
+
+    &__card-wrap {
+      --cut: 12px;
       height: 92px;
-      border-radius: 12px;
     }
-    
+
+    &__card {
+      padding: 1px;
+      border-radius: 0;
+    }
+
     &__card-title {
       font-size: 13.5px;
     }
-    
+
     &__card-divider {
       margin: 4px 0 4px;
     }
-    
+
     &__card-desc {
       font-size: 10px;
       opacity: 0.8;
     }
-    
+
     &__content {
-      padding: 8px 10px 8px;
+      padding: 8px 16px 8px 10px;
     }
   }
 }

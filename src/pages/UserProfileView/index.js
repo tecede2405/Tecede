@@ -12,6 +12,12 @@ import {
   FaUser,
   FaLock,
   FaCheckCircle,
+  FaAt,
+  FaCopy,
+  FaCheck,
+  FaShareAlt,
+  FaFingerprint,
+  FaClock,
 } from "react-icons/fa";
 import "../ProfilePage/style.scss";
 import "./style.scss";
@@ -24,11 +30,36 @@ export default function UserProfileView() {
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [copiedKey, setCopiedKey] = useState("");
 
   const getAvatarLetter = (str) => {
     if (!str) return "U";
     const words = str.trim().split(" ");
     return words[words.length - 1].charAt(0).toUpperCase();
+  };
+
+  const handleCopy = (key, text) => {
+    if (!text || typeof navigator === "undefined" || !navigator.clipboard) return;
+    navigator.clipboard.writeText(String(text)).then(() => {
+      setCopiedKey(key);
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? "" : prev));
+      }, 1800);
+    }).catch(() => {});
+  };
+
+  const getMembershipDuration = (dateStr) => {
+    if (!dateStr) return "Mới tham gia";
+    const parsed = new Date(String(dateStr).replace(" ", "T"));
+    if (isNaN(parsed.getTime())) return "Thành viên";
+    const diffDays = Math.max(0, Math.floor((Date.now() - parsed.getTime()) / (1000 * 60 * 60 * 24)));
+    if (diffDays < 1) return "Hôm nay";
+    if (diffDays < 30) return `${diffDays} ngày`;
+    const months = Math.floor(diffDays / 30);
+    if (months < 12) return `${months} tháng`;
+    const years = Math.floor(months / 12);
+    const remMonths = months % 12;
+    return remMonths > 0 ? `${years} năm ${remMonths} th` : `${years} năm`;
   };
 
   useEffect(() => {
@@ -163,6 +194,28 @@ export default function UserProfileView() {
   const displayUsername = userData.username || "user";
   const displayId = userData.id ?? id;
 
+  const formattedCreatedAt = userData.created_at
+    ? (() => {
+        const d = new Date(String(userData.created_at).replace(" ", "T"));
+        if (isNaN(d.getTime())) return null;
+        return d.toLocaleDateString("vi-VN", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      })()
+    : null;
+
+  const membershipDuration = getMembershipDuration(userData.created_at);
+
+  const roleTitle = isAdmin
+    ? "Quản trị viên hệ thống"
+    : isPremium
+    ? "Thành viên VIP Premium"
+    : "Thành viên chính thức";
+
   return (
     <div className={`fb-profile-page view-only-profile ${isAdmin ? "fb-profile-page--admin" : isPremium ? "fb-profile-page--premium" : ""}`}>
       {/* ẢNH BÌA COVER BANNER */}
@@ -294,82 +347,231 @@ export default function UserProfileView() {
         </div>
       </div>
 
-      {/* NỘI DUNG ONLY-READ: THÔNG TIN TÀI KHOẢN */}
+      {/* NỘI DUNG ONLY-READ: BỐ CỤC 2 CỘT CÂN ĐỐI (THẺ ĐỊNH DANH + CHI TIẾT TÀI KHOẢN) */}
       <div className="fb-container fb-profile-body">
-        <div className="view-profile-card">
-          <div className="view-profile-card__header">
-            <div className="header-title-wrap">
-              <FaIdCard className="header-icon" />
-              <h2>Thông tin tài khoản</h2>
-            </div>
-            <span className="read-only-badge">
-              <FaCheckCircle className="check-icon" /> Hồ sơ công khai
-            </span>
-          </div>
-
-          <div className="view-profile-grid">
-            <div className="info-item">
-              <div className="info-label">Biệt danh hiển thị</div>
-              <div className="info-value">{displayName}</div>
-            </div>
-
-            {!isAdmin && (
-              <div className="info-item">
-                <div className="info-label">Tên tài khoản</div>
-                <div className="info-value">@{displayUsername}</div>
-              </div>
-            )}
-
-            <div className="info-item">
-              <div className="info-label">Mã ID hệ thống</div>
-              <div className="info-value text-blue">#{displayId}</div>
-            </div>
-
-            <div className="info-item">
-              <div className="info-label">Vai trò tài khoản</div>
-              <div className="info-value">
+        <div className="vp-layout-grid">
+          {/* CỘT TRÁI: THẺ ĐỊNH DANH THÀNH VIÊN */}
+          <aside className="vp-identity-card">
+            <div className="vp-identity-card__top">
+              <div className="vp-identity-kicker">
                 {isAdmin ? (
-                  <span className="role-text role-admin">Quản trị viên (Admin)</span>
+                  <FaShieldAlt className="kicker-icon" />
                 ) : isPremium ? (
-                  <span className="role-text role-premium">Thành viên Premium (VIP)</span>
+                  <FaCrown className="kicker-icon" />
                 ) : (
-                  <span className="role-text role-user">Thành viên chính thức</span>
+                  <FaUserCheck className="kicker-icon" />
                 )}
+                <span>Thẻ thành viên Tecede</span>
+              </div>
+              <span className="vp-live-pill">
+                <span className="live-dot" />
+                Hoạt động
+              </span>
+            </div>
+
+            <div className="vp-identity-hero">
+              <h3 className="vp-identity-role">{roleTitle}</h3>
+            </div>
+
+            <div className="vp-identity-stats">
+              <div className="vp-stat-box">
+                <span className="vp-stat-label">Mã ID</span>
+                <div className="vp-stat-val-row">
+                  <span className="vp-stat-value vp-stat-value--mono">#{displayId}</span>
+                  <button
+                    type="button"
+                    className={`vp-mini-copy ${copiedKey === "id" ? "is-copied" : ""}`}
+                    onClick={() => handleCopy("id", `#${displayId}`)}
+                    title="Sao chép mã ID"
+                  >
+                    {copiedKey === "id" ? <FaCheck /> : <FaCopy />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="vp-stat-box">
+                <span className="vp-stat-label">Thâm niên</span>
+                <div className="vp-stat-val-row">
+                  <FaClock className="vp-stat-icon" />
+                  <span className="vp-stat-value">{membershipDuration}</span>
+                </div>
               </div>
             </div>
 
-            <div className="info-item">
-              <div className="info-label">Ngày tham gia hệ thống</div>
-              <div className="info-value">
-                {userData.created_at ? (
-                  <span className="created-text">
-                    <FaCalendarAlt className="me-1 opacity-75" />
-                    {new Date(userData.created_at.replace(" ", "T")).toLocaleDateString(
-                      "vi-VN",
-                      {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }
+            <button
+              type="button"
+              className={`vp-share-profile-btn ${copiedKey === "link" ? "is-copied" : ""}`}
+              onClick={() => handleCopy("link", window.location.href)}
+            >
+              {copiedKey === "link" ? (
+                <>
+                  <FaCheck />
+                  <span>Đã sao chép liên kết hồ sơ</span>
+                </>
+              ) : (
+                <>
+                  <FaShareAlt />
+                  <span>Sao chép liên kết hồ sơ</span>
+                </>
+              )}
+            </button>
+          </aside>
+
+          {/* CỘT PHẢI: CHI TIẾT THÔNG TIN TÀI KHOẢN */}
+          <section className="view-profile-card">
+            <div className="view-profile-card__header">
+              <div className="header-title-wrap">
+                <div className="header-icon-box">
+                  <FaIdCard className="header-icon" />
+                </div>
+                <div className="header-text-group">
+                  <h2>Thông tin tài khoản</h2>
+                  <p>Thông tin định danh công khai của thành viên trên hệ thống</p>
+                </div>
+              </div>
+              <span className="read-only-badge">
+                <FaCheckCircle className="check-icon" /> Hồ sơ công khai
+              </span>
+            </div>
+
+            <div className="vp-info-list">
+              <div className="vp-info-row">
+                <div className="vp-row-left">
+                  <span className="vp-row-icon">
+                    <FaUser />
+                  </span>
+                  <div className="vp-row-text">
+                    <span className="vp-row-label">Biệt danh hiển thị</span>
+                    <span className="vp-row-hint">Tên hiển thị khi bình luận & tương tác</span>
+                  </div>
+                </div>
+                <div className="vp-row-right">
+                  <span className="vp-row-value vp-row-value--strong">{displayName}</span>
+                </div>
+              </div>
+
+              {!isAdmin && (
+                <div className="vp-info-row">
+                  <div className="vp-row-left">
+                    <span className="vp-row-icon">
+                      <FaAt />
+                    </span>
+                    <div className="vp-row-text">
+                      <span className="vp-row-label">Tên tài khoản</span>
+                      <span className="vp-row-hint">Định danh duy nhất của thành viên</span>
+                    </div>
+                  </div>
+                  <div className="vp-row-right">
+                    <span className="vp-code-chip">@{displayUsername}</span>
+                    <button
+                      type="button"
+                      className={`vp-copy-icon-btn ${copiedKey === "username" ? "is-copied" : ""}`}
+                      onClick={() => handleCopy("username", `@${displayUsername}`)}
+                      title="Sao chép tên tài khoản"
+                    >
+                      {copiedKey === "username" ? <FaCheck /> : <FaCopy />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="vp-info-row">
+                <div className="vp-row-left">
+                  <span className="vp-row-icon">
+                    <FaFingerprint />
+                  </span>
+                  <div className="vp-row-text">
+                    <span className="vp-row-label">Mã ID hệ thống</span>
+                    <span className="vp-row-hint">Số thứ tự hồ sơ định danh</span>
+                  </div>
+                </div>
+                <div className="vp-row-right">
+                  <span className="vp-code-chip vp-code-chip--accent">#{displayId}</span>
+                  <button
+                    type="button"
+                    className={`vp-copy-icon-btn ${copiedKey === "id-row" ? "is-copied" : ""}`}
+                    onClick={() => handleCopy("id-row", `#${displayId}`)}
+                    title="Sao chép mã ID"
+                  >
+                    {copiedKey === "id-row" ? <FaCheck /> : <FaCopy />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="vp-info-row">
+                <div className="vp-row-left">
+                  <span className="vp-row-icon">
+                    {isAdmin ? <FaShieldAlt /> : isPremium ? <FaCrown /> : <FaUserCheck />}
+                  </span>
+                  <div className="vp-row-text">
+                    <span className="vp-row-label">Vai trò tài khoản</span>
+                    <span className="vp-row-hint">Cấp bậc hiện tại trên Tecede</span>
+                  </div>
+                </div>
+                <div className="vp-row-right">
+                  <span
+                    className={`vp-role-pill ${
+                      isAdmin
+                        ? "vp-role-pill--admin"
+                        : isPremium
+                        ? "vp-role-pill--premium"
+                        : "vp-role-pill--user"
+                    }`}
+                  >
+                    {isAdmin ? (
+                      <>
+                        <FaShieldAlt /> Quản trị viên (Admin)
+                      </>
+                    ) : isPremium ? (
+                      <>
+                        <FaCrown /> Thành viên Premium (VIP)
+                      </>
+                    ) : (
+                      <>
+                        <FaUserCheck /> Thành viên chính thức
+                      </>
                     )}
                   </span>
-                ) : (
-                  <span className="text-secondary">-</span>
-                )}
+                </div>
               </div>
-            </div>
 
-            <div className="info-item">
-              <div className="info-label">Trạng thái tài khoản</div>
-              <div className="info-value">
-                <span className="status-online-pill">
-                  <span className="online-dot" /> Đang hoạt động
-                </span>
+              <div className="vp-info-row">
+                <div className="vp-row-left">
+                  <span className="vp-row-icon">
+                    <FaCalendarAlt />
+                  </span>
+                  <div className="vp-row-text">
+                    <span className="vp-row-label">Ngày tham gia hệ thống</span>
+                    <span className="vp-row-hint">Thời điểm khởi tạo tài khoản</span>
+                  </div>
+                </div>
+                <div className="vp-row-right">
+                  {formattedCreatedAt ? (
+                    <span className="vp-row-value vp-row-value--date">{formattedCreatedAt}</span>
+                  ) : (
+                    <span className="vp-row-muted">Chưa cập nhật</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="vp-info-row">
+                <div className="vp-row-left">
+                  <span className="vp-row-icon vp-row-icon--status">
+                    <FaCheckCircle />
+                  </span>
+                  <div className="vp-row-text">
+                    <span className="vp-row-label">Trạng thái tài khoản</span>
+                    <span className="vp-row-hint">Tình trạng xác thực hiện tại</span>
+                  </div>
+                </div>
+                <div className="vp-row-right">
+                  <span className="status-online-pill">
+                    <span className="online-dot" /> Đang hoạt động
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

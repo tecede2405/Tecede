@@ -6,11 +6,13 @@ import VideoCard from "../components/VideoCard";
 import {
   fetchChannel,
   fetchChannelVideos,
+  fetchChannelPlaylists,
   fetchChannelTab,
   fetchSearch,
   formatViews,
   extractVideoId,
-  cleanImageUrl
+  cleanImageUrl,
+  VN_LICENSED_CHANNELS
 } from "../../../services/pipedApi";
 import {
   FaCheckCircle,
@@ -116,7 +118,21 @@ export default function YouTubeChannel() {
       setVideos(initialVideos);
       setVideoContinuation(nextContinuation);
 
-      // Tự động tải trước Shorts và Playlists nếu có tab data
+      // Tải ngay danh sách Playlist qua Invidious (hỗ trợ đầy đủ POPS Anime, POPS Kids, Muse VN...)
+      const isVnLicensedChannel = VN_LICENSED_CHANNELS.some((c) => c.id === realChannelId);
+      fetchChannelPlaylists(realChannelId)
+        .then((chPlaylists) => {
+          if (Array.isArray(chPlaylists) && chPlaylists.length > 0) {
+            setPlaylists(chPlaylists);
+            // Nếu là kênh bản quyền VN mà tab Videos chỉ trả về vài clip do IP ngoại bị ẩn -> Tự mở tab Playlists trọn bộ!
+            if (isVnLicensedChannel && initialVideos.length <= 5) {
+              setActiveTab("playlists");
+            }
+          }
+        })
+        .catch(() => {});
+
+      // Tự động tải trước Shorts và Playlists dự phòng nếu có tab data Piped
       if (Array.isArray(data.tabs)) {
         const shortsTabObj = data.tabs.find((t) => t.name === "shorts");
         if (shortsTabObj && shortsTabObj.data) {
@@ -133,8 +149,8 @@ export default function YouTubeChannel() {
         if (playlistTabObj && playlistTabObj.data) {
           fetchChannelTab(playlistTabObj.data)
             .then((res) => {
-              if (res && Array.isArray(res.content)) {
-                setPlaylists(res.content);
+              if (res && Array.isArray(res.content) && res.content.length > 0) {
+                setPlaylists((prev) => (prev.length > 0 ? prev : res.content));
               }
             })
             .catch(() => {});
@@ -195,17 +211,26 @@ export default function YouTubeChannel() {
     }
 
     if (tabName === "playlists" && playlists.length === 0) {
-      const tabObj = channelData.tabs.find((t) => t.name === "playlists");
-      if (tabObj && tabObj.data) {
-        setIsTabLoading(true);
-        try {
+      setIsTabLoading(true);
+      try {
+        const realId = channelData?.id || channelId;
+        const invList = await fetchChannelPlaylists(realId);
+        if (Array.isArray(invList) && invList.length > 0) {
+          setPlaylists(invList);
+          setIsTabLoading(false);
+          return;
+        }
+        const tabObj = Array.isArray(channelData?.tabs)
+          ? channelData.tabs.find((t) => t.name === "playlists")
+          : null;
+        if (tabObj && tabObj.data) {
           const res = await fetchChannelTab(tabObj.data);
           if (res && Array.isArray(res.content)) {
             setPlaylists(res.content);
           }
-        } catch (e) {}
-        setIsTabLoading(false);
-      }
+        }
+      } catch (e) {}
+      setIsTabLoading(false);
     }
   };
 
@@ -561,7 +586,10 @@ export default function YouTubeChannel() {
                       {playlists.length > 0 ? (
                         <div className="yt-playlists-grid">
                           {playlists.map((pl, idx) => {
-                            const plId = (pl.url || "").replace("/playlist?list=", "").replace("/playlist/", "");
+                            const plId =
+                              pl.playlistId ||
+                              pl.id ||
+                              (pl.url || "").replace("/playlist?list=", "").replace("/playlist/", "");
                             return (
                               <Link
                                 key={plId || idx}

@@ -37,7 +37,7 @@ export default function VideoCard({ video, layout = "grid" }) {
 
   // Nếu là kênh YouTube -> Hiển thị thẻ kênh chuyên biệt
   if (video.type === "channel") {
-    return <ChannelCard channel={video} />;
+    return <ChannelCard channel={video} compact={layout === "compact"} />;
   }
 
   // Nếu là danh sách phát (Playlist) -> Hiển thị thẻ Playlist và điều hướng tới /tecede-yt/playlist/:id

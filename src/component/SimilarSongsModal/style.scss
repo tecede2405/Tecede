@@ -1,0 +1,301 @@
+// src/component/SimilarSongsModal/style.scss
+// Spotify Dark & Green Theme
+
+.tc-sim-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(8px);
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.tc-sim-dialog {
+  width: 100%;
+  max-width: 540px;
+  max-height: 82vh;
+  background: #181818;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #fff;
+}
+
+.tc-sim-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, rgba(29, 185, 84, 0.2), transparent);
+}
+
+.tc-sim-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+
+  > div {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+.tc-sim-icon {
+  color: #1ed760;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.tc-sim-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.tc-sim-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #b3b3b3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.tc-sim-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+}
+
+.tc-sim-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 14px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(29, 185, 84, 0.5) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 6px 0;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(29, 185, 84, 0.42);
+    border-radius: 999px;
+
+    &:hover {
+      background: #1db954;
+    }
+  }
+}
+
+.tc-sim-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tc-sim-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.18s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+
+    .tc-sim-play-badge {
+      opacity: 1;
+    }
+  }
+}
+
+.tc-sim-thumb-wrap {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #242424;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.tc-sim-play-badge {
+  position: absolute;
+  inset: 0;
+  background: rgba(29, 185, 84, 0.72);
+  color: #0b0b0b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+.tc-sim-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tc-sim-track-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-sim-track-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: #a7a7a7;
+}
+
+.tc-sim-yt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.tc-sim-artist {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-sim-dur {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.tc-sim-add-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(29, 185, 84, 0.45);
+  background: rgba(29, 185, 84, 0.12);
+  color: #1ed760;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.18s;
+
+  &:hover {
+    background: linear-gradient(135deg, #1db954 0%, #6ee7b7 62%, #ffffff 100%);
+    color: #0b0b0b;
+    border-color: transparent;
+  }
+}
+
+.tc-sim-empty {
+  text-align: center;
+  padding: 36px 16px;
+  font-size: 13.5px;
+  color: #a7a7a7;
+}
+
+.tc-sim-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.tc-sim-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tc-skel-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #222 25%, #2e2e2e 50%, #222 75%);
+  background-size: 200% 100%;
+  animation: tcSimShimmer 1.3s infinite linear;
+}
+
+.tc-skel-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tc-skel-line {
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #222 25%, #2e2e2e 50%, #222 75%);
+  background-size: 200% 100%;
+  animation: tcSimShimmer 1.3s infinite linear;
+
+  &.w-75 {
+    width: 75%;
+  }
+  &.w-45 {
+    width: 45%;
+  }
+}
+
+@keyframes tcSimShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

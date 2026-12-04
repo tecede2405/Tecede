@@ -1,0 +1,1026 @@
+/* ====================================================
+   TRANG CHỦ TRUYỆN (/truyen) — EDITORIAL DARK-LUXE UI
+   ==================================================== */
+
+.manga-home {
+  width: 100%;
+  min-height: 100vh;
+  padding: 18px 24px 72px;
+  color: #f1f5f9;
+  background: radial-gradient(
+      ellipse 80% 420px at 50% 0%,
+      rgba(245, 158, 11, 0.08) 0%,
+      rgba(15, 23, 42, 0.25) 45%,
+      transparent 75%
+    ),
+    linear-gradient(180deg, #090c14 0%, #06080f 100%);
+  box-sizing: border-box;
+}
+
+/* ====================================================
+   1. HERO SPOTLIGHT BANNER
+   ==================================================== */
+.manga-hero {
+  position: relative;
+  max-width: 1380px;
+  margin: 0 auto 34px;
+  padding: 28px 32px;
+  border-radius: 22px;
+  background: rgba(15, 20, 32, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+
+  &__backdrop {
+    position: absolute;
+    inset: -30px;
+    background-size: cover;
+    background-position: center;
+    filter: blur(46px) saturate(1.25);
+    opacity: 0.16;
+    pointer-events: none;
+    transform: scale(1.1);
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      rgba(9, 12, 20, 0.9) 0%,
+      rgba(9, 12, 20, 0.72) 55%,
+      rgba(9, 12, 20, 0.88) 100%
+    );
+    pointer-events: none;
+  }
+
+  &__inner {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 365px;
+    gap: 28px;
+    align-items: center;
+  }
+
+  &__left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #fcd34d;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.9);
+    }
+  }
+
+  &__title {
+    font-size: clamp(24px, 2.8vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.18;
+    margin: 0 0 8px 0;
+    color: #ffffff;
+  }
+
+  &__desc {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #94a3b8;
+    max-width: 520px;
+    margin: 0 0 18px 0;
+  }
+
+  &__search-wrap {
+    width: 100%;
+    max-width: 540px;
+    margin-bottom: 16px;
+  }
+}
+
+/* THẺ SPOTLIGHT TOP #1 GÓC PHẢI HERO (PC) */
+.manga-hero__spotlight {
+  display: flex;
+  align-items: stretch;
+  gap: 15px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(17, 23, 38, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: rgba(245, 158, 11, 0.55);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 22px rgba(245, 158, 11, 0.14);
+
+    .spotlight-cover img {
+      transform: scale(1.06);
+    }
+
+    .spotlight-cta {
+      color: #fde047;
+      gap: 8px;
+    }
+  }
+
+  .spotlight-cover {
+    position: relative;
+    width: 96px;
+    flex-shrink: 0;
+    aspect-ratio: 2 / 3;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #0b0f17;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+
+    .spotlight-rank-tag {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1c1002;
+      font-size: 9.5px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+  }
+
+  .spotlight-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2px 0;
+  }
+
+  .spotlight-kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #f59e0b;
+  }
+
+  .spotlight-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin: 4px 0 8px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .spotlight-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .spotlight-pill {
+    padding: 2.5px 8px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .spotlight-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    color: #94a3b8;
+    font-weight: 600;
+
+    &--star {
+      color: #fbbf24;
+    }
+  }
+
+  .spotlight-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #fbbf24;
+    transition: all 0.2s ease;
+  }
+}
+
+/* ====================================================
+   2. THANH CHỌN ĐỊNH DẠNG THỐNG NHẤT
+   ==================================================== */
+.manga-type-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(9, 12, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+
+  .type-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #94a3b8;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    white-space: nowrap;
+
+    &__icon {
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    &__badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      line-height: 1;
+    }
+
+    &:hover {
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    &.active {
+      color: #111827;
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+      border-color: rgba(254, 240, 138, 0.45);
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+
+      .type-pill__badge {
+        background: rgba(0, 0, 0, 0.2);
+        color: #111827;
+      }
+    }
+
+    &.manga.active {
+      color: #fff;
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+      border-color: rgba(125, 211, 252, 0.4);
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    }
+
+    &.novel.active {
+      color: #fff;
+      background: linear-gradient(135deg, #c026d3 0%, #9333ea 100%);
+      border-color: rgba(240, 171, 252, 0.4);
+      box-shadow: 0 4px 14px rgba(192, 38, 211, 0.35);
+    }
+
+    &.history.active {
+      color: #fff;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border-color: rgba(110, 231, 183, 0.4);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+
+      .type-pill__badge {
+        background: rgba(0, 0, 0, 0.22);
+        color: #fff;
+      }
+    }
+  }
+}
+
+/* ====================================================
+   3. SECTIONS & HEADERS
+   ==================================================== */
+.manga-sections {
+  max-width: 1380px;
+  margin: 0 auto;
+}
+
+.manga-block {
+  margin-bottom: 42px;
+}
+
+.manga-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.section-head-left {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+.section-accent-bar {
+  width: 4px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #f59e0b, #ea580c);
+
+  &--amber {
+    background: linear-gradient(180deg, #fde047, #f59e0b);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+  }
+
+  &--emerald {
+    background: linear-gradient(180deg, #34d399, #059669);
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+  }
+
+  &--sky {
+    background: linear-gradient(180deg, #38bdf8, #2563eb);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+  }
+}
+
+.manga-block__title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #f8fafc;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.2px;
+  line-height: 1.25;
+
+  .title-fire-icon {
+    color: #f97316;
+    font-size: 18px;
+  }
+
+  .title-compass-icon {
+    color: #38bdf8;
+    font-size: 18px;
+  }
+}
+
+.manga-block__sub {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 3px 0 0 0;
+  line-height: 1.4;
+}
+
+.manga-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.btn-view-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.38);
+    color: #fde047;
+  }
+}
+
+.btn-clear-history,
+.btn-reset-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.26);
+  color: #f87171;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fff;
+  }
+}
+
+/* ====================================================
+   4. SWIPER CAROUSELS (TIẾP TỤC ĐỌC & TOP THỊNH HÀNH)
+   ==================================================== */
+.manga-swiper-shell {
+  position: relative;
+  width: 100%;
+
+  .swiper-nav-btn {
+    position: absolute;
+    top: 42%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(15, 20, 32, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+
+    &:hover {
+      background: #f59e0b;
+      border-color: #fde047;
+      color: #111827;
+      transform: translateY(-50%) scale(1.08);
+    }
+
+    &--prev {
+      left: -14px;
+    }
+
+    &--next {
+      right: -14px;
+    }
+
+    @media (max-width: 768px) {
+      display: none;
+    }
+  }
+}
+
+.manga-row-swiper {
+  width: 100%;
+  padding: 6px 2px 12px !important;
+
+  .swiper-slide {
+    width: 168px !important;
+    height: auto !important;
+    display: flex;
+
+    .manga-card {
+      width: 100%;
+      height: 100%;
+      user-select: none;
+    }
+  }
+
+  &--trending .swiper-slide {
+    width: 186px !important;
+  }
+}
+
+.manga-swiper-skeleton {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* THẺ LỊCH SỬ */
+.manga-card--history {
+  .manga-badge--chapter {
+    position: absolute;
+    bottom: 7px;
+    left: 7px;
+    max-width: calc(100% - 14px);
+    padding: 2.5px 8px;
+    border-radius: 6px;
+    background: rgba(16, 185, 129, 0.92);
+    border: 1px solid rgba(110, 231, 183, 0.35);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 2;
+  }
+
+  .manga-card__delete-btn {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(9, 12, 20, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    cursor: pointer;
+    z-index: 5;
+    opacity: 0;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(6px);
+
+    &:hover {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #fff;
+      transform: scale(1.08);
+    }
+  }
+
+  &:hover .manga-card__delete-btn {
+    opacity: 1;
+  }
+
+  @media (max-width: 768px) {
+    .manga-card__delete-btn {
+      opacity: 0.85;
+    }
+  }
+
+  .manga-history-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    color: #64748b;
+
+    svg {
+      font-size: 9.5px;
+    }
+  }
+
+  .manga-history-action {
+    font-size: 11px;
+    font-weight: 700;
+    color: #34d399;
+    white-space: nowrap;
+  }
+}
+
+/* ====================================================
+   5. THANH BỘ LỌC 1 HÀNG GỌN GÀNG (GẮN LIỀN KHÁM PHÁ)
+   ==================================================== */
+.manga-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: rgba(15, 20, 32, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(12px);
+}
+
+.filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+
+  .filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+
+    svg {
+      font-size: 11px;
+    }
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+    }
+
+    &.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #fde047;
+      font-weight: 700;
+    }
+  }
+}
+
+.filter-selects {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  .filter-select {
+    background-color: rgba(9, 12, 20, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 28px 6px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s ease;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+
+    &:hover,
+    &:focus {
+      border-color: rgba(245, 158, 11, 0.5);
+      background-color: rgba(15, 23, 42, 0.95);
+    }
+
+    option {
+      background: #0b101d;
+      color: #f8fafc;
+    }
+  }
+}
+
+/* ====================================================
+   6. PHÂN TRANG & EMPTY STATE
+   ==================================================== */
+.manga-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 36px;
+  padding: 12px 0;
+
+  .page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    background: rgba(15, 20, 32, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fde047;
+      transform: translateY(-1px);
+    }
+
+    &.active {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      border-color: rgba(253, 224, 71, 0.45);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+    }
+
+    &:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+  }
+
+  .page-numbers {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .page-dots {
+    color: #64748b;
+    padding: 0 4px;
+  }
+}
+
+.manga-empty-state {
+  text-align: center;
+  padding: 52px 20px;
+  background: rgba(15, 20, 32, 0.6);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  margin: 18px 0;
+
+  .empty-icon {
+    font-size: 38px;
+    color: #64748b;
+    margin-bottom: 14px;
+  }
+
+  h4 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 6px;
+  }
+
+  p {
+    font-size: 13px;
+    color: #94a3b8;
+    max-width: 420px;
+    margin: 0 auto 18px;
+    line-height: 1.5;
+  }
+
+  .btn-empty-reset {
+    background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+    color: #fff;
+    border: none;
+    padding: 9px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+    transition: all 0.2s ease;
+
+    &:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+  }
+}
+
+/* ====================================================
+   7. RESPONSIVE TABLET & MOBILE
+   ==================================================== */
+@media (max-width: 1024px) {
+  .manga-hero__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .manga-hero__spotlight {
+    display: none;
+  }
+
+  .manga-hero__left {
+    align-items: center;
+    text-align: center;
+  }
+
+  .manga-hero__search-wrap {
+    margin-left: auto;
+    margin-right: auto;
+
+    .manga-search-bar {
+      margin: 0 auto;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .manga-home {
+    padding: 10px 12px 48px;
+  }
+
+  .manga-hero {
+    margin: 0 auto 22px;
+    padding: 18px 14px 16px;
+    border-radius: 16px;
+
+    &__badge {
+      font-size: 9.5px;
+      padding: 3px 10px;
+      margin-bottom: 8px;
+    }
+
+    &__title {
+      font-size: 21px;
+      margin-bottom: 6px;
+    }
+
+    &__desc {
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    &__search-wrap {
+      margin-bottom: 12px;
+    }
+  }
+
+  .manga-type-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 10px;
+
+    .type-pill {
+      justify-content: center;
+      padding: 6px 3px;
+      font-size: 10.5px;
+      gap: 3px;
+      border-radius: 7px;
+
+      &__icon {
+        font-size: 10px;
+      }
+
+      &__badge {
+        min-width: 14px;
+        height: 14px;
+        font-size: 9px;
+        padding: 0 3px;
+      }
+    }
+  }
+
+  .manga-block {
+    margin-bottom: 28px;
+  }
+
+  .manga-section-head {
+    margin-bottom: 12px;
+  }
+
+  .manga-block__title {
+    font-size: 16.5px;
+    gap: 6px;
+
+    .title-fire-icon,
+    .title-compass-icon {
+      font-size: 15px;
+    }
+  }
+
+  .manga-block__sub {
+    font-size: 11.5px;
+  }
+
+  .manga-row-swiper {
+    padding: 4px 0 8px !important;
+
+    .swiper-slide {
+      width: 118px !important;
+    }
+
+    &--trending .swiper-slide {
+      width: 126px !important;
+    }
+  }
+
+  .manga-swiper-skeleton {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .manga-filter-bar {
+    padding: 9px 10px;
+    gap: 8px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
+
+  .filter-pills {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 5px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-btn {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+  }
+
+  .filter-selects {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+
+    .filter-select {
+      width: 100%;
+      padding: 5.5px 24px 5.5px 9px;
+      font-size: 11px;
+    }
+  }
+
+  .manga-pagination {
+    margin-top: 24px;
+    gap: 4px;
+
+    .page-btn {
+      min-width: 32px;
+      height: 32px;
+      font-size: 12px;
+      padding: 0 7px;
+      border-radius: 8px;
+    }
+  }
+}
+
+@media (max-width: 380px) {
+  .manga-row-swiper {
+    .swiper-slide {
+      width: 106px !important;
+    }
+
+    &--trending .swiper-slide {
+      width: 114px !important;
+    }
+  }
+}

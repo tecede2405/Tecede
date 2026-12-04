@@ -1,7 +1,7 @@
 /* GIAO DIỆN CHỈ ĐỌC (ONLY-READ) XEM PROFILE NGƯỜI KHÁC */
 .view-only-profile {
   min-height: 80vh;
-  padding-bottom: 60px;
+  padding-bottom: 64px;
 
   .fb-cover-banner {
     position: relative;
@@ -95,7 +95,7 @@
     }
   }
 
-  /* NÚT QUAY LẠI (ROLE USER MẶC ĐỊNH SANG TRỌNG, THAY THẾ MÀU TRẮNG XẤU) */
+  /* NÚT QUAY LẠI */
   .fb-action-btn--secondary {
     display: inline-flex;
     align-items: center;
@@ -133,275 +133,871 @@
     }
   }
 
-  /* NÚT QUAY LẠI (ROLE USER MẶC ĐỊNH SANG TRỌNG, THAY THẾ MÀU TRẮNG XẤU) */
-  .fb-action-btn--secondary {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
-    border-radius: 10px;
-    font-size: 13.5px;
-    font-weight: 700;
-    cursor: pointer;
-    background: #1e293b;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    color: #f1f5f9;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-
-    .icon {
-      font-size: 13px;
-      transition: transform 0.2s ease;
-    }
-
-    &:hover {
-      background: #334155;
-      border-color: rgba(96, 165, 250, 0.5);
-      color: #60a5fa;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.25);
-
-      .icon {
-        transform: translateX(-3px);
-      }
-    }
-
-    &:active {
-      transform: translateY(0);
-    }
+  /* ==========================================================================
+     BỐ CỤC 2 CỘT: THẺ ĐỊNH DANH BÊN TRÁI + CHI TIẾT TÀI KHOẢN BÊN PHẢI
+     ========================================================================== */
+  .fb-profile-body {
+    margin-top: 20px;
   }
 
-  /* CARD THÔNG TIN TÀI KHOẢN ONLY-READ */
-  .view-profile-card {
-    background: rgba(24, 24, 27, 0.7);
+  .vp-layout-grid {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* CỘT TRÁI: THẺ ĐỊNH DANH THÀNH VIÊN */
+  .vp-identity-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(
+      165deg,
+      rgba(26, 32, 46, 0.92) 0%,
+      rgba(15, 19, 30, 0.94) 100%
+    );
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 18px;
-    backdrop-filter: blur(14px);
-    padding: 28px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
-    margin-top: 24px;
+    border-radius: 16px;
+    padding: 18px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(96, 165, 250, 0.75) 50%,
+        transparent
+      );
+    }
+  }
+
+  .vp-identity-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .vp-identity-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: #94a3b8;
+
+    .kicker-icon {
+      color: #60a5fa;
+      font-size: 12.5px;
+    }
+  }
+
+  .vp-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.28);
+    color: #4ade80;
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+    }
+  }
+
+  .vp-identity-hero {
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .vp-identity-role {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  .vp-identity-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .vp-stat-box {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .vp-stat-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #64748b;
+  }
+
+  .vp-stat-val-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .vp-stat-icon {
+    font-size: 12px;
+    color: #60a5fa;
+    flex-shrink: 0;
+  }
+
+  .vp-stat-value {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &--mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #93c5fd;
+    }
+  }
+
+  .vp-mini-copy {
+    margin-left: auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(96, 165, 250, 0.16);
+      border-color: rgba(96, 165, 250, 0.4);
+      color: #93c5fd;
+    }
+
+    &.is-copied {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #4ade80;
+    }
+  }
+
+  .vp-share-profile-btn {
+    width: 100%;
+    padding: 9px 14px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(96, 165, 250, 0.14);
+      border-color: rgba(96, 165, 250, 0.38);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    &.is-copied {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #4ade80;
+    }
+  }
+
+  /* CỘT PHẢI: CARD CHI TIẾT THÔNG TIN TÀI KHOẢN */
+  .view-profile-card {
+    background: rgba(20, 24, 34, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 18px 22px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 
     .view-profile-card__header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 6px;
 
       .header-title-wrap {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 11px;
+        min-width: 0;
+
+        .header-icon-box {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: rgba(59, 130, 246, 0.14);
+          border: 1px solid rgba(96, 165, 250, 0.28);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
 
         .header-icon {
           color: #60a5fa;
-          font-size: 20px;
+          font-size: 16px;
         }
 
-        h2 {
-          font-size: 20px;
-          font-weight: 700;
-          color: #fff;
-          margin: 0;
+        .header-text-group {
+          min-width: 0;
+
+          h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f8fafc;
+            margin: 0 0 2px 0;
+            line-height: 1.25;
+          }
+
+          p {
+            font-size: 12px;
+            color: #64748b;
+            margin: 0;
+            line-height: 1.35;
+          }
         }
       }
 
       .read-only-badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 4px 12px;
+        gap: 5px;
+        padding: 4px 10px;
         border-radius: 999px;
         background: rgba(34, 197, 94, 0.12);
         border: 1px solid rgba(34, 197, 94, 0.28);
         color: #4ade80;
-        font-size: 11.5px;
+        font-size: 11px;
         font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
 
         .check-icon {
-          font-size: 11px;
+          font-size: 10px;
         }
       }
     }
+  }
 
-    .view-profile-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
+  /* DANH SÁCH THÔNG TIN TÀI KHOẢN DẠNG ROW SẠCH SẼ */
+  .vp-info-list {
+    display: flex;
+    flex-direction: column;
+  }
 
-      .info-item {
-        padding: 16px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+  .vp-info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 10px;
+    border-radius: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    transition: background 0.2s ease;
 
-        .info-label {
-          font-size: 12.5px;
-          color: #94a3b8;
-          font-weight: 500;
-          margin-bottom: 6px;
-        }
+    &:last-child {
+      border-bottom: none;
+    }
 
-        .info-value {
-          font-size: 15px;
-          font-weight: 700;
-          color: #f8fafc;
-          word-break: break-all;
+    &:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+  }
 
-          &.text-blue {
-            color: #93c5fd;
-          }
+  .vp-row-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
 
-          .role-text {
-            display: inline-block;
-            font-size: 13.5px;
-            font-weight: 700;
+  .vp-row-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
 
-            &.role-admin {
-              color: #f87171;
-            }
-            &.role-premium {
-              color: #facc15;
-            }
-            &.role-user {
-              color: #4ade80;
-            }
-          }
+    &--status {
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.1);
+      border-color: rgba(34, 197, 94, 0.22);
+    }
+  }
 
-          .created-text {
-            font-size: 13.5px;
-            color: #cbd5e1;
-            font-weight: 500;
-          }
+  .vp-info-row:hover .vp-row-icon {
+    border-color: rgba(96, 165, 250, 0.35);
+    color: #93c5fd;
+  }
 
-          .status-online-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            color: #4ade80;
-            font-weight: 600;
+  .vp-info-row:hover .vp-row-icon--status {
+    border-color: rgba(34, 197, 94, 0.4);
+    color: #4ade80;
+  }
 
-            .online-dot {
-              width: 8px;
-              height: 8px;
-              border-radius: 50%;
-              background: #22c55e;
-              box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
-            }
-          }
-        }
-      }
+  .vp-row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .vp-row-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e2e8f0;
+    line-height: 1.3;
+  }
+
+  .vp-row-hint {
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.3;
+  }
+
+  .vp-row-right {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    flex-shrink: 0;
+    max-width: 54%;
+    text-align: right;
+  }
+
+  .vp-row-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f8fafc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &--strong {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    &--date {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+  }
+
+  .vp-row-muted {
+    font-size: 12.5px;
+    color: #64748b;
+  }
+
+  .vp-code-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &--accent {
+      background: rgba(59, 130, 246, 0.12);
+      border-color: rgba(96, 165, 250, 0.28);
+      color: #93c5fd;
+    }
+  }
+
+  .vp-copy-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(96, 165, 250, 0.16);
+      border-color: rgba(96, 165, 250, 0.4);
+      color: #93c5fd;
+    }
+
+    &.is-copied {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #4ade80;
+    }
+  }
+
+  .vp-role-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &--admin {
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.42);
+      color: #93c5fd;
+    }
+
+    &--premium {
+      background: rgba(234, 179, 8, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      color: #fde047;
+    }
+
+    &--user {
+      background: rgba(34, 197, 94, 0.13);
+      border: 1px solid rgba(74, 222, 128, 0.32);
+      color: #4ade80;
+    }
+  }
+
+  .status-online-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.28);
+    font-size: 12px;
+    color: #4ade80;
+    font-weight: 600;
+    white-space: nowrap;
+
+    .online-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE TABLET & MOBILE
+   ========================================================================== */
+@media (max-width: 960px) {
+  .view-only-profile {
+    .fb-profile-body {
+      margin-top: 14px;
+    }
+
+    .vp-layout-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
     }
   }
 }
 
 @media (max-width: 768px) {
   .view-only-profile {
+    padding-bottom: 36px;
+
+    .fb-profile-body {
+      margin-top: 10px;
+      padding: 0 12px;
+    }
+
+    .vp-layout-grid {
+      gap: 10px;
+    }
+
+    .vp-identity-card {
+      padding: 11px 12px;
+      border-radius: 12px;
+      gap: 8px;
+    }
+
+    .vp-identity-kicker {
+      font-size: 10.5px;
+      gap: 5px;
+
+      .kicker-icon {
+        font-size: 11px;
+      }
+    }
+
+    .vp-live-pill {
+      padding: 2.5px 7px;
+      font-size: 9.5px;
+      gap: 4px;
+
+      .live-dot {
+        width: 5px;
+        height: 5px;
+      }
+    }
+
+    .vp-identity-hero {
+      padding: 8px 10px;
+      border-radius: 9px;
+    }
+
+    .vp-identity-role {
+      font-size: 13.5px;
+    }
+
+    .vp-identity-stats {
+      gap: 8px;
+    }
+
+    .vp-stat-box {
+      padding: 7px 9px;
+      border-radius: 9px;
+      gap: 3px;
+    }
+
+    .vp-stat-label {
+      font-size: 9.5px;
+    }
+
+    .vp-stat-val-row {
+      gap: 5px;
+    }
+
+    .vp-stat-icon {
+      font-size: 11px;
+    }
+
+    .vp-stat-value {
+      font-size: 12px;
+    }
+
+    .vp-mini-copy {
+      width: 20px;
+      height: 20px;
+      font-size: 9.5px;
+    }
+
+    .vp-share-profile-btn {
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      gap: 6px;
+    }
+
     .view-profile-card {
-      padding: 16px 12px;
+      padding: 11px 12px;
+      border-radius: 12px;
 
       .view-profile-card__header {
-        padding-bottom: 12px;
-        margin-bottom: 16px;
+        flex-wrap: nowrap;
+        padding-bottom: 8px;
+        margin-bottom: 2px;
         gap: 8px;
 
         .header-title-wrap {
-          gap: 6px;
+          gap: 8px;
 
-          .header-icon {
-            font-size: 16px;
+          .header-icon-box {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
           }
 
-          h2 {
-            font-size: 15px;
-            font-weight: 700;
-            line-height: 1.25;
+          .header-icon {
+            font-size: 13px;
+          }
+
+          .header-text-group {
+            h2 {
+              font-size: 13.5px;
+              margin: 0;
+            }
+
+            p {
+              display: none;
+            }
           }
         }
 
         .read-only-badge {
-          font-size: 10px;
-          padding: 2.5px 8px;
+          font-size: 9.5px;
+          padding: 2.5px 7px;
           gap: 4px;
-          white-space: nowrap;
-          flex-shrink: 0;
 
           .check-icon {
             font-size: 9px;
           }
         }
       }
+    }
 
-      .view-profile-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
+    .vp-info-row {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 2px;
+    }
 
-        .info-item {
-          padding: 12px 14px;
-        }
+    .vp-row-left {
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .vp-row-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      font-size: 11px;
+    }
+
+    .vp-row-label {
+      font-size: 11.5px;
+    }
+
+    .vp-row-hint {
+      display: none;
+    }
+
+    .vp-row-right {
+      flex: 1;
+      min-width: 0;
+      max-width: 60%;
+      justify-content: flex-end;
+      gap: 5px;
+      text-align: right;
+    }
+
+    .vp-row-value {
+      font-size: 12px;
+
+      &--strong {
+        font-size: 12.5px;
       }
+
+      &--date {
+        font-size: 11px;
+      }
+    }
+
+    .vp-code-chip {
+      padding: 2.5px 7px;
+      font-size: 11px;
+    }
+
+    .vp-copy-icon-btn {
+      width: 24px;
+      height: 24px;
+      font-size: 10px;
+    }
+
+    .vp-role-pill,
+    .status-online-pill {
+      padding: 3px 8px;
+      font-size: 10.5px;
+      gap: 4px;
     }
   }
 }
 
-/* PHONG CÁCH PREMIUM HOÀNG GIA & KÍNH CHO TRANG XEM PROFILE NGƯỜI KHÁC */
+/* ==========================================================================
+   THEME PREMIUM HOÀNG GIA (ROLE = PREMIUM)
+   ========================================================================== */
 .view-only-profile.fb-profile-page--premium {
   .fb-avatar-ring {
     border: 4px solid #eab308 !important;
     box-shadow: 0 0 28px rgba(234, 179, 8, 0.55), 0 8px 30px rgba(0, 0, 0, 0.6) !important;
   }
 
+  .vp-identity-card {
+    background: linear-gradient(
+      165deg,
+      rgba(34, 26, 12, 0.9) 0%,
+      rgba(18, 14, 8, 0.94) 100%
+    );
+    border-color: rgba(234, 179, 8, 0.3);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), 0 0 24px rgba(234, 179, 8, 0.08);
+
+    &::before {
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(250, 204, 21, 0.85) 50%,
+        transparent
+      );
+    }
+
+    .vp-identity-kicker {
+      color: #d4af37;
+      .kicker-icon {
+        color: #facc15;
+      }
+    }
+
+    .vp-identity-hero {
+      background: rgba(234, 179, 8, 0.06);
+      border-color: rgba(234, 179, 8, 0.2);
+    }
+
+    .vp-identity-role {
+      color: #fef08a;
+    }
+
+    .vp-stat-box {
+      background: rgba(234, 179, 8, 0.05);
+      border-color: rgba(234, 179, 8, 0.16);
+    }
+
+    .vp-stat-icon,
+    .vp-stat-value--mono {
+      color: #facc15;
+    }
+
+    .vp-share-profile-btn {
+      background: rgba(234, 179, 8, 0.1);
+      border-color: rgba(234, 179, 8, 0.3);
+      color: #fef08a;
+
+      &:hover {
+        background: rgba(234, 179, 8, 0.2);
+        border-color: #facc15;
+        color: #fff;
+      }
+    }
+  }
+
   .view-profile-card {
-    background: rgba(22, 18, 11, 0.78) !important;
-    border: 1px solid rgba(234, 179, 8, 0.3) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5), 0 0 25px rgba(234, 179, 8, 0.1) !important;
+    background: rgba(22, 18, 11, 0.82);
+    border-color: rgba(234, 179, 8, 0.3);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), 0 0 24px rgba(234, 179, 8, 0.08);
 
     .view-profile-card__header {
-      border-bottom: 1px solid rgba(234, 179, 8, 0.22) !important;
+      border-bottom-color: rgba(234, 179, 8, 0.2);
 
       .header-title-wrap {
+        .header-icon-box {
+          background: rgba(234, 179, 8, 0.14);
+          border-color: rgba(250, 204, 21, 0.35);
+        }
+
         .header-icon {
-          color: #facc15 !important;
+          color: #facc15;
           filter: drop-shadow(0 0 8px rgba(234, 179, 8, 0.5));
         }
 
         h2 {
-          color: #fef08a !important;
+          color: #fef08a;
         }
       }
 
       .read-only-badge {
-        background: rgba(234, 179, 8, 0.14) !important;
-        border: 1px solid rgba(234, 179, 8, 0.38) !important;
-        color: #fef08a !important;
+        background: rgba(234, 179, 8, 0.14);
+        border-color: rgba(234, 179, 8, 0.38);
+        color: #fef08a;
       }
     }
 
-    .view-profile-grid {
-      .info-item {
-        background: rgba(234, 179, 8, 0.04) !important;
-        border: 1px solid rgba(234, 179, 8, 0.16) !important;
-        transition: all 0.25s ease;
+    .vp-info-row {
+      border-bottom-color: rgba(234, 179, 8, 0.1);
 
-        &:hover {
-          background: rgba(234, 179, 8, 0.08) !important;
-          border-color: rgba(234, 179, 8, 0.38) !important;
-          box-shadow: 0 0 16px rgba(234, 179, 8, 0.12);
-        }
+      &:hover {
+        background: rgba(234, 179, 8, 0.05);
 
-        .info-label {
-          color: #eab308;
-        }
-
-        .info-value {
-          color: #ffffff;
+        .vp-row-icon {
+          border-color: rgba(250, 204, 21, 0.4);
+          color: #fde047;
         }
       }
+    }
+
+    .vp-row-icon {
+      background: rgba(234, 179, 8, 0.08);
+      border-color: rgba(234, 179, 8, 0.2);
+      color: #eab308;
+    }
+
+    .vp-code-chip--accent {
+      background: rgba(234, 179, 8, 0.14);
+      border-color: rgba(250, 204, 21, 0.35);
+      color: #fde047;
     }
   }
 
@@ -420,27 +1016,23 @@
 }
 
 /* ==========================================================================
-   THEME QUẢN TRỊ VIÊN (ADMIN) — CYBER BLUE / ROYAL BLUE ĐẲNG CẤP
+   THEME QUẢN TRỊ VIÊN (ADMIN) — CYBER BLUE / ROYAL BLUE
    ========================================================================== */
-
-/* 1. KHUNG BANNER ẢNH BÌA PHONG CÁCH ADMIN BLUE */
 .fb-cover-banner.fb-cover-banner--admin {
-  background: 
+  background:
     radial-gradient(ellipse at 85% 20%, rgba(37, 99, 235, 0.48) 0%, transparent 55%),
     radial-gradient(ellipse at 15% 85%, rgba(14, 165, 233, 0.38) 0%, transparent 50%),
     radial-gradient(ellipse at 50% 10%, rgba(96, 165, 250, 0.25) 0%, transparent 45%),
     linear-gradient(135deg, #020617 0%, #0c172e 45%, #050b18 100%);
 
-  /* Lưới xanh dương công nghệ */
   &::before {
-    background-image: 
+    background-image:
       linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
       linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px);
     background-size: 28px 28px;
     opacity: 0.85;
   }
 
-  /* Viền trên xanh dương phát sáng */
   &::after {
     background: linear-gradient(90deg, transparent, #2563eb 20%, #60a5fa 50%, #38bdf8 80%, transparent);
     box-shadow: 0 0 20px rgba(59, 130, 246, 0.8);
@@ -451,12 +1043,11 @@
     background: linear-gradient(180deg, transparent 25%, rgba(6, 11, 24, 0.95) 100%);
   }
 
-  /* Hạt sáng lung linh xanh dương */
   .fb-cover-particles {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: 
+    background:
       radial-gradient(circle at 25% 35%, rgba(96, 165, 250, 0.45) 0, transparent 4px),
       radial-gradient(circle at 65% 25%, rgba(37, 99, 235, 0.5) 0, transparent 5px),
       radial-gradient(circle at 45% 70%, rgba(14, 165, 233, 0.4) 0, transparent 4px),
@@ -466,7 +1057,6 @@
     animation: blue-particles-float 6s ease-in-out infinite alternate;
   }
 
-  /* Huy hiệu Admin trên ảnh bìa */
   .fb-cover-badge {
     background: rgba(10, 25, 47, 0.85);
     border: 1px solid rgba(59, 130, 246, 0.55);
@@ -483,7 +1073,6 @@
     }
   }
 
-  /* Bóng kính xanh quét qua lại */
   .fb-cover-shine {
     &::before {
       width: 170px;
@@ -506,15 +1095,13 @@
   }
 }
 
-/* 2. TOÀN BỘ GIAO DIỆN PROFILE KHI ROLE = ADMIN */
 .view-only-profile.fb-profile-page--admin {
-  background: 
+  background:
     radial-gradient(ellipse at 50% 0%, rgba(37, 99, 235, 0.12) 0%, transparent 55%),
     radial-gradient(ellipse at 85% 45%, rgba(14, 165, 233, 0.08) 0%, transparent 45%),
     radial-gradient(ellipse at 15% 75%, rgba(59, 130, 246, 0.06) 0%, transparent 45%),
     #050811;
 
-  /* Thanh Header Bar mang hiệu ứng kính viền xanh neon */
   .fb-profile-header-bar {
     background: rgba(8, 14, 26, 0.88);
     backdrop-filter: blur(16px);
@@ -523,17 +1110,15 @@
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55), 0 0 20px rgba(37, 99, 235, 0.1);
   }
 
-  /* Khung Avatar tròn viền Neon Blue tỏa sáng */
   .fb-avatar-ring {
     border: 4px solid #3b82f6 !important;
     background: #0a1120 !important;
-    box-shadow: 
+    box-shadow:
       0 12px 35px rgba(0, 0, 0, 0.75),
       0 0 28px rgba(59, 130, 246, 0.65),
       inset 0 0 16px rgba(59, 130, 246, 0.3) !important;
   }
 
-  /* Tên người dùng chữ dải màu Xanh Dương / Sapphire lấp lánh */
   .fb-user-details {
     .fb-user-name {
       background: linear-gradient(135deg, #ffffff 0%, #bfdbfe 30%, #60a5fa 65%, #2563eb 100%);
@@ -561,309 +1146,104 @@
     }
   }
 
-  /* Card thông tin kính xanh công nghệ */
-  .view-profile-card {
-    background: rgba(10, 18, 35, 0.82) !important;
-    border: 1px solid rgba(59, 130, 246, 0.32) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(37, 99, 235, 0.15) !important;
+  .vp-identity-card {
+    background: linear-gradient(
+      165deg,
+      rgba(12, 24, 48, 0.92) 0%,
+      rgba(7, 13, 27, 0.95) 100%
+    );
+    border-color: rgba(59, 130, 246, 0.32);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(37, 99, 235, 0.14);
 
-    .view-profile-card__header {
-      border-bottom: 1px solid rgba(59, 130, 246, 0.22) !important;
-
-      .header-title-wrap {
-        .header-icon {
-          color: #60a5fa !important;
-          filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.6));
-        }
-
-        h2 {
-          color: #dbeafe !important;
-        }
-      }
-
-      .read-only-badge {
-        background: rgba(37, 99, 235, 0.16) !important;
-        border: 1px solid rgba(96, 165, 250, 0.45) !important;
-        color: #93c5fd !important;
-      }
-    }
-
-    .view-profile-grid {
-      .info-item {
-        background: rgba(37, 99, 235, 0.05) !important;
-        border: 1px solid rgba(59, 130, 246, 0.2) !important;
-        transition: all 0.25s ease;
-
-        &:hover {
-          background: rgba(37, 99, 235, 0.1) !important;
-          border-color: rgba(96, 165, 250, 0.5) !important;
-          box-shadow: 0 0 16px rgba(37, 99, 235, 0.22);
-        }
-
-        .info-label {
-          color: #60a5fa;
-        }
-
-        .info-value {
-          color: #f8fafc;
-
-          &.text-blue {
-            color: #93c5fd;
-          }
-
-          .role-text.role-admin {
-            color: #60a5fa;
-            text-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
-          }
-        }
-      }
-    }
-  }
-
-  /* Nút quay lại trên giao diện Admin */
-  .fb-action-btn--secondary {
-    background: rgba(37, 99, 235, 0.18) !important;
-    border: 1px solid rgba(96, 165, 250, 0.45) !important;
-    color: #dbeafe !important;
-
-    &:hover {
-      background: rgba(37, 99, 235, 0.35) !important;
-      border-color: #60a5fa !important;
-      color: #ffffff !important;
-      box-shadow: 0 0 18px rgba(59, 130, 246, 0.5) !important;
-    }
-  }
-}
-
-/* ANIMATIONS CHO ADMIN THEME */
-@keyframes blue-particles-float {
-  0% {
-    transform: translateY(0) scale(1);
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateY(-8px) scale(1.05);
-    opacity: 1;
-  }
-}
-
-@keyframes shield-pulse {
-  0% {
-    transform: scale(1);
-    filter: drop-shadow(0 0 4px rgba(96, 165, 250, 0.6));
-  }
-  100% {
-    transform: scale(1.18);
-    filter: drop-shadow(0 0 10px rgba(96, 165, 250, 1));
-  }
-}
-
-/* ==========================================================================
-   THEME QUẢN TRỊ VIÊN (ADMIN) — CYBER BLUE / ROYAL BLUE ĐẲNG CẤP
-   ========================================================================== */
-
-/* 1. KHUNG BANNER ẢNH BÌA PHONG CÁCH ADMIN BLUE */
-.fb-cover-banner.fb-cover-banner--admin {
-  background: 
-    radial-gradient(ellipse at 85% 20%, rgba(37, 99, 235, 0.48) 0%, transparent 55%),
-    radial-gradient(ellipse at 15% 85%, rgba(14, 165, 233, 0.38) 0%, transparent 50%),
-    radial-gradient(ellipse at 50% 10%, rgba(96, 165, 250, 0.25) 0%, transparent 45%),
-    linear-gradient(135deg, #020617 0%, #0c172e 45%, #050b18 100%);
-
-  /* Lưới xanh dương công nghệ */
-  &::before {
-    background-image: 
-      linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px);
-    background-size: 28px 28px;
-    opacity: 0.85;
-  }
-
-  /* Viền trên xanh dương phát sáng */
-  &::after {
-    background: linear-gradient(90deg, transparent, #2563eb 20%, #60a5fa 50%, #38bdf8 80%, transparent);
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.8);
-    height: 3.5px;
-  }
-
-  .fb-cover-overlay {
-    background: linear-gradient(180deg, transparent 25%, rgba(6, 11, 24, 0.95) 100%);
-  }
-
-  /* Hạt sáng lung linh xanh dương */
-  .fb-cover-particles {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: 
-      radial-gradient(circle at 25% 35%, rgba(96, 165, 250, 0.45) 0, transparent 4px),
-      radial-gradient(circle at 65% 25%, rgba(37, 99, 235, 0.5) 0, transparent 5px),
-      radial-gradient(circle at 45% 70%, rgba(14, 165, 233, 0.4) 0, transparent 4px),
-      radial-gradient(circle at 80% 60%, rgba(96, 165, 250, 0.45) 0, transparent 4px),
-      radial-gradient(circle at 12% 78%, rgba(37, 99, 235, 0.4) 0, transparent 3px);
-    background-repeat: no-repeat;
-    animation: blue-particles-float 6s ease-in-out infinite alternate;
-  }
-
-  /* Huy hiệu Admin trên ảnh bìa */
-  .fb-cover-badge {
-    background: rgba(10, 25, 47, 0.85);
-    border: 1px solid rgba(59, 130, 246, 0.55);
-    color: #93c5fd;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 18px rgba(37, 99, 235, 0.35);
-
-    .cover-admin-icon {
-      color: #60a5fa;
-      font-size: 13px;
-      filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.9));
-      animation: shield-pulse 2s ease-in-out infinite alternate;
-    }
-  }
-
-  /* Bóng kính xanh quét qua lại */
-  .fb-cover-shine {
     &::before {
-      width: 170px;
       background: linear-gradient(
         90deg,
-        transparent 0%,
-        rgba(96, 165, 250, 0.04) 15%,
-        rgba(37, 99, 235, 0.2) 35%,
-        rgba(96, 165, 250, 0.45) 48%,
-        rgba(255, 255, 255, 0.8) 50%,
-        rgba(96, 165, 250, 0.45) 52%,
-        rgba(37, 99, 235, 0.2) 65%,
-        rgba(96, 165, 250, 0.04) 85%,
-        transparent 100%
+        transparent,
+        #60a5fa 50%,
+        transparent
       );
-      filter: drop-shadow(0 0 18px rgba(96, 165, 250, 0.5));
-      backdrop-filter: brightness(1.35) contrast(1.15);
-      animation: glass-sheen-sweep 6s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
-    }
-  }
-}
-
-/* 2. TOÀN BỘ GIAO DIỆN PROFILE KHI ROLE = ADMIN */
-.view-only-profile.fb-profile-page--admin {
-  background: 
-    radial-gradient(ellipse at 50% 0%, rgba(37, 99, 235, 0.12) 0%, transparent 55%),
-    radial-gradient(ellipse at 85% 45%, rgba(14, 165, 233, 0.08) 0%, transparent 45%),
-    radial-gradient(ellipse at 15% 75%, rgba(59, 130, 246, 0.06) 0%, transparent 45%),
-    #050811;
-
-  /* Thanh Header Bar mang hiệu ứng kính viền xanh neon */
-  .fb-profile-header-bar {
-    background: rgba(8, 14, 26, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(59, 130, 246, 0.25);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55), 0 0 20px rgba(37, 99, 235, 0.1);
-  }
-
-  /* Khung Avatar tròn viền Neon Blue tỏa sáng */
-  .fb-avatar-ring {
-    border: 4px solid #3b82f6 !important;
-    background: #0a1120 !important;
-    box-shadow: 
-      0 12px 35px rgba(0, 0, 0, 0.75),
-      0 0 28px rgba(59, 130, 246, 0.65),
-      inset 0 0 16px rgba(59, 130, 246, 0.3) !important;
-  }
-
-  /* Tên người dùng chữ dải màu Xanh Dương / Sapphire lấp lánh */
-  .fb-user-details {
-    .fb-user-name {
-      background: linear-gradient(135deg, #ffffff 0%, #bfdbfe 30%, #60a5fa 65%, #2563eb 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.55));
     }
 
-    .fb-role-badge--admin {
-      background: rgba(37, 99, 235, 0.2) !important;
-      border: 1px solid rgba(96, 165, 250, 0.5) !important;
-      color: #93c5fd !important;
-      box-shadow: 0 0 14px rgba(37, 99, 235, 0.35) !important;
-
-      .role-icon {
-        color: #60a5fa !important;
-      }
-    }
-
-    .fb-id-item {
+    .vp-identity-kicker {
       color: #93c5fd;
-      .meta-hash {
+      .kicker-icon {
         color: #60a5fa;
       }
     }
+
+    .vp-identity-hero {
+      background: rgba(37, 99, 235, 0.08);
+      border-color: rgba(59, 130, 246, 0.22);
+    }
+
+    .vp-identity-role {
+      color: #dbeafe;
+    }
+
+    .vp-stat-box {
+      background: rgba(37, 99, 235, 0.06);
+      border-color: rgba(59, 130, 246, 0.18);
+    }
+
+    .vp-share-profile-btn {
+      background: rgba(37, 99, 235, 0.16);
+      border-color: rgba(96, 165, 250, 0.38);
+      color: #dbeafe;
+
+      &:hover {
+        background: rgba(37, 99, 235, 0.28);
+        border-color: #60a5fa;
+        color: #fff;
+      }
+    }
   }
 
-  /* Card thông tin kính xanh công nghệ */
   .view-profile-card {
-    background: rgba(10, 18, 35, 0.82) !important;
-    border: 1px solid rgba(59, 130, 246, 0.32) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(37, 99, 235, 0.15) !important;
+    background: rgba(10, 18, 35, 0.86);
+    border-color: rgba(59, 130, 246, 0.32);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(37, 99, 235, 0.15);
 
     .view-profile-card__header {
-      border-bottom: 1px solid rgba(59, 130, 246, 0.22) !important;
+      border-bottom-color: rgba(59, 130, 246, 0.22);
 
       .header-title-wrap {
+        .header-icon-box {
+          background: rgba(37, 99, 235, 0.18);
+          border-color: rgba(96, 165, 250, 0.4);
+        }
+
         .header-icon {
-          color: #60a5fa !important;
+          color: #60a5fa;
           filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.6));
         }
 
         h2 {
-          color: #dbeafe !important;
+          color: #dbeafe;
         }
       }
 
       .read-only-badge {
-        background: rgba(37, 99, 235, 0.16) !important;
-        border: 1px solid rgba(96, 165, 250, 0.45) !important;
-        color: #93c5fd !important;
+        background: rgba(37, 99, 235, 0.16);
+        border-color: rgba(96, 165, 250, 0.45);
+        color: #93c5fd;
       }
     }
 
-    .view-profile-grid {
-      .info-item {
-        background: rgba(37, 99, 235, 0.05) !important;
-        border: 1px solid rgba(59, 130, 246, 0.2) !important;
-        transition: all 0.25s ease;
+    .vp-info-row {
+      border-bottom-color: rgba(59, 130, 246, 0.12);
 
-        &:hover {
-          background: rgba(37, 99, 235, 0.1) !important;
-          border-color: rgba(96, 165, 250, 0.5) !important;
-          box-shadow: 0 0 16px rgba(37, 99, 235, 0.22);
-        }
-
-        .info-label {
-          color: #60a5fa;
-        }
-
-        .info-value {
-          color: #f8fafc;
-
-          &.text-blue {
-            color: #93c5fd;
-          }
-
-          .role-text.role-admin {
-            color: #60a5fa;
-            text-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
-          }
-        }
+      &:hover {
+        background: rgba(37, 99, 235, 0.07);
       }
+    }
+
+    .vp-row-icon {
+      background: rgba(37, 99, 235, 0.1);
+      border-color: rgba(59, 130, 246, 0.24);
+      color: #60a5fa;
     }
   }
 
-  /* Nút quay lại trên giao diện Admin */
   .fb-action-btn--secondary {
     background: rgba(37, 99, 235, 0.18) !important;
     border: 1px solid rgba(96, 165, 250, 0.45) !important;
@@ -878,7 +1258,6 @@
   }
 }
 
-/* ANIMATIONS CHO ADMIN THEME */
 @keyframes blue-particles-float {
   0% {
     transform: translateY(0) scale(1);
@@ -900,4 +1279,3 @@
     filter: drop-shadow(0 0 10px rgba(96, 165, 250, 1));
   }
 }
-

@@ -92,22 +92,26 @@ function GenreCarousel() {
         {moods.map(item => (
           <SwiperSlide key={item.id}>
             <div
-              className="genre-carousel__card"
+              className="genre-carousel__card-wrap"
               onClick={() => navigate(item.path)}
             >
-              <div className="genre-carousel__bg">
-                <img src={item.image} alt={item.title} />
-              </div>
-              <div className="genre-carousel__overlay" />
-              
-              <div className="genre-carousel__content">
-                <h3 className="genre-carousel__card-title">
-                  {item.title}
-                </h3>
-                <div className="genre-carousel__card-divider" />
-                <p className="genre-carousel__card-desc">
-                  {item.desc}
-                </p>
+              <div className="genre-carousel__card">
+                <div className="genre-carousel__inner">
+                  <div className="genre-carousel__bg">
+                    <img src={item.image} alt={item.title} />
+                  </div>
+                  <div className="genre-carousel__overlay" />
+
+                  <div className="genre-carousel__content">
+                    <h3 className="genre-carousel__card-title">
+                      {item.title}
+                    </h3>
+                    <div className="genre-carousel__card-divider" />
+                    <p className="genre-carousel__card-desc">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </SwiperSlide>

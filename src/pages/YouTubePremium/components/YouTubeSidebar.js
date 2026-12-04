@@ -17,8 +17,10 @@ import {
   FaCrown,
   FaDonate,
   FaSignInAlt,
-  FaTimes
+  FaTimes,
+  FaPlayCircle
 } from "react-icons/fa";
+import { VN_LICENSED_CHANNELS } from "../../../services/pipedApi";
 
 export default function YouTubeSidebar({ onSelectChip, activeChip, currentView, onSelectView }) {
   const { 
@@ -215,6 +217,27 @@ export default function YouTubeSidebar({ onSelectChip, activeChip, currentView, 
               <FaMobileAlt className="yt-sidebar__icon" />
               <span className="yt-sidebar__label">Công nghệ</span>
             </button>
+          </div>
+
+          <div className="yt-sidebar__divider" />
+
+          {/* PHẦN 2.5: KÊNH ANIME & THIẾU NHI BẢN QUYỀN VN */}
+          <div className="yt-sidebar__section">
+            <h4 className="yt-sidebar__heading">Anime &amp; Thiếu nhi VN</h4>
+            {VN_LICENSED_CHANNELS.map((ch) => (
+              <Link
+                key={ch.id}
+                to={`/tecede-yt/channel/${ch.id}`}
+                className={`yt-sidebar__item ${
+                  location.pathname === `/tecede-yt/channel/${ch.id}` ? "active" : ""
+                }`}
+                onClick={closeAll}
+                title={ch.name}
+              >
+                <FaPlayCircle className="yt-sidebar__icon" />
+                <span className="yt-sidebar__label">{ch.name}</span>
+              </Link>
+            ))}
           </div>
 
           <div className="yt-sidebar__divider" />

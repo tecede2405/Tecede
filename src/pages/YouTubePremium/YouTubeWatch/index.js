@@ -21,7 +21,8 @@ import {
   extractVideoId,
   formatViews, 
   formatTimeAgo,
-  cleanImageUrl
+  cleanImageUrl,
+  isGeoRestrictedForeignChannel
 } from "../../../services/pipedApi";
 import { 
   FaThumbsUp, 
@@ -34,7 +35,8 @@ import {
   FaListUl,
   FaTrashAlt,
   FaPlay,
-  FaTimes
+  FaTimes,
+  FaSyncAlt
 } from "react-icons/fa";
 import { useTecedeYtPlayer } from "../../../context/TecedeYtPlayerContext";
 import Swal from "sweetalert2";
@@ -141,7 +143,9 @@ export default function YouTubeWatch() {
       }
       const filtered = (items || []).filter((v) => {
         const vidId = v.id || extractVideoId(v.url);
-        return vidId && vidId !== currentVid;
+        if (!vidId || vidId === currentVid) return false;
+        if (isGeoRestrictedForeignChannel(v.uploaderName || v.author, v.title)) return false;
+        return true;
       });
       setRelatedVideos(filtered);
     } catch (e) {
@@ -631,6 +635,7 @@ export default function YouTubeWatch() {
       setActiveVideo((prev) => ({
         ...(prev || {}),
         videoId,
+        isPlaylistEmbed: false,
         title: streamData?.title || prev?.title || "Video",
         uploader: streamData?.uploader || prev?.uploader || "YouTube Creator",
         thumbnailUrl: streamData?.thumbnailUrl || prev?.thumbnailUrl || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
@@ -693,6 +698,25 @@ export default function YouTubeWatch() {
                     </div>
                   </div>
                 )}
+              </div>
+            </div>
+
+            {/* THANH HỖ TRỢ KHI VIDEO BỊ CHẶN QUỐC GIA / HẠN CHẾ NHÚNG */}
+            <div className="yt-watch-troubleshoot-bar">
+              <span className="yt-ts-label">
+                Video bị chặn quốc gia hoặc không phát được?
+              </span>
+              <div className="yt-ts-actions">
+                <button
+                  type="button"
+                  className="yt-ts-btn"
+                  onClick={() =>
+                    window.dispatchEvent(new CustomEvent("tecede-yt:switch-embed"))
+                  }
+                  title="Chuyển giữa YouTube Chuẩn / NoCookie / Tương thích"
+                >
+                  <FaSyncAlt size={11} /> Đổi nguồn phát
+                </button>
               </div>
             </div>
 
