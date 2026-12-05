@@ -1,14 +1,13 @@
 .cal-grid-card {
-  background: rgba(15, 20, 31, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  padding: 12px 14px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(12px);
+  background: #f8efdc;
+  border: 1px solid #d9c39b;
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 10px 26px rgba(92, 58, 24, 0.11);
   margin-bottom: 0;
 
   @media (max-width: 600px) {
-    padding: 10px 8px;
+    padding: 12px 10px;
   }
 }
 
@@ -16,7 +15,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
   gap: 6px;
 
@@ -26,51 +25,52 @@
     gap: 6px;
 
     .month-text {
-      font-size: clamp(14px, 1.8vw, 16px);
+      font-size: clamp(15px, 1.8vw, 17px);
       font-weight: 800;
-      color: #ffffff;
+      color: #2f1d12;
       letter-spacing: -0.2px;
     }
 
     .year-text {
-      font-size: 12px;
-      font-weight: 600;
-      color: #38bdf8;
+      font-size: 13px;
+      font-weight: 700;
+      color: #b91c1c;
     }
   }
 
   .cal-header-actions {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
 
     .btn-today {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 3px 8px;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 5px;
-      color: #38bdf8;
-      font-size: 10.5px;
+      padding: 4px 10px;
+      background: #f5dfd7;
+      border: 1px solid #dda99a;
+      border-radius: 6px;
+      color: #991b1b;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover {
-        background: rgba(56, 189, 248, 0.2);
-        color: #ffffff;
+        background: #b91c1c;
+        border-color: #991b1b;
+        color: #fff8e7;
       }
     }
 
     .btn-nav {
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #cbd5e1;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: #efe2c6;
+      border: 1px solid #d5bc8f;
+      color: #5c4028;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -79,53 +79,54 @@
       transition: all 0.2s ease;
 
       &:hover {
-        background: rgba(255, 255, 255, 0.15);
-        color: #ffffff;
+        background: #f5dfd7;
+        border-color: #dda99a;
+        color: #b91c1c;
       }
     }
   }
 }
 
-/* WEEKDAYS (COMPACT) */
+/* WEEKDAYS */
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  margin-bottom: 4px;
+  gap: 3px;
+  margin-bottom: 5px;
   text-align: center;
 
   .weekday-cell {
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
-    color: #64748b;
-    padding: 2px 0;
+    color: #7c5e42;
+    padding: 3px 0;
     text-transform: uppercase;
     letter-spacing: 0.3px;
 
     &.weekend {
-      color: #f43f5e;
+      color: #b91c1c;
     }
   }
 }
 
-/* DAYS GRID (COMPACT & NEAT) */
+/* DAYS GRID (LỊCH BLOC GIẤY CŨ DỊU MẮT) */
 .cal-days-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
+  gap: 4px;
 
   @media (max-width: 600px) {
-    gap: 2px;
+    gap: 3px;
   }
 
   .cal-day-cell {
     position: relative;
     aspect-ratio: 1 / 1;
-    min-height: 32px;
-    max-height: 48px;
-    background: rgba(10, 14, 23, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 6px;
+    min-height: 36px;
+    max-height: 50px;
+    background: #f2e6cb;
+    border: 1px solid #dfd0ae;
+    border-radius: 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -135,104 +136,123 @@
     user-select: none;
 
     @media (max-width: 600px) {
-      min-height: 28px;
-      border-radius: 5px;
+      min-height: 32px;
+      border-radius: 6px;
     }
 
     .solar-number {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
-      color: #ffffff;
+      color: #2f1d12;
       line-height: 1;
     }
 
     .lunar-number {
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 600;
-      color: #64748b;
-      margin-top: 1px;
+      color: #7c5e42;
+      margin-top: 2px;
       line-height: 1;
 
       &.is-ram {
-        color: #facc15;
+        color: #9a4b06;
         font-weight: 800;
       }
 
       &.is-mung-mot {
-        color: #f59e0b;
+        color: #b91c1c;
         font-weight: 800;
       }
     }
 
     .event-indicator-dot {
       position: absolute;
-      bottom: 2px;
+      bottom: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
 
       .dot-color {
-        width: 4px;
-        height: 4px;
+        width: 4.5px;
+        height: 4.5px;
         border-radius: 50%;
-        background: #38bdf8;
-        box-shadow: 0 0 4px #38bdf8;
+        background: #b91c1c;
 
-        &.dot-pink { background: #f43f5e; box-shadow: 0 0 4px #f43f5e; }
-        &.dot-tet { background: #ef4444; box-shadow: 0 0 4px #ef4444; }
-        &.dot-noel { background: #06b6d4; box-shadow: 0 0 4px #06b6d4; }
-        &.dot-national { background: #eab308; box-shadow: 0 0 4px #eab308; }
-        &.dot-midautumn { background: #f59e0b; box-shadow: 0 0 4px #f59e0b; }
-        &.dot-halloween { background: #f97316; box-shadow: 0 0 4px #f97316; }
+        &.dot-pink { background: #be123c; }
+        &.dot-tet { background: #b91c1c; }
+        &.dot-noel { background: #0f766e; }
+        &.dot-national { background: #b45309; }
+        &.dot-midautumn { background: #b45309; }
+        &.dot-halloween { background: #c2410c; }
       }
     }
 
     &:hover {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: rgba(56, 189, 248, 0.35);
+      background: #f5dfd7;
+      border-color: #d69484;
       transform: translateY(-1px);
     }
 
     &.other-month {
-      opacity: 0.3;
+      opacity: 0.36;
       background: transparent;
+      border-color: transparent;
 
       &:hover {
-        opacity: 0.65;
+        opacity: 0.68;
       }
     }
 
     &.is-today {
-      background: linear-gradient(135deg, rgba(229, 9, 20, 0.3) 0%, rgba(56, 189, 248, 0.25) 100%);
-      border: 1.5px solid #e50914;
-      box-shadow: 0 0 10px rgba(229, 9, 20, 0.35);
+      background: linear-gradient(135deg, #b91c1c 0%, #cf2525 100%);
+      border: 1.5px solid #d97706;
+      box-shadow: 0 4px 12px rgba(185, 28, 28, 0.3);
 
       .solar-number {
-        color: #ffffff;
+        color: #fff8e7;
         font-weight: 800;
+      }
+
+      .lunar-number {
+        color: #fde68a;
+        font-weight: 700;
+
+        &.is-ram,
+        &.is-mung-mot {
+          color: #fde68a;
+        }
+      }
+
+      .event-indicator-dot .dot-color {
+        background: #fde68a;
       }
     }
 
     &.is-selected {
-      border-color: #38bdf8;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
-      background: rgba(56, 189, 248, 0.18);
+      border-color: #b45309;
+      box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.22);
+      background: #f4e2b8;
+
+      &.is-today {
+        background: linear-gradient(135deg, #b91c1c 0%, #cf2525 100%);
+        border-color: #eab308;
+      }
     }
   }
 }
 
-/* FOOTER LEGEND (COMPACT) */
+/* FOOTER LEGEND */
 .cal-footer-legend {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 10px;
-  color: #94a3b8;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #dfd0ae;
+  font-size: 10.5px;
+  color: #705238;
 
   .legend-item {
     display: flex;
@@ -242,20 +262,20 @@
     .legend-box {
       width: 10px;
       height: 10px;
-      border-radius: 2px;
-      border: 1px solid #e50914;
-      background: rgba(229, 9, 20, 0.3);
+      border-radius: 3px;
+      border: 1px solid #d97706;
+      background: #b91c1c;
     }
 
     .legend-dot {
-      width: 5px;
-      height: 5px;
+      width: 5.5px;
+      height: 5.5px;
       border-radius: 50%;
-      background: #38bdf8;
+      background: #b91c1c;
     }
 
     .lunar-gold {
-      color: #facc15;
+      color: #9a4b06;
       font-weight: 800;
     }
   }

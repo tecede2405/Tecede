@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
 import useMusicPlayer from "../hooks/useMusicPlayer";
-import { getNormalizedSongId, DEFAULT_COVER } from "../services/youtubeMusicService";
+import {
+  getNormalizedSongId,
+  isYouTubeSong,
+  preloadYouTubeAudioStream,
+  DEFAULT_COVER,
+} from "../services/youtubeMusicService";
 
 const SESSION_QUEUE_KEY = "tecede_music_session_queue";
 
@@ -39,6 +44,27 @@ export const MusicProvider = ({ children }) => {
   useEffect(() => {
     sessionQueueRef.current = sessionQueue;
   }, [sessionQueue]);
+
+  // Preload 2 bài YouTube đầu nếu có sẵn Hàng đợi theo phiên khôi phục từ sessionStorage
+  useEffect(() => {
+    const initial = sessionQueueRef.current || [];
+    const ytItems = initial.filter((item) => isYouTubeSong(item));
+    if (ytItems.length === 0) return;
+    const t1 = setTimeout(() => {
+      const id1 = getNormalizedSongId(ytItems[0]);
+      if (id1) preloadYouTubeAudioStream(id1);
+    }, 600);
+    const t2 = ytItems[1]
+      ? setTimeout(() => {
+          const id2 = getNormalizedSongId(ytItems[1]);
+          if (id2) preloadYouTubeAudioStream(id2);
+        }, 1600)
+      : null;
+    return () => {
+      clearTimeout(t1);
+      if (t2) clearTimeout(t2);
+    };
+  }, []);
 
   // Khi có bài hát mới được phát, tự động mở lại mini player nếu trước đó bị ẩn
   useEffect(() => {

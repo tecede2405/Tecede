@@ -1,114 +1,246 @@
-import { FaAndroid, FaShieldAlt, FaBolt, FaCloudDownloadAlt, FaCheckCircle } from "react-icons/fa";
-import { MdPhoneAndroid } from "react-icons/md";
+import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import {
+  FaTv,
+  FaAndroid,
+  FaWindows,
+  FaDownload,
+  FaArrowRight,
+  FaShieldAlt,
+  FaBolt,
+  FaSyncAlt,
+  FaCloudDownloadAlt,
+} from "react-icons/fa";
 import Swal from "sweetalert2";
 import "./style.scss";
 
-const APK_DOWNLOAD_URL = "https://drive.google.com/file/d/1GrWP_DFpkjAgxsSVghx7zCXi2kgZecOh/view?usp=sharing";
+// Cấu hình đường dẫn tải ứng dụng
+const APP_DOWNLOAD_LINKS = {
+  tvRoute: "/tai-app-tv",
+  androidMusicUrl:
+    "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeMusic-V1.1.apk",
+  windowsMusicUrl:
+    "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeMusic-1.0.1-Setup.exe",
+};
+
+const APP_ITEMS = [
+  {
+    id: "tv",
+    name: "App Tivi (TecedeTV)",
+    category: "Xem phim • Màn hình lớn",
+    platform: "Android TV / Google TV / TV Box",
+    format: "APK • Mã Downloader • ~25 MB",
+    size: "~25 MB",
+    accent: "tv",
+    icon: <FaTv />,
+    buttonLabel: "Tải App TV",
+    to: APP_DOWNLOAD_LINKS.tvRoute,
+  },
+  {
+    id: "android-music",
+    name: "App Nghe Nhạc Android",
+    category: "Nghe nhạc • Di động",
+    platform: "Hệ điều hành Android",
+    format: "File APK • v1.1 • ~79 MB",
+    size: "~79 MB",
+    fileName: "TecedeMusic-V1.1.apk",
+    accent: "android",
+    icon: <FaAndroid />,
+    buttonLabel: "Tải cho Android",
+    downloadUrl: APP_DOWNLOAD_LINKS.androidMusicUrl,
+  },
+  {
+    id: "windows-music",
+    name: "App Nghe Nhạc Windows",
+    category: "Nghe nhạc • Máy tính",
+    platform: "Windows 10 / 11 (PC & Laptop)",
+    format: "File cài đặt (.exe) • v1.0.1 • ~176 MB",
+    size: "~176 MB",
+    fileName: "TecedeMusic-1.0.1-Setup.exe",
+    accent: "windows",
+    icon: <FaWindows />,
+    buttonLabel: "Tải cho Windows",
+    downloadUrl: APP_DOWNLOAD_LINKS.windowsMusicUrl,
+  },
+];
 
 function DownloadApp() {
-  const DarkSwal = Swal.mixin({
-    background: "#1f1f1f",
-    color: "#fff",
-    confirmButtonColor: "#3ddc84",
-    cancelButtonColor: "#444",
-    customClass: {
-      popup: "swal-dark",
-      title: "swal-title",
-      htmlContainer: "swal-text",
-      confirmButton: "swal-confirm",
+  const handleExternalDownload = (app) => {
+    if (!app.downloadUrl || !app.downloadUrl.trim()) {
+      Swal.fire({
+        title: "Link tải đang được cập nhật",
+        html: `<p style="margin:0;color:#cbd5e1;font-size:14px;line-height:1.6;">Liên kết tải xuống cho <strong style="color:#fff;">${app.name}</strong> sẽ sớm được bổ sung. Vui lòng quay lại sau nhé!</p>`,
+        icon: "info",
+        confirmButtonText: "Đã hiểu",
+        confirmButtonColor: "#6366f1",
+        background: "#131722",
+        color: "#fff",
+        customClass: {
+          popup: "swal-dark",
+          title: "swal-title",
+          htmlContainer: "swal-text",
+          confirmButton: "swal-confirm",
+        },
+      });
+      return;
     }
-  });
 
-  const handleDownload = () => {
-    DarkSwal.fire({
-      title: 'Bạn có chắc chắn muốn tải?',
-      text: "File APK (6.7 MB) sẽ được tải xuống thiết bị của bạn.",
-      icon: 'question',
+    Swal.fire({
+      title: `Tải ${app.name}`,
+      html: `
+        <div style="font-size: 14px; color: #cbd5e1; line-height: 1.65;">
+          <p style="margin: 0 0 10px;">Ứng dụng này đồng bộ tài khoản với web, bạn có muốn tải không?</p>
+          ${
+            app.fileName
+              ? `<div style="display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(96,165,250,0.28);font-size:12.5px;color:#93c5fd;font-family:monospace;"><span>${app.fileName}</span>${
+                  app.size
+                    ? `<span style="color:#64748b;">•</span><span style="color:#ffffff;font-family:inherit;font-weight:600;">${app.size}</span>`
+                    : ""
+                }</div>`
+              : ""
+          }
+        </div>
+      `,
+      icon: "question",
+      iconColor: "#60a5fa",
       showCancelButton: true,
-      confirmButtonText: 'Vẫn tải xuống',
-      cancelButtonText: 'Hủy'
+      confirmButtonText: "Tải ngay",
+      cancelButtonText: "Hủy",
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#1e293b",
+      background: "#0f172a",
+      color: "#f8fafc",
+      customClass: {
+        popup: "swal-dark",
+        title: "swal-title",
+        htmlContainer: "swal-text",
+        confirmButton: "swal-confirm",
+      },
     }).then((result) => {
       if (result.isConfirmed) {
-        // Thay vì dùng iframe (bị Google Drive chặn X-Frame-Options), mở link trong tab mới để bắt đầu tải
-        window.open(APK_DOWNLOAD_URL, "_blank");
+        window.open(app.downloadUrl, "_blank", "noopener,noreferrer");
       }
     });
   };
 
-  const features = [
-    { icon: <FaBolt />, title: "Tiện lợi", desc: "Dễ dàng sử dụng, không cần đăng ký" },
-    { icon: <FaShieldAlt />, title: "An toàn", desc: "Không quảng cáo, không mã độc" },
-    { icon: <MdPhoneAndroid />, title: "Giao diện web", desc: "Trải nghiệm tương tự như trên trình duyệt" },
-  ];
-
   return (
-    <div className="download-page">
-      {/* Hero */}
-      <div className="download-hero">
-        <div className="download-hero__glow" />
-        <div className="download-hero__content">
-          <div className="download-hero__icon">
-            <FaAndroid />
+    <div className="download-apps-page">
+      <Helmet>
+        <title>Kho Ứng Dụng Tecede - Ứng dụng TV, Nghe nhạc Android &amp; Windows</title>
+        <meta
+          name="description"
+          content="Kho ứng dụng Tecede chính thức: App xem phim cho Android TV (TecedeTV), App nghe nhạc cho Android và App nghe nhạc cho PC/Laptop Windows."
+        />
+      </Helmet>
+
+      {/* Ambient glows */}
+      <div className="download-apps__glow download-apps__glow--top" />
+      <div className="download-apps__glow download-apps__glow--bottom" />
+
+      <div className="download-apps__container">
+        {/* Hero */}
+        <header className="download-apps-hero">
+          <div className="download-apps-hero__pill">
+            <span className="pill-dot" />
+            <FaCloudDownloadAlt className="pill-icon" />
+            <span>Trung tâm tải ứng dụng</span>
           </div>
-          <h1 className="download-hero__title">Tải App Tecede</h1>
-          <p className="download-hero__subtitle">
-            Trải nghiệm xem phim mượt mà trên điện thoại Android của bạn
+
+          <h1 className="download-apps-hero__title">
+            Kho Ứng Dụng <span className="title-accent">Tecede</span>
+          </h1>
+
+          <p className="download-apps-hero__note">
+            <strong>Ghi chú:</strong> Sau khi tải{" "}
+            <span className="note-highlight">app nghe nhạc</span>, bạn có thể đăng nhập
+            bằng tài khoản đã tạo trên web để đồng bộ mà không cần phải tạo lại tài khoản mới.{" "}
+            <span className="note-highlight">App nghe nhạc</span> có thể phát nền với chất
+            lượng cực hay, hãy tải và khám phá ngay nhé.
           </p>
+        </header>
 
-          <div className="download-hero__badge">
-            <FaCheckCircle /> File APK • 6.7 MB
+        {/* Bảng 3 hàng chứa 3 app */}
+        <section className="apps-table-section" aria-label="Danh sách ứng dụng Tecede">
+          <div className="apps-table-card">
+            <table className="apps-download-table">
+              <thead>
+                <tr>
+                  <th className="col-app">Ứng dụng</th>
+                  <th className="col-platform">Nền tảng hỗ trợ</th>
+                  <th className="col-action">Tải xuống</th>
+                </tr>
+              </thead>
+              <tbody>
+                {APP_ITEMS.map((app) => (
+                  <tr key={app.id} className={`app-row app-row--${app.accent}`}>
+                    <td className="cell-app" data-label="Ứng dụng">
+                      <div className="app-identity">
+                        <div className={`app-icon-box app-icon-box--${app.accent}`}>
+                          {app.icon}
+                        </div>
+                        <div className="app-meta">
+                          <div className="app-name-line">
+                            <h2 className="app-name">{app.name}</h2>
+                          </div>
+                          <span className="app-category">{app.category}</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="cell-platform" data-label="Nền tảng">
+                      <div className="platform-info">
+                        <span className={`platform-chip platform-chip--${app.accent}`}>
+                          {app.platform}
+                        </span>
+                        <span className="platform-format">{app.format}</span>
+                      </div>
+                    </td>
+
+                    <td className="cell-action" data-label="Tải xuống">
+                      {app.to ? (
+                        <Link
+                          to={app.to}
+                          className={`app-download-btn app-download-btn--${app.accent}`}
+                        >
+                          <FaDownload className="btn-dl-icon" />
+                          <span>{app.buttonLabel}</span>
+                          <FaArrowRight className="btn-arrow-icon" />
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleExternalDownload(app)}
+                          className={`app-download-btn app-download-btn--${app.accent}`}
+                        >
+                          <FaDownload className="btn-dl-icon" />
+                          <span>{app.buttonLabel}</span>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+        </section>
 
-          <button className="download-hero__btn" onClick={handleDownload}>
-            <FaCloudDownloadAlt className="btn-icon" />
-            <span>Tải ngay</span>
-          </button>
-
-          <p className="download-hero__note">
-            Phiên bản mới nhất • Miễn phí hoàn toàn
-          </p>
+        {/* Highlights strip */}
+        <div className="download-apps-trust">
+          <div className="trust-item">
+            <FaBolt className="trust-icon" />
+            <span>Miễn phí hoàn toàn</span>
+          </div>
+          <span className="trust-sep">•</span>
+          <div className="trust-item">
+            <FaShieldAlt className="trust-icon" />
+            <span>An toàn, không mã độc</span>
+          </div>
+          <span className="trust-sep">•</span>
+          <div className="trust-item">
+            <FaSyncAlt className="trust-icon" />
+            <span>Cập nhật thường xuyên</span>
+          </div>
         </div>
-      </div>
-
-      {/* Features */}
-      <div className="download-features">
-        <h2 className="download-features__title">Tính năng nổi bật</h2>
-        <div className="download-features__grid">
-          {features.map((f, i) => (
-            <div className="feature-card" key={i}>
-              <div className="feature-card__icon">{f.icon}</div>
-              <h3 className="feature-card__title">{f.title}</h3>
-              <p className="feature-card__desc">{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Instructions */}
-      <div className="download-instructions">
-        <h2 className="download-instructions__title">Hướng dẫn cài đặt</h2>
-        <div className="download-instructions__steps">
-          <div className="step-card">
-            <div className="step-card__number">1</div>
-            <p>Bấm nút <strong>"Tải ngay"</strong> ở trên để tải file APK về máy</p>
-          </div>
-          <div className="step-card">
-            <div className="step-card__number">2</div>
-            <p>Mở file APK vừa tải, nếu hệ thống hỏi quyền cài đặt hãy chọn <strong>"Cho phép"</strong></p>
-          </div>
-          <div className="step-card">
-            <div className="step-card__number">3</div>
-            <p>Đợi cài đặt hoàn tất rồi mở app và <strong>tận hưởng</strong> thôi nào!</p>
-          </div>
-        </div>
-      </div>
-
-      {/* CTA bottom */}
-      <div className="download-cta">
-        <button className="download-cta__btn" onClick={handleDownload}>
-          <FaCloudDownloadAlt className="btn-icon" />
-          Tải ứng dụng ngay
-        </button>
       </div>
     </div>
   );

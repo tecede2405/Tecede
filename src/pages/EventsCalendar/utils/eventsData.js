@@ -1,4 +1,4 @@
-import { jdFromDate, jdToDate, convertSolar2Lunar } from "./lunarCalendar";
+import { jdFromDate, jdToDate, convertSolar2Lunar, getCanChiYear } from "./lunarCalendar";
 
 // Cấu hình các Theme không gian tương ứng với từng dịp lễ
 export const THEMES = {
@@ -648,6 +648,50 @@ export function getEventsForSpecificDate(dd, mm, yy) {
     }
     return e.day === dd && e.month === mm;
   });
+}
+
+/**
+ * Lấy thông tin sự kiện Tết Nguyên Đán (Mùng 1/1 Âm lịch) gần nhất sắp tới
+ */
+export function getNextLunarNewYearEvent(now = new Date()) {
+  const tetBase =
+    VIETNAM_EVENTS.find((e) => e.id === "mung-1-tet") || {
+      id: "mung-1-tet",
+      title: "Mùng 1 Tết Nguyên Đán",
+      shortTitle: "Mùng 1 Tết",
+      isLunar: true,
+      day: 1,
+      month: 1,
+      theme: "tet",
+      category: "Tết Cổ Truyền",
+      desc: "Ngày đầu tiên của năm mới âm lịch. Mùng 1 Tết Cha, mâm cơm gia đình ấm cúng.",
+      wishes: "Năm mới vạn sự như ý, tỷ sự như mơ, triệu điều bất ngờ, ngập tràn hạnh phúc!",
+      isOfficialHoliday: true,
+    };
+
+  const currentYear = now.getFullYear();
+  const todayStart = new Date(currentYear, now.getMonth(), now.getDate()).getTime();
+
+  for (let y = currentYear; y <= currentYear + 2; y++) {
+    const solar = getSolarDateForEvent(tetBase, y);
+    const diffDays = Math.round(
+      (solar.dateObj.getTime() - todayStart) / (1000 * 60 * 60 * 24)
+    );
+    if (diffDays >= 0) {
+      const { canChi, conGiap } = getCanChiYear(solar.year);
+      return {
+        ...tetBase,
+        title: `Tết Nguyên Đán ${solar.year} — ${canChi} (${conGiap})`,
+        calculatedSolar: solar,
+        daysLeft: diffDays,
+        isToday: diffDays === 0,
+        canChiYear: canChi,
+        conGiap,
+      };
+    }
+  }
+
+  return null;
 }
 
 /**

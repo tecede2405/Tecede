@@ -2,8 +2,6 @@ import { useState, useEffect } from "react";
 import { 
   convertSolar2Lunar, 
   getCanChiYear, 
-  getCanChiDay, 
-  getCanChiMonth, 
   getSolarTerm 
 } from "../../utils/lunarCalendar";
 import { FaClock, FaCalendarDay, FaCompass, FaStar } from "react-icons/fa";
@@ -43,9 +41,12 @@ export default function VietnamClock({ activeTheme = "default" }) {
   // Ngày Âm lịch
   const [lunarDay, lunarMonth, lunarYear, isLeap] = convertSolar2Lunar(day, month, year);
   const { canChi: canChiYear, conGiap } = getCanChiYear(lunarYear);
-  const canChiDay = getCanChiDay(day, month, year);
-  const canChiMonth = getCanChiMonth(lunarMonth, lunarYear);
   const solarTerm = getSolarTerm(day, month, year);
+
+  const formattedDay = String(day).padStart(2, "0");
+  const formattedMonth = String(month).padStart(2, "0");
+  const formattedLunarDay = String(lunarDay).padStart(2, "0");
+  const formattedLunarMonth = String(lunarMonth).padStart(2, "0");
 
   return (
     <div className={`vn-clock-wrapper vn-clock-wrapper--${activeTheme}`}>
@@ -86,37 +87,27 @@ export default function VietnamClock({ activeTheme = "default" }) {
           </div>
         </div>
 
-        {/* DATE & LUNAR DUAL DISPLAY (2 BOX NẰM NGANG CẠNH NHAU) */}
+        {/* NGÀY DƯƠNG & ÂM LỊCH GỘP GỌN */}
         <div className="vn-date-dual-grid">
-          
-          {/* CỘT DƯƠNG LỊCH */}
-          <div className="date-tile solar-tile">
-            <div className="tile-badge">
-              <FaCalendarDay className="icon" /> DƯƠNG LỊCH
+          <div className="date-tile combined-tile">
+            <div className="combined-date-row solar-row">
+              <FaCalendarDay className="row-icon" />
+              <span className="row-text">
+                Hôm nay là ngày <strong>{formattedDay}/{formattedMonth}/{year}</strong>{" "}
+                <span className="row-sub">({dayOfWeek})</span>
+              </span>
             </div>
-            <div className="tile-day-name">{dayOfWeek}</div>
-            <div className="tile-main-date">
-              Ngày <strong>{day}</strong> Tháng <strong>{month}</strong>, {year}
-            </div>
-            <div className="tile-sub">Lịch chuẩn quốc tế</div>
-          </div>
 
-          {/* CỘT ÂM LỊCH VIỆT NAM */}
-          <div className="date-tile lunar-tile">
-            <div className="tile-badge lunar">
-              <FaStar className="icon" /> ÂM LỊCH TRUYỀN THỐNG
-            </div>
-            <div className="tile-day-name">
-              Năm {canChiYear} ({conGiap})
-            </div>
-            <div className="tile-main-date">
-              Ngày <strong>{lunarDay}</strong> Tháng <strong>{lunarMonth}</strong> {isLeap ? "(Nhuận)" : ""}
-            </div>
-            <div className="tile-sub">
-              Ngày {canChiDay} • Tháng {canChiMonth}
+            <div className="combined-date-divider" />
+
+            <div className="combined-date-row lunar-row">
+              <FaStar className="row-icon" />
+              <span className="row-text">
+                Âm lịch: <strong>{formattedLunarDay}/{formattedLunarMonth}{isLeap ? " (Nhuận)" : ""}</strong>{" "}
+                <span className="row-sub">• Năm {canChiYear} ({conGiap})</span>
+              </span>
             </div>
           </div>
-
         </div>
 
       </div>

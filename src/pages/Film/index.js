@@ -104,12 +104,23 @@ export default function FilmListBySlug() {
         // 3. Nguồn C
         const ncBase = process.env.REACT_APP_FILM_API_URL_3 || "https://phim.nguonc.com";
         const urlNc = `${ncBase}/api/films/search?keyword=${encodeURIComponent(keyword)}`;
+        // 4. OnFlix (OF - api.xink.pro): ưu tiên /api/content/tim-kiem?q=...&limit=24, dự phòng /api/content/key=...
+        const ofBase = (process.env.REACT_APP_FILM_API_URL_4 || "https://api.xink.pro").replace(/\/+$/, "");
+        const urlOfPrimary = `${ofBase}/api/content/tim-kiem?q=${encodeURIComponent(keyword)}&limit=24`;
+        const urlOfFallback = `${ofBase}/api/content/key=${encodeURIComponent(keyword)}`;
 
-        // Fetch song song 3 nguồn: KK, VM, NC
-        const [resKk, resVm, resNc] = await Promise.all([
+        const fetchOfPages = async () => {
+          const primaryItems = await fetchAllPages(urlOfPrimary, "OF");
+          if (primaryItems.length > 0) return primaryItems;
+          return fetchAllPages(urlOfFallback, "OF-Key");
+        };
+
+        // Fetch song song 4 nguồn: KK, VM, NC, OF
+        const [resKk, resVm, resNc, resOf] = await Promise.all([
           fetchAllPages(urlKk, "KK"),
           fetchAllPages(urlVm, "VM"),
-          fetchAllPages(urlNc, "NC")
+          fetchAllPages(urlNc, "NC"),
+          fetchOfPages()
         ]);
 
         if (!isMounted) return;
@@ -139,6 +150,7 @@ export default function FilmListBySlug() {
         const safeResKk = Array.isArray(resKk) ? resKk.filter(Boolean) : [];
         const safeResVm = Array.isArray(resVm) ? resVm.filter(Boolean) : [];
         const safeResNc = Array.isArray(resNc) ? resNc.filter(Boolean) : [];
+        const safeResOf = Array.isArray(resOf) ? resOf.filter(Boolean) : [];
 
         // Format data KKPhim: Giữ nguyên poster_url và thumb_url
         const normKk = safeResKk.map(f => {
@@ -213,7 +225,31 @@ export default function FilmListBySlug() {
           };
         });
 
-        const combined = [...normKk, ...normVm, ...normNc];
+        // Format data OnFlix (OF - api.xink.pro): Giữ nguyên poster_url (đứng) và thumb_url (ngang)
+        const normOf = safeResOf.map(f => {
+          const poster = typeof f.poster_url === "string" && f.poster_url.trim() ? f.poster_url : (typeof f.thumb_url === "string" ? f.thumb_url : "");
+          const thumb = typeof f.thumb_url === "string" && f.thumb_url.trim() ? f.thumb_url : (typeof f.poster_url === "string" ? f.poster_url : "");
+          const langVal = typeof f.lang === "string" && f.lang.trim() ? f.lang : (typeof f.sub === "string" && f.sub.trim() ? f.sub : "N/A");
+          return {
+            ...f,
+            sourceName: "OF",
+            isKkphim: false,
+            name: typeof f.name === "string" ? f.name : (f.name ? String(f.name) : "N/A"),
+            original_name: typeof (f.origin_name || f.original_name) === "string" ? (f.origin_name || f.original_name) : "",
+            poster_url: poster,
+            thumb_url: thumb,
+            slug: f.slug || f._id || "",
+            path: f.slug || f._id || "",
+            episode_total: f.episode_total || "",
+            current_episode: f.episode_current || "",
+            language: langVal,
+            time: typeof f.time === "string" && f.time.trim() ? f.time : "N/A",
+            quality: typeof f.quality === "string" && f.quality.trim() ? f.quality : "N/A",
+            year: getYearFromData(f)
+          };
+        });
+
+        const combined = [...normKk, ...normOf, ...normNc, ...normVm];
         
         // Lọc trùng lặp bằng cách nối slug và sourceName
         const uniqueResults = Array.from(
@@ -279,6 +315,12 @@ export default function FilmListBySlug() {
     // Xử lý riêng cho NC (nếu có relative path)
     if (sourceName === "NC") {
       return `https://phim.nguonc.com/${cleanUrl.startsWith("/") ? cleanUrl.slice(1) : cleanUrl}`;
+    }
+
+    // Xử lý riêng cho OF (nếu có relative path)
+    if (sourceName === "OF") {
+      const ofHost = (process.env.REACT_APP_FILM_API_URL_4 || "https://api.xink.pro").replace(/\/+$/, "");
+      return `${ofHost}/${cleanUrl.startsWith("/") ? cleanUrl.slice(1) : cleanUrl}`;
     }
 
     return cleanUrl;
@@ -352,7 +394,14 @@ export default function FilmListBySlug() {
                 {/* LABEL HIỂN THỊ NGUỒN PHIM */}
                 <div style={{
                   position: "absolute", top: "5px", left: "5px", 
-                  backgroundColor: film.sourceName === "KK" ? "#e50914" : film.sourceName === "VM" ? "#8e24aa" : "#2196f3", 
+                  backgroundColor:
+                    film.sourceName === "KK"
+                      ? "#e50914"
+                      : film.sourceName === "VM"
+                      ? "#8e24aa"
+                      : film.sourceName === "OF"
+                      ? "#16a34a"
+                      : "#2196f3", 
                   color: "white", padding: "3px 8px", fontSize: "11px", fontWeight: "bold", 
                   borderRadius: "4px", zIndex: 10, boxShadow: "0 2px 4px rgba(0,0,0,0.5)"
                 }}>

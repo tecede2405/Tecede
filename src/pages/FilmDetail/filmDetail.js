@@ -23,8 +23,12 @@ const SOURCE_NAMES = {
   kk: "KK",
   kkphim: "KK",
   op: "OP",
+  of: "OF",
+  onflix: "OF",
   nc: "NC",
   nguonc: "NC",
+  vm: "VM",
+  vsmov: "VM",
   vp: "VP",
   vipphim: "VP",
 };

@@ -682,3 +682,175 @@ export const fetchSyncedLyrics = async (title, artist) => {
 
   return { synced: [], plain: "" };
 };
+
+/* ============================================================================
+ * 7. LUỒNG AUDIO TRỰC TIẾP TỪ INVIDIOUS (HỖ TRỢ PHÁT NỀN MOBILE + PRELOAD)
+ *    - Ưu tiên itag 140 (audio/mp4 AAC 128kbps - chạy mượt trên cả iOS/Android/PC)
+ *    - Cache thông minh theo thời hạn `expire` trong link googlevideo (tối đa 45 phút)
+ *    - Chống gọi trùng (in-flight deduplication) khi preload & bấm phát cùng lúc
+ * ============================================================================ */
+const ytAudioStreamCache = new Map(); // videoId -> { url, mimeType, bitrate, duration, itag, expiresAt }
+const ytAudioInFlight = new Map(); // videoId -> Promise
+const YT_AUDIO_MAX_TTL_MS = 45 * 60 * 1000;
+const YT_AUDIO_MAX_CACHE_SIZE = 150;
+const YT_AUDIO_COOLDOWN_MS = 60 * 1000;
+let ytAudioConsecutiveFailures = 0;
+let ytAudioCooldownUntil = 0;
+
+function resolveStreamUrl(rawUrl, hostApiBase) {
+  if (!rawUrl || typeof rawUrl !== "string") return "";
+  if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl;
+  if (rawUrl.startsWith("/")) {
+    try {
+      return `${new URL(hostApiBase).origin}${rawUrl}`;
+    } catch {}
+  }
+  return rawUrl;
+}
+
+function setBoundedAudioCache(vid, entry) {
+  if (ytAudioStreamCache.has(vid)) {
+    ytAudioStreamCache.delete(vid);
+  }
+  ytAudioStreamCache.set(vid, entry);
+  if (ytAudioStreamCache.size > YT_AUDIO_MAX_CACHE_SIZE) {
+    const oldestKey = ytAudioStreamCache.keys().next().value;
+    if (oldestKey) ytAudioStreamCache.delete(oldestKey);
+  }
+}
+
+function parseGoogleVideoExpire(url) {
+  try {
+    const u = new URL(url);
+    const exp = Number(u.searchParams.get("expire"));
+    if (exp && exp > 1_000_000_000) {
+      // Hết hạn sớm hơn 5 phút để không bao giờ dùng link sát giờ expire
+      return Math.min(exp * 1000 - 5 * 60 * 1000, Date.now() + YT_AUDIO_MAX_TTL_MS);
+    }
+  } catch {}
+  return Date.now() + YT_AUDIO_MAX_TTL_MS;
+}
+
+function pickBestAudioFormat(data) {
+  const adaptive = Array.isArray(data?.adaptiveFormats) ? data.adaptiveFormats : [];
+  const audioFormats = adaptive.filter(
+    (f) => f && f.url && typeof f.type === "string" && f.type.toLowerCase().startsWith("audio/")
+  );
+
+  if (audioFormats.length > 0) {
+    // 1. Ưu tiên itag 140 (audio/mp4 AAC 128kbps) tương thích 100% iOS Safari + Android + PC
+    const itag140 = audioFormats.find((f) => String(f.itag) === "140");
+    if (itag140) return itag140;
+
+    // 2. Mọi audio/mp4 (chọn bitrate cao nhất)
+    const mp4Audios = audioFormats
+      .filter((f) => f.type.toLowerCase().includes("audio/mp4"))
+      .sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0));
+    if (mp4Audios.length > 0) return mp4Audios[0];
+
+    // 3. Fallback audio/webm (Opus) cho Android / PC
+    const sorted = [...audioFormats].sort(
+      (a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0)
+    );
+    return sorted[0];
+  }
+
+  // Fallback cuối cùng: formatStreams mp4 muxed (itag 18)
+  const muxed = Array.isArray(data?.formatStreams) ? data.formatStreams : [];
+  const mp4Muxed = muxed.find(
+    (f) => f && f.url && typeof f.type === "string" && f.type.toLowerCase().includes("mp4")
+  );
+  return mp4Muxed || null;
+}
+
+export const getCachedYouTubeAudioStream = (videoId) => {
+  const vid = extractYtVideoId(videoId);
+  if (!vid) return null;
+  const hit = ytAudioStreamCache.get(vid);
+  if (hit && hit.url && Date.now() < hit.expiresAt) {
+    return hit;
+  }
+  if (hit) ytAudioStreamCache.delete(vid);
+  return null;
+};
+
+export const invalidateYouTubeAudioStream = (videoId) => {
+  const vid = extractYtVideoId(videoId);
+  if (vid) ytAudioStreamCache.delete(vid);
+};
+
+export const fetchYouTubeAudioStream = async (videoId, options = {}) => {
+  const { timeout = 5500, force = false } = options;
+  const vid = extractYtVideoId(videoId);
+  if (!vid) return null;
+
+  if (!force) {
+    const cached = getCachedYouTubeAudioStream(vid);
+    if (cached) return cached;
+
+    // Nếu Invidious vừa sập/lỗi mạng liên tiếp -> trả về null tức thì 0ms để chuyển thẳng sang YT.Player dự phòng
+    if (Date.now() < ytAudioCooldownUntil) {
+      return null;
+    }
+  }
+
+  if (ytAudioInFlight.has(vid)) {
+    return ytAudioInFlight.get(vid);
+  }
+
+  const job = (async () => {
+    let hadHostError = false;
+    for (const host of INVIDIOUS_HOSTS) {
+      try {
+        const data = await fetchJsonWithTimeout(
+          `${host}/videos/${encodeURIComponent(vid)}?hl=vi`,
+          timeout
+        );
+        ytAudioConsecutiveFailures = 0;
+        ytAudioCooldownUntil = 0;
+
+        const best = pickBestAudioFormat(data);
+        const resolvedUrl = best?.url ? resolveStreamUrl(best.url, host) : "";
+        if (best && resolvedUrl) {
+          const entry = {
+            url: resolvedUrl,
+            mimeType: best.type || "audio/mp4",
+            bitrate: Number(best.bitrate) || 0,
+            duration: Number(data?.lengthSeconds) || 0,
+            itag: String(best.itag || ""),
+            expiresAt: parseGoogleVideoExpire(resolvedUrl),
+          };
+          setBoundedAudioCache(vid, entry);
+          return entry;
+        }
+      } catch (err) {
+        // Chỉ tính lỗi server/timeout/mạng (không tính 404 video bị xóa) vào mạch ngắt tạm thời
+        const msg = String(err?.message || "");
+        if (!msg.includes("HTTP 404") && !msg.includes("HTTP 400")) {
+          hadHostError = true;
+        }
+      }
+    }
+
+    if (hadHostError) {
+      ytAudioConsecutiveFailures += 1;
+      if (ytAudioConsecutiveFailures >= 2) {
+        ytAudioCooldownUntil = Date.now() + YT_AUDIO_COOLDOWN_MS;
+      }
+    }
+    return null;
+  })().finally(() => {
+    ytAudioInFlight.delete(vid);
+  });
+
+  ytAudioInFlight.set(vid, job);
+  return job;
+};
+
+export const preloadYouTubeAudioStream = (videoId) => {
+  const vid = extractYtVideoId(videoId);
+  if (!vid) return;
+  if (Date.now() < ytAudioCooldownUntil) return;
+  if (getCachedYouTubeAudioStream(vid) || ytAudioInFlight.has(vid)) return;
+  fetchYouTubeAudioStream(vid, { timeout: 6500 }).catch(() => {});
+};

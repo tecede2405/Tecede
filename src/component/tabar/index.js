@@ -8,7 +8,7 @@ import {
   FaFacebook,
   FaFilter,
   FaHandHoldingHeart,
-  FaTv,
+  FaDownload,
   FaLaptopCode,
   FaCalendarAlt,
   FaCrown,
@@ -377,18 +377,22 @@ function Tabbar({ isOpen, onClose }) {
             </NavLink>
           </div>
 
-          {/* TẢI APP ANDROID TV */}
+          {/* TẢI APP */}
           <div className="tab-parent">
             <NavLink
-              to="/tai-app-tv"
+              to="/tai-app"
               className="tab-link-direct"
               onClick={handleLinkClick}
             >
               <span className="title">
-                <FaTv style={{ fontSize: "16px" }} />
-                <span className="tab-label">Tải app Android TV</span>
+                <FaDownload style={{ fontSize: "15px" }} />
+                <span className="tab-label">Tải app</span>
               </span>
-              <span className="badge-tv-update">Update 30/11/2026</span>
+              <span className="badge-app-new">
+                <span className="badge-shine-effect" />
+                <span className="badge-new-dot" />
+                <span className="badge-new-text">Mới</span>
+              </span>
             </NavLink>
           </div>
 
