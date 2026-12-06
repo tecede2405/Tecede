@@ -20,7 +20,7 @@ const APP_DOWNLOAD_LINKS = {
   androidMusicUrl:
     "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeMusic-V1.1.apk",
   windowsMusicUrl:
-    "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeMusic-1.0.3-Setup.exe",
+    "https://github.com/tecede2405/tecede2405/releases/download/v1.0.3/TecedeMusic-1.0.4-Setup.exe",
 };
 
 const APP_ITEMS = [
@@ -54,9 +54,9 @@ const APP_ITEMS = [
     name: "App Nghe Nhạc Windows",
     category: "Nghe nhạc • Máy tính",
     platform: "Windows 10 / 11 (PC & Laptop)",
-    format: "File cài đặt (.exe) • v1.0.3 • ~100 MB",
+    format: "File cài đặt (.exe) • v1.0.4 • ~100 MB",
     size: "~100 MB",
-    fileName: "TecedeMusic-1.0.3-Setup.exe",
+    fileName: "TecedeMusic-1.0.4-Setup.exe",
     accent: "windows",
     icon: <FaWindows />,
     buttonLabel: "Tải cho Windows",
