@@ -30,7 +30,7 @@ import "swiper/css/free-mode";
 import "swiper/css/navigation";
 import Swal from "sweetalert2";
 import { useAuth } from "../../../context/AuthContext";
-import { useMusic } from "../../../context/MusicContext";
+import { useMusicState } from "../../../context/MusicContext";
 import { getMyPlaylists, deletePlaylist } from "../../../services/playlistApi";
 import {
   PRESET_CATEGORIES,
@@ -82,7 +82,7 @@ export default function PlaylistList() {
     removeFromSessionQueue,
     clearSessionQueue,
     playSessionQueue,
-  } = useMusic();
+  } = useMusicState();
 
   // 1. Personal Playlists
   const [playlists, setPlaylists] = useState([]);

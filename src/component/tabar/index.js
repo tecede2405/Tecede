@@ -23,12 +23,78 @@ import { useAuth } from "../../context/AuthContext";
 import { VerifiedBadge, PremiumBadge } from "../VerifiedBadge/index";
 import "./style.scss";
 
+const TABBAR_META_CACHE_KEY = "tecede_tabbar_film_meta_v1";
+const TABBAR_META_TTL_MS = 30 * 60 * 1000; // 30 phút
+const BLOCKED_GENRE_KEYWORDS = ["18", "18+", "adult", "sex", "sexy", "erotic", "xxx"];
+
+let tabbarMetaMemory = null;
+let tabbarMetaPromise = null;
+
+function readTabbarMetaCache() {
+  if (tabbarMetaMemory && Date.now() - tabbarMetaMemory.ts < TABBAR_META_TTL_MS) {
+    return tabbarMetaMemory;
+  }
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(TABBAR_META_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.ts && Date.now() - parsed.ts < TABBAR_META_TTL_MS) {
+      tabbarMetaMemory = parsed;
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function fetchTabbarMetaOnce() {
+  const cached = readTabbarMetaCache();
+  if (cached) return Promise.resolve(cached);
+  if (tabbarMetaPromise) return tabbarMetaPromise;
+
+  const isBlockedGenre = (genre) => {
+    if (!genre) return false;
+    const text = `${genre.slug || ""} ${genre.name || ""}`.toLowerCase();
+    return BLOCKED_GENRE_KEYWORDS.some((k) => text.includes(k));
+  };
+
+  const apiBase = process.env.REACT_APP_FILM_API_URL || "https://phimapi.com";
+  tabbarMetaPromise = Promise.all([
+    fetch(`${apiBase}/the-loai`).then((r) => r.json()).catch(() => null),
+    fetch(`${apiBase}/quoc-gia`).then((r) => r.json()).catch(() => null),
+  ])
+    .then(([genreRes, countryRes]) => {
+      const rawGenres = genreRes?.data?.items || genreRes?.items || [];
+      const rawCountries = countryRes?.data?.items || countryRes?.items || [];
+      const result = {
+        genres: Array.isArray(rawGenres) ? rawGenres.filter((g) => !isBlockedGenre(g)) : [],
+        countries: Array.isArray(rawCountries)
+          ? rawCountries.filter((c) => c && c.slug !== "ha-lan")
+          : [],
+        ts: Date.now(),
+      };
+      if (result.genres.length > 0 || result.countries.length > 0) {
+        tabbarMetaMemory = result;
+        try {
+          sessionStorage.setItem(TABBAR_META_CACHE_KEY, JSON.stringify(result));
+        } catch {}
+      }
+      return result;
+    })
+    .finally(() => {
+      tabbarMetaPromise = null;
+    });
+
+  return tabbarMetaPromise;
+}
+
 function Tabbar({ isOpen, onClose }) {
   const [openTab, setOpenTab] = useState(null);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [genres, setGenres] = useState([]);
-  const [countries, setCountries] = useState([]);
+  const initialMeta = readTabbarMetaCache();
+  const [genres, setGenres] = useState(() => initialMeta?.genres || []);
+  const [countries, setCountries] = useState(() => initialMeta?.countries || []);
 
   const handleLogout = () => {
     Swal.fire({
@@ -71,56 +137,15 @@ function Tabbar({ isOpen, onClose }) {
   };
 
   useEffect(() => {
-    const BLOCKED_KEYWORDS = [
-      "18",
-      "18+",
-      "adult",
-      "sex",
-      "sexy",
-      "erotic",
-      "xxx",
-    ];
-    const isBlockedGenre = (genre) => {
-      if (!genre) return false;
-      const text = `${genre.slug || ""} ${genre.name || ""}`.toLowerCase();
-      return BLOCKED_KEYWORDS.some((k) => text.includes(k));
+    let active = true;
+    fetchTabbarMetaOnce().then((meta) => {
+      if (!active || !meta) return;
+      setGenres(meta.genres || []);
+      setCountries(meta.countries || []);
+    });
+    return () => {
+      active = false;
     };
-
-    // 1. Fetch Thể loại phim
-    fetch(`${process.env.REACT_APP_FILM_API_URL}/the-loai`)
-      .then((res) => res.json())
-      .then((resData) => {
-        // API của phimapi.com trả về mảng thể loại nằm trong: resData.data.items hoặc resData.items
-        const rawGenres = resData?.data?.items || resData?.items || [];
-
-        if (Array.isArray(rawGenres)) {
-          const safeGenres = rawGenres.filter(
-            (genre) => !isBlockedGenre(genre),
-          );
-          setGenres(safeGenres);
-        } else {
-          console.error("Dữ liệu thể loại không phải là mảng:", rawGenres);
-        }
-      })
-      .catch((err) => console.error("Lỗi fetch thể loại:", err));
-
-    // 2. Fetch Quốc gia
-    fetch(`${process.env.REACT_APP_FILM_API_URL}/quoc-gia`)
-      .then((res) => res.json())
-      .then((resData) => {
-        // Tương tự thể loại, bóc tách chính xác từ data.items hoặc items trực tiếp
-        const rawCountries = resData?.data?.items || resData?.items || [];
-
-        if (Array.isArray(rawCountries)) {
-          const filteredCountries = rawCountries.filter(
-            (country) => country && country.slug !== "ha-lan",
-          );
-          setCountries(filteredCountries);
-        } else {
-          console.error("Dữ liệu quốc gia không phải là mảng:", rawCountries);
-        }
-      })
-      .catch((err) => console.error("Lỗi fetch quốc gia:", err));
   }, []);
 
   const handleLinkClick = () => {

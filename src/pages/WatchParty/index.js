@@ -54,8 +54,6 @@ const SERVER_API_BASE =
   process.env.REACT_APP_SERVER_API_URL ||
   "https://movie1-api-worker.nguyengiaminh532.workers.dev";
 const KK_BASE = process.env.REACT_APP_FILM_API_URL || "https://phimapi.com";
-const NC_BASE =
-  process.env.REACT_APP_FILM_API_URL_3 || "https://phim.nguonc.com";
 
 const AVATAR_COLORS = [
   "#00796b",
@@ -519,7 +517,7 @@ export default function WatchPartyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, activeRoomId]);
 
-  // Tìm kiếm phim live trong modal (Debounced) - lấy full data như trang search từ cả 3 nguồn (KK, VM, NC)
+  // Tìm kiếm phim live trong modal (Debounced) - chỉ dùng nguồn KK
   useEffect(() => {
     if (!movieSearchText.trim() || movieSearchText.trim().length < 2) {
       setMovieSearchResults([]);
@@ -546,14 +544,9 @@ export default function WatchPartyPage() {
           }
         };
 
-        const [resKk, resNc] = await Promise.all([
-          fetchSourceItems(
-            `${KK_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}`,
-          ),
-          fetchSourceItems(
-            `${NC_BASE}/api/films/search?keyword=${encodeURIComponent(query)}`,
-          ),
-        ]);
+        const resKk = await fetchSourceItems(
+          `${KK_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}`,
+        );
 
         const normKk = (resKk || []).map((f) => ({
           ...f,
@@ -573,31 +566,9 @@ export default function WatchPartyPage() {
           time: typeof f.time === "string" ? f.time : "",
         }));
 
-        const normNc = (resNc || []).map((f) => ({
-          ...f,
-          sourceName: "NC",
-          name: typeof f.name === "string" ? f.name : "N/A",
-          original_name:
-            typeof (f.original_name || f.origin_name) === "string"
-              ? f.original_name || f.origin_name
-              : "",
-          poster_url: getPoster(f.thumb_url || f.poster_url, "NC"),
-          thumb_url: getPoster(f.poster_url || f.thumb_url, "NC"),
-          slug: f.slug || f.id || "",
-          quality: typeof f.quality === "string" ? f.quality : "HD",
-          language:
-            typeof (f.language || f.lang) === "string"
-              ? f.language || f.lang
-              : "Vietsub",
-          current_episode: f.current_episode || f.episode_current || "",
-          year: getYearFromData(f),
-          time: typeof f.time === "string" ? f.time : "",
-        }));
-
-        const combined = [...normKk, ...normNc];
         const uniqueResults = Array.from(
           new Map(
-            combined
+            normKk
               .filter((item) => item && item.slug)
               .map((item) => [`${item.slug}-${item.sourceName}`, item]),
           ).values(),
@@ -614,7 +585,7 @@ export default function WatchPartyPage() {
     return () => clearTimeout(timer);
   }, [movieSearchText]);
 
-  // Tìm kiếm phim live trong Bảng Điều Khiển Chủ Phòng (Host Panel)
+  // Tìm kiếm phim live trong Bảng Điều Khiển Chủ Phòng (Host Panel) - chỉ dùng nguồn KK
   useEffect(() => {
     if (!hostMovieSearchText.trim() || hostMovieSearchText.trim().length < 2) {
       setHostMovieSearchResults([]);
@@ -641,14 +612,9 @@ export default function WatchPartyPage() {
           }
         };
 
-        const [resKk, resNc] = await Promise.all([
-          fetchSourceItems(
-            `${KK_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}`,
-          ),
-          fetchSourceItems(
-            `${NC_BASE}/api/films/search?keyword=${encodeURIComponent(query)}`,
-          ),
-        ]);
+        const resKk = await fetchSourceItems(
+          `${KK_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}`,
+        );
 
         const normKk = (resKk || []).map((f) => ({
           ...f,
@@ -668,31 +634,9 @@ export default function WatchPartyPage() {
           time: typeof f.time === "string" ? f.time : "",
         }));
 
-        const normNc = (resNc || []).map((f) => ({
-          ...f,
-          sourceName: "NC",
-          name: typeof f.name === "string" ? f.name : "N/A",
-          original_name:
-            typeof (f.original_name || f.origin_name) === "string"
-              ? f.original_name || f.origin_name
-              : "",
-          poster_url: getPoster(f.thumb_url || f.poster_url, "NC"),
-          thumb_url: getPoster(f.poster_url || f.thumb_url, "NC"),
-          slug: f.slug || f.id || "",
-          quality: typeof f.quality === "string" ? f.quality : "HD",
-          language:
-            typeof (f.language || f.lang) === "string"
-              ? f.language || f.lang
-              : "Vietsub",
-          current_episode: f.current_episode || f.episode_current || "",
-          year: getYearFromData(f),
-          time: typeof f.time === "string" ? f.time : "",
-        }));
-
-        const combined = [...normKk, ...normNc];
         const uniqueResults = Array.from(
           new Map(
-            combined
+            normKk
               .filter((item) => item && item.slug)
               .map((item) => [`${item.slug}-${item.sourceName}`, item]),
           ).values(),
@@ -735,42 +679,20 @@ export default function WatchPartyPage() {
       let m = data.data?.movie;
       let epList = data.data?.episodes || [];
 
-      const checkHasM3u8 = (list) => {
+      const checkKkHasM3u8 = (list) => {
         if (!Array.isArray(list) || list.length === 0) return false;
-        return list.some((src) =>
-          (src.episodes || []).some((srv) =>
+        return list.some((src) => {
+          const k = src.source?.toLowerCase();
+          if (k !== "kk" && k !== "kkphim") return false;
+          return (src.episodes || []).some((srv) =>
             (srv.server_data || srv.items || []).some((ep) =>
               Boolean(ep.link_m3u8 || ep.m3u8),
             ),
-          ),
-        );
+          );
+        });
       };
 
-      const checkNcHasM3u8 = (list) => {
-        if (!Array.isArray(list) || list.length === 0) return false;
-        const nc = list.find(
-          (s) =>
-            s.source?.toLowerCase() === "nc" ||
-            s.source?.toLowerCase() === "nguonc",
-        );
-        if (!nc) return true;
-        return (nc.episodes || []).some((srv) =>
-          (srv.server_data || srv.items || []).some((ep) =>
-            Boolean(ep.link_m3u8 || ep.m3u8),
-          ),
-        );
-      };
-
-      const isNc =
-        movie.sourceName === "NC" ||
-        movie.sourceName === "nguonc" ||
-        epList.some(
-          (s) =>
-            s.source?.toLowerCase() === "nc" ||
-            s.source?.toLowerCase() === "nguonc",
-        );
-      const lacksM3u8 =
-        !checkHasM3u8(epList) || (isNc && !checkNcHasM3u8(epList));
+      const lacksM3u8 = !checkKkHasM3u8(epList);
 
       // Tự động refresh nếu data chưa có hoặc thiếu m3u8 giống FilmDetail
       if (!data.success || !m || epList.length === 0 || lacksM3u8) {
@@ -815,24 +737,17 @@ export default function WatchPartyPage() {
 
       setSelectedMovie(movieObj);
 
-      // Bóc tách Server & Tập phim: CHỈ GIỮ NGUỒN KK VÀ NGUỒN C (NC) - VÌ CÓ LINK M3U8 ĐỂ ĐỒNG BỘ THỜI GIAN
+      // Bóc tách Server & Tập phim: CHỈ GIỮ NGUỒN KK - VÌ CÓ LINK M3U8 ỔN ĐỊNH ĐỂ ĐỒNG BỘ THỜI GIAN
       const SOURCE_NAMES = {
         kk: "KK",
         kkphim: "KK",
-        nc: "NC",
-        nguonc: "NC",
       };
 
       let list = [];
       (epList || []).forEach((src) => {
         const srcKey = src.source?.toLowerCase();
-        // Loại bỏ hoàn toàn các nguồn khác (VM, OP,...), chỉ lấy KK và NC
-        if (
-          srcKey !== "kk" &&
-          srcKey !== "kkphim" &&
-          srcKey !== "nc" &&
-          srcKey !== "nguonc"
-        ) {
+        // Chỉ lấy duy nhất nguồn KK
+        if (srcKey !== "kk" && srcKey !== "kkphim") {
           return;
         }
 
@@ -884,10 +799,9 @@ export default function WatchPartyPage() {
         });
       });
 
-      // Ưu tiên thứ tự KK -> NC
+      // Ưu tiên nguồn KK
       const priority = {
         KK: 1,
-        NC: 2,
       };
 
       list.sort((a, b) => {
@@ -993,7 +907,7 @@ export default function WatchPartyPage() {
           DarkSwal.fire({
             icon: "warning",
             title: "Không tìm thấy link M3U8",
-            text: "Phim này hiện chưa có nguồn M3U8 từ KK hoặc NC để đồng bộ thời gian. Vui lòng chọn phim khác!",
+            text: "Phim này hiện chưa có nguồn M3U8 từ KK để đồng bộ thời gian. Vui lòng chọn phim khác!",
           });
         }
       }
@@ -3787,7 +3701,7 @@ export default function WatchPartyPage() {
               </div>
 
               {hostSearchMode ? (
-                /* Giao diện Đổi Phim Khác: Tìm kiếm phim thông minh từ KK & NC */
+                /* Giao diện Đổi Phim Khác: Tìm kiếm phim từ nguồn KK */
                 <div className="host-movie-search-section">
                   <div className="host-search-input-box">
                     <FaSearch className="search-icon" />
@@ -3947,7 +3861,7 @@ export default function WatchPartyPage() {
                           </div>
                         ) : (
                           <div className="no-episodes-alert">
-                            Đang tải hoặc phim không có nguồn M3U8 từ KK / NC.
+                            Đang tải hoặc phim không có nguồn M3U8 từ KK.
                           </div>
                         )}
                       </div>
@@ -4468,7 +4382,7 @@ export default function WatchPartyPage() {
                           </div>
                         ) : (
                           <div className="no-episodes-warning">
-                            Phim này chưa có nguồn M3U8 từ KK hoặc NC để đồng bộ
+                            Phim này chưa có nguồn M3U8 từ KK để đồng bộ
                             thời gian.
                           </div>
                         )}

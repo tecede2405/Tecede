@@ -3,51 +3,74 @@ import {
   useContext,
   useEffect,
   useState,
+  useCallback,
+  useMemo,
 } from "react";
 
 const DonateContext = createContext();
 
-export const DonateProvider = ({
-  children,
-}) => {
-  const [donates, setDonates] = useState([]);
-  const [loading, setLoading] = useState(true);
+let cachedDonates = null;
+let pendingDonatesPromise = null;
 
-  useEffect(() => {
-    const fetchDonates = async () => {
-      try {
-        const res = await fetch(
-          `${process.env.REACT_APP_SERVER_API_URL}/donates`
-        );
+export const DonateProvider = ({ children }) => {
+  const [donates, setDonates] = useState(() => cachedDonates || []);
+  const [loading, setLoading] = useState(() => !cachedDonates);
 
-        const data = await res.json();
+  // Chỉ gọi API /donates khi có component thực sự cần (tránh gọi thừa ở các trang không dùng)
+  const ensureLoaded = useCallback(() => {
+    if (cachedDonates) {
+      setDonates(cachedDonates);
+      setLoading(false);
+      return;
+    }
 
-        const sorted = [...data].sort(
-          (a, b) => b.amount - a.amount
-        );
+    if (!pendingDonatesPromise) {
+      pendingDonatesPromise = fetch(
+        `${process.env.REACT_APP_SERVER_API_URL}/donates`
+      )
+        .then((res) => res.json())
+        .then((data) => {
+          const sorted = Array.isArray(data)
+            ? [...data].sort((a, b) => b.amount - a.amount)
+            : [];
+          cachedDonates = sorted;
+          return sorted;
+        })
+        .catch((err) => {
+          console.warn("Lỗi tải danh sách donate:", err);
+          return [];
+        })
+        .finally(() => {
+          pendingDonatesPromise = null;
+        });
+    }
 
-        setDonates(sorted);
-      } catch (err) {
-        console.log(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDonates();
+    setLoading(true);
+    pendingDonatesPromise.then((sorted) => {
+      setDonates(sorted);
+      setLoading(false);
+    });
   }, []);
 
+  const value = useMemo(
+    () => ({ donates, loading, ensureLoaded }),
+    [donates, loading, ensureLoaded]
+  );
+
   return (
-    <DonateContext.Provider
-      value={{
-        donates,
-        loading,
-      }}
-    >
+    <DonateContext.Provider value={value}>
       {children}
     </DonateContext.Provider>
   );
 };
 
-export const useDonates = () =>
-  useContext(DonateContext);
+export const useDonates = () => {
+  const ctx = useContext(DonateContext);
+  const ensureLoaded = ctx?.ensureLoaded;
+
+  useEffect(() => {
+    ensureLoaded?.();
+  }, [ensureLoaded]);
+
+  return ctx;
+};

@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
 import useMusicPlayer from "../hooks/useMusicPlayer";
 import {
   getNormalizedSongId,
@@ -31,10 +39,57 @@ function persistSessionQueue(list) {
   } catch {}
 }
 
+// Tách riêng Context trạng thái chính và Context tiến độ (currentTime/duration)
+// để các trang không cần thanh tiến độ (vd: PlaylistList) không bị re-render 4 lần/giây!
 const MusicContext = createContext(null);
+const MusicProgressContext = createContext({ currentTime: 0, duration: 0 });
 
 export const MusicProvider = ({ children }) => {
   const music = useMusicPlayer([]);
+  const {
+    playlist,
+    currentIndex,
+    currentSong,
+    isCurrentYouTube,
+    ytPlaybackMode,
+    soundRef,
+    seekTo,
+    isPlaying,
+    isLoading,
+    isShuffle,
+    currentTime,
+    duration,
+    volume,
+    isMuted,
+    togglePlay,
+    handlePlay,
+    handleShufflePlaylist,
+    handlePrev,
+    handleNext,
+    updatePlaylist,
+    syncPlaylistKeepCurrent,
+    setGlobalVolume,
+    setGlobalMute,
+    audioEffectEnabled,
+    setAudioEffectEnabled,
+    toggleAudioEffect,
+    audioEffectPreset,
+    changeAudioEffectPreset,
+    audioEffectIntensity,
+    changeAudioEffectIntensity,
+    customAudioSettings,
+    updateCustomAudioSetting,
+    resetCustomAudioSettings,
+    audioPresets,
+    isVibeEnabled,
+    toggleVibe,
+    isRepeat,
+    repeatMode,
+    setRepeatMode,
+    toggleRepeat,
+    cycleRepeatMode,
+  } = music;
+
   const [currentCategory, setCurrentCategory] = useState(null);
   const [isMiniPlayerVisible, setIsMiniPlayerVisible] = useState(true);
   const [sessionQueue, setSessionQueue] = useState(loadSessionQueue);
@@ -68,15 +123,17 @@ export const MusicProvider = ({ children }) => {
 
   // Khi có bài hát mới được phát, tự động mở lại mini player nếu trước đó bị ẩn
   useEffect(() => {
-    if (music.currentIndex !== null) {
+    if (currentIndex !== null) {
       setIsMiniPlayerVisible(true);
     }
-  }, [music.currentIndex]);
+  }, [currentIndex]);
 
   // Phát danh sách phát theo phiên từ vị trí index
   const playSessionQueue = useCallback(
     (index = 0, customQueue = null) => {
-      const list = Array.isArray(customQueue) ? customQueue : sessionQueueRef.current;
+      const list = Array.isArray(customQueue)
+        ? customQueue
+        : sessionQueueRef.current;
       if (!list || list.length === 0) return;
       const safeIdx = Math.min(Math.max(0, index), list.length - 1);
       const target = list[safeIdx];
@@ -86,23 +143,20 @@ export const MusicProvider = ({ children }) => {
         title: "Danh sách phát theo phiên",
         img: target?.image || DEFAULT_COVER,
       });
-      music.handlePlay(safeIdx, list);
+      handlePlay(safeIdx, list);
     },
-    [music]
+    [handlePlay]
   );
 
   /**
-   * Thêm bài hát vào Danh sách phát theo phiên (lưu sessionStorage giống YouTube Queue):
-   * - Nếu chưa có bài nào trong phiên:
-   *   + Đang chưa phát bài nào -> Thêm làm bài đầu tiên, tạo danh sách phiên và phát luôn!
-   *   + Đang phát 1 bài khác -> Tự đưa bài đang phát lên đầu + bài mới xếp kế tiếp (không làm ngắt bài đang nghe).
-   * - Nếu đã có danh sách phiên -> Thêm nối tiếp vào cuối hàng đợi và đồng bộ trực tiếp vào trình phát nếu đang nghe theo phiên.
+   * Thêm bài hát vào Danh sách phát theo phiên (lưu sessionStorage giống YouTube Queue)
    */
   const addToSessionQueue = useCallback(
     (song) => {
       if (!song) return { success: false, alreadyIn: false, created: false };
       const targetId = getNormalizedSongId(song);
-      if (!targetId) return { success: false, alreadyIn: false, created: false };
+      if (!targetId)
+        return { success: false, alreadyIn: false, created: false };
 
       const normalizedSong = {
         ...song,
@@ -111,37 +165,52 @@ export const MusicProvider = ({ children }) => {
       };
 
       const prevQueue = sessionQueueRef.current || [];
-      const exists = prevQueue.some((item) => getNormalizedSongId(item) === targetId);
+      const exists = prevQueue.some(
+        (item) => getNormalizedSongId(item) === targetId
+      );
       if (exists) {
-        return { success: true, alreadyIn: true, created: false, queue: prevQueue };
+        return {
+          success: true,
+          alreadyIn: true,
+          created: false,
+          queue: prevQueue,
+        };
       }
 
-      const activeSong = music.currentSong;
+      const activeSong = currentSong;
       const activeSongId = activeSong ? getNormalizedSongId(activeSong) : null;
 
       // Trường hợp 1: Chưa có bài nào trong danh sách phát theo phiên
       if (prevQueue.length === 0) {
         if (activeSong && activeSongId && activeSongId !== targetId) {
           const nextQueue = [
-            { ...activeSong, id: activeSong.id || activeSongId, image: activeSong.image || DEFAULT_COVER },
+            {
+              ...activeSong,
+              id: activeSong.id || activeSongId,
+              image: activeSong.image || DEFAULT_COVER,
+            },
             normalizedSong,
           ];
           setSessionQueue(nextQueue);
           sessionQueueRef.current = nextQueue;
           persistSessionQueue(nextQueue);
 
-          // Đồng bộ vào player hiện tại mà không làm gián đoạn bài đang phát (index 0)
-          music.syncPlaylistKeepCurrent(nextQueue, 0);
+          syncPlaylistKeepCurrent(nextQueue, 0);
           setCurrentCategory({
             slug: "playlist",
             isSessionQueue: true,
             title: "Danh sách phát theo phiên",
             img: activeSong.image || DEFAULT_COVER,
           });
-          return { success: true, alreadyIn: false, created: true, startedPlayback: false, queue: nextQueue };
+          return {
+            success: true,
+            alreadyIn: false,
+            created: true,
+            startedPlayback: false,
+            queue: nextQueue,
+          };
         }
 
-        // Chưa có bài nào đang phát (hoặc trùng đúng bài đang phát) -> tạo danh sách phiên với bài đầu tiên & phát ngay
         const nextQueue = [normalizedSong];
         setSessionQueue(nextQueue);
         sessionQueueRef.current = nextQueue;
@@ -154,18 +223,30 @@ export const MusicProvider = ({ children }) => {
             title: "Danh sách phát theo phiên",
             img: normalizedSong.image || DEFAULT_COVER,
           });
-          music.handlePlay(0, nextQueue);
-          return { success: true, alreadyIn: false, created: true, startedPlayback: true, queue: nextQueue };
+          handlePlay(0, nextQueue);
+          return {
+            success: true,
+            alreadyIn: false,
+            created: true,
+            startedPlayback: true,
+            queue: nextQueue,
+          };
         }
 
-        music.syncPlaylistKeepCurrent(nextQueue, 0);
+        syncPlaylistKeepCurrent(nextQueue, 0);
         setCurrentCategory({
           slug: "playlist",
           isSessionQueue: true,
           title: "Danh sách phát theo phiên",
           img: normalizedSong.image || DEFAULT_COVER,
         });
-        return { success: true, alreadyIn: false, created: true, startedPlayback: false, queue: nextQueue };
+        return {
+          success: true,
+          alreadyIn: false,
+          created: true,
+          startedPlayback: false,
+          queue: nextQueue,
+        };
       }
 
       // Trường hợp 2: Đã có danh sách phát theo phiên -> thêm tiếp vào hàng đợi
@@ -174,44 +255,60 @@ export const MusicProvider = ({ children }) => {
       sessionQueueRef.current = nextQueue;
       persistSessionQueue(nextQueue);
 
-      // Nếu đang phát nhạc từ danh sách phiên -> đồng bộ ngay bài mới vào player mà giữ nguyên bài đang phát
       if (currentCategory?.isSessionQueue && activeSongId) {
-        const curIdx = nextQueue.findIndex((item) => getNormalizedSongId(item) === activeSongId);
+        const curIdx = nextQueue.findIndex(
+          (item) => getNormalizedSongId(item) === activeSongId
+        );
         if (curIdx >= 0) {
-          music.syncPlaylistKeepCurrent(nextQueue, curIdx);
+          syncPlaylistKeepCurrent(nextQueue, curIdx);
         }
       }
 
-      return { success: true, alreadyIn: false, created: false, startedPlayback: false, queue: nextQueue };
+      return {
+        success: true,
+        alreadyIn: false,
+        created: false,
+        startedPlayback: false,
+        queue: nextQueue,
+      };
     },
-    [music, currentCategory]
+    [currentSong, currentCategory, handlePlay, syncPlaylistKeepCurrent]
   );
 
   const removeFromSessionQueue = useCallback(
     (songId) => {
       if (!songId) return;
       const prevQueue = sessionQueueRef.current || [];
-      const nextQueue = prevQueue.filter((item) => getNormalizedSongId(item) !== songId);
+      const nextQueue = prevQueue.filter(
+        (item) => getNormalizedSongId(item) !== songId
+      );
       setSessionQueue(nextQueue);
       sessionQueueRef.current = nextQueue;
       persistSessionQueue(nextQueue);
 
       if (currentCategory?.isSessionQueue) {
-        const activeSongId = music.currentSong ? getNormalizedSongId(music.currentSong) : null;
+        const activeSongId = currentSong
+          ? getNormalizedSongId(currentSong)
+          : null;
         if (nextQueue.length === 0) {
           return;
         }
         const newIdx = activeSongId
-          ? nextQueue.findIndex((item) => getNormalizedSongId(item) === activeSongId)
+          ? nextQueue.findIndex(
+              (item) => getNormalizedSongId(item) === activeSongId
+            )
           : -1;
         if (newIdx >= 0) {
-          music.syncPlaylistKeepCurrent(nextQueue, newIdx);
+          syncPlaylistKeepCurrent(nextQueue, newIdx);
         } else {
-          music.syncPlaylistKeepCurrent(nextQueue, Math.min(music.currentIndex || 0, nextQueue.length - 1));
+          syncPlaylistKeepCurrent(
+            nextQueue,
+            Math.min(currentIndex || 0, nextQueue.length - 1)
+          );
         }
       }
     },
-    [music, currentCategory]
+    [currentSong, currentIndex, currentCategory, syncPlaylistKeepCurrent]
   );
 
   const clearSessionQueue = useCallback(() => {
@@ -220,17 +317,17 @@ export const MusicProvider = ({ children }) => {
     persistSessionQueue([]);
   }, []);
 
+  const closeMiniPlayer = useCallback(() => {
+    setIsMiniPlayerVisible(false);
+  }, []);
+
   // CƠ CHẾ WAKE LOCK TOÀN CỤC: Giữ màn hình luôn sáng khi nhạc đang phát
   useEffect(() => {
     let isMounted = true;
 
     const requestWakeLock = async () => {
-      if (!("wakeLock" in navigator)) {
-        return;
-      }
-      if (document.visibilityState !== "visible") {
-        return;
-      }
+      if (!("wakeLock" in navigator)) return;
+      if (document.visibilityState !== "visible") return;
 
       try {
         if (!wakeLockRef.current) {
@@ -255,14 +352,18 @@ export const MusicProvider = ({ children }) => {
       }
     };
 
-    if (music.isPlaying) {
+    if (isPlaying) {
       requestWakeLock();
     } else {
       releaseWakeLock();
     }
 
     const handleVisibilityChange = async () => {
-      if (document.visibilityState === "visible" && music.isPlaying && isMounted) {
+      if (
+        document.visibilityState === "visible" &&
+        isPlaying &&
+        isMounted
+      ) {
         await requestWakeLock();
       }
     };
@@ -273,37 +374,139 @@ export const MusicProvider = ({ children }) => {
       isMounted = false;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [music.isPlaying]);
+  }, [isPlaying]);
 
-  const closeMiniPlayer = () => {
-    setIsMiniPlayerVisible(false);
-  };
+  const coreValue = useMemo(
+    () => ({
+      playlist,
+      currentIndex,
+      currentSong,
+      isCurrentYouTube,
+      ytPlaybackMode,
+      soundRef,
+      seekTo,
+      isPlaying,
+      isLoading,
+      isShuffle,
+      volume,
+      isMuted,
+      togglePlay,
+      handlePlay,
+      handleShufflePlaylist,
+      handlePrev,
+      handleNext,
+      updatePlaylist,
+      syncPlaylistKeepCurrent,
+      setGlobalVolume,
+      setGlobalMute,
+      audioEffectEnabled,
+      setAudioEffectEnabled,
+      toggleAudioEffect,
+      audioEffectPreset,
+      changeAudioEffectPreset,
+      audioEffectIntensity,
+      changeAudioEffectIntensity,
+      customAudioSettings,
+      updateCustomAudioSetting,
+      resetCustomAudioSettings,
+      audioPresets,
+      isVibeEnabled,
+      toggleVibe,
+      isRepeat,
+      repeatMode,
+      setRepeatMode,
+      toggleRepeat,
+      cycleRepeatMode,
+      currentCategory,
+      setCurrentCategory,
+      isMiniPlayerVisible,
+      setIsMiniPlayerVisible,
+      closeMiniPlayer,
+      sessionQueue,
+      addToSessionQueue,
+      removeFromSessionQueue,
+      clearSessionQueue,
+      playSessionQueue,
+    }),
+    [
+      playlist,
+      currentIndex,
+      currentSong,
+      isCurrentYouTube,
+      ytPlaybackMode,
+      soundRef,
+      seekTo,
+      isPlaying,
+      isLoading,
+      isShuffle,
+      volume,
+      isMuted,
+      togglePlay,
+      handlePlay,
+      handleShufflePlaylist,
+      handlePrev,
+      handleNext,
+      updatePlaylist,
+      syncPlaylistKeepCurrent,
+      setGlobalVolume,
+      setGlobalMute,
+      audioEffectEnabled,
+      setAudioEffectEnabled,
+      toggleAudioEffect,
+      audioEffectPreset,
+      changeAudioEffectPreset,
+      audioEffectIntensity,
+      changeAudioEffectIntensity,
+      customAudioSettings,
+      updateCustomAudioSetting,
+      resetCustomAudioSettings,
+      audioPresets,
+      isVibeEnabled,
+      toggleVibe,
+      isRepeat,
+      repeatMode,
+      setRepeatMode,
+      toggleRepeat,
+      cycleRepeatMode,
+      currentCategory,
+      isMiniPlayerVisible,
+      closeMiniPlayer,
+      sessionQueue,
+      addToSessionQueue,
+      removeFromSessionQueue,
+      clearSessionQueue,
+      playSessionQueue,
+    ]
+  );
+
+  const progressValue = useMemo(
+    () => ({ currentTime, duration }),
+    [currentTime, duration]
+  );
 
   return (
-    <MusicContext.Provider
-      value={{
-        ...music,
-        currentCategory,
-        setCurrentCategory,
-        isMiniPlayerVisible,
-        setIsMiniPlayerVisible,
-        closeMiniPlayer,
-        sessionQueue,
-        addToSessionQueue,
-        removeFromSessionQueue,
-        clearSessionQueue,
-        playSessionQueue,
-      }}
-    >
-      {children}
+    <MusicContext.Provider value={coreValue}>
+      <MusicProgressContext.Provider value={progressValue}>
+        {children}
+      </MusicProgressContext.Provider>
     </MusicContext.Provider>
   );
 };
 
-export const useMusic = () => {
+// Dùng cho các component KHÔNG cần currentTime/duration -> tránh re-render 4 lần/giây
+export const useMusicState = () => {
   const context = useContext(MusicContext);
   if (!context) {
-    throw new Error("useMusic must be used within a MusicProvider");
+    throw new Error("useMusicState must be used within a MusicProvider");
   }
   return context;
+};
+
+export const useMusicProgress = () => useContext(MusicProgressContext);
+
+// Tương thích ngược 100% cho các component cần cả progress (MiniFloatingPlayer, MusicFullPlayerModal, MusicCategory)
+export const useMusic = () => {
+  const core = useMusicState();
+  const progress = useContext(MusicProgressContext);
+  return { ...core, ...progress };
 };

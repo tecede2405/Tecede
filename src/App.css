@@ -69,23 +69,22 @@
   }
 }
 
-*{
+.fa-spin {
+  animation: App-logo-spin 1s linear infinite;
+}
+
+/* Fallback nhẹ khi tải lazy route chunk */
+.route-lazy-fallback {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a855f7;
+}
+
+* {
   box-sizing: border-box;
 }
-
-.custom-cursor {
-  width: 20px;
-  height: 20px;
-  background-color: rgba(255, 255, 255, 0.8);
-  border-radius: 50%;
-  position: fixed;
-  pointer-events: none;
-  transition: transform 0.12s ease-out; /* Giúp con trỏ di chuyển mượt hơn */
-  mix-blend-mode: difference;
-  z-index: 9999;
-}
-
-
 
 /* ==========================================================================
    TIÊU ĐỀ FILM-CATEGORY (GRADIENT HỒNG TRẮNG)

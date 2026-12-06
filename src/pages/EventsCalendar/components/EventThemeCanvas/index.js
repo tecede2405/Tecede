@@ -24,8 +24,9 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let canvasRect = { left: 0, top: 0 };
 
-    // Xử lý Resize
+    // Xử lý Resize (cache rect một lần để tránh ép layout reflow trên mỗi sự kiện mousemove)
     const handleResize = () => {
       width = canvas.parentElement?.clientWidth || window.innerWidth;
       height = canvas.parentElement?.clientHeight || window.innerHeight;
@@ -34,20 +35,23 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvasRect = canvas.getBoundingClientRect();
     };
 
     handleResize();
     window.addEventListener("resize", handleResize, { passive: true });
 
-    // MOUSE INTERACTION
+    // MOUSE INTERACTION (chỉ gắn trên thiết bị desktop để tiết kiệm CPU mobile)
     let mouse = { x: width / 2, y: height / 2, moved: false };
     const handleMouseMove = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
+      mouse.x = e.clientX - canvasRect.left;
+      mouse.y = e.clientY - canvasRect.top;
       mouse.moved = true;
     };
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    const isFinePointer = window.matchMedia?.("(pointer: fine)").matches;
+    if (isFinePointer) {
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    }
 
     // =========================================================================
     // 1. PARTICLES INITIALIZATION BASED ON THEME
@@ -350,9 +354,21 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
     else initDefault();
 
     // =========================================================================
-    // 2. MAIN RENDER LOOP (60 FPS OPTIMIZED)
+    // 2. MAIN RENDER LOOP (60 FPS DESKTOP / 30 FPS MOBILE)
     // =========================================================================
-    const render = () => {
+    let lastFrameTime = 0;
+    let isRunning = true;
+
+    const render = (now = 0) => {
+      if (!isRunning) return;
+      // Trên mobile giới hạn ~30fps để giảm tải GPU & tránh nóng máy/lag cuộn
+      const minInterval = width < 768 ? 33 : 0;
+      if (minInterval && now - lastFrameTime < minInterval) {
+        animationFrameId = requestAnimationFrame(render);
+        return;
+      }
+      lastFrameTime = now;
+
       timer++;
 
       // Xóa canvas
@@ -435,7 +451,7 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
           ctx.beginPath();
           ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
           ctx.fillStyle = `hsla(${s.hue}, 100%, 65%, ${s.alpha})`;
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = width < 768 ? 0 : 8;
           ctx.shadowColor = `hsl(${s.hue}, 100%, 60%)`;
           ctx.fill();
           ctx.restore();
@@ -458,7 +474,7 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
-          ctx.shadowBlur = p.radius > 2.5 ? 6 : 0;
+          ctx.shadowBlur = width < 768 ? 0 : (p.radius > 2.5 ? 6 : 0);
           ctx.shadowColor = "rgba(255, 255, 255, 0.8)";
           ctx.fill();
           ctx.restore();
@@ -522,7 +538,7 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${p.glowColor}, ${Math.max(0.1, currentAlpha)})`;
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = width < 768 ? 0 : 12;
           ctx.shadowColor = `rgba(${p.glowColor}, 0.8)`;
           ctx.fill();
           ctx.restore();
@@ -546,7 +562,7 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = width < 768 ? 0 : 10;
           ctx.shadowColor = `rgba(${p.color}, 0.8)`;
           ctx.fill();
           ctx.restore();
@@ -570,7 +586,7 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, Math.max(1, currentSize), 0, Math.PI * 2);
           ctx.fillStyle = p.color;
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = width < 768 ? 0 : 12;
           ctx.shadowColor = p.color;
           ctx.globalAlpha = p.alpha;
           ctx.fill();
@@ -653,7 +669,7 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${p.color}, ${Math.max(0.1, currentAlpha)})`;
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = width < 768 ? 0 : 16;
           ctx.shadowColor = `rgba(${p.color}, 0.9)`;
           ctx.fill();
           ctx.restore();
@@ -698,7 +714,7 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
         ctx.save();
         ctx.fillStyle = "#22c55e";
         ctx.shadowColor = "#22c55e";
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = width < 768 ? 0 : 8;
 
         particles.forEach((p) => {
           p.y += p.speedY;
@@ -752,11 +768,14 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
       animationFrameId = requestAnimationFrame(render);
     };
 
-    // Tự động tạm dừng khi ẩn tab để tiết kiệm CPU/RAM
+    // Tự động tạm dừng khi ẩn tab để tiết kiệm CPU/RAM (chống chồng vòng lặp rAF)
     const handleVisibilityChange = () => {
       if (document.hidden) {
+        isRunning = false;
         cancelAnimationFrame(animationFrameId);
-      } else {
+      } else if (!isRunning) {
+        isRunning = true;
+        lastFrameTime = 0;
         animationFrameId = requestAnimationFrame(render);
       }
     };
@@ -765,9 +784,12 @@ function EventThemeCanvas({ theme, isEnabled = true }) {
     animationFrameId = requestAnimationFrame(render);
 
     return () => {
+      isRunning = false;
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener("resize", handleResize);
-      window.removeEventListener("mousemove", handleMouseMove);
+      if (isFinePointer) {
+        window.removeEventListener("mousemove", handleMouseMove);
+      }
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [theme, isEnabled]);
