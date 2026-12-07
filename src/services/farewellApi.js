@@ -3,19 +3,6 @@ const API_BASE = (
   "https://movie1-api-worker.nguyengiaminh532.workers.dev"
 ).replace(/\/+$/, "");
 
-export const FAREWELL_UPDATED_EVENT = "tecede:farewell-updated";
-
-const CACHE_TTL_MS = 2 * 60 * 1000; // 2 phút
-
-let cacheState = {
-  items: [],
-  total: 0,
-  warning: null,
-  fetchedAt: 0,
-};
-
-let inFlightFetch = null;
-
 function getStoredToken() {
   try {
     const raw = localStorage.getItem("user");
@@ -27,91 +14,37 @@ function getStoredToken() {
   }
 }
 
-export function getCachedFarewellMessages() {
-  return {
-    items: cacheState.items,
-    total: cacheState.total,
-    warning: cacheState.warning,
-    fetchedAt: cacheState.fetchedAt,
-  };
-}
-
 /**
  * Lấy tất cả lời nhắn tạm biệt (GET /farewell-messages)
  * @param {{ refresh?: boolean }} options
  */
 export async function fetchFarewellMessages({ refresh = false } = {}) {
-  const now = Date.now();
-  const isFresh =
-    !refresh &&
-    cacheState.fetchedAt > 0 &&
-    now - cacheState.fetchedAt < CACHE_TTL_MS;
-
-  if (isFresh) {
-    return {
-      items: cacheState.items,
-      total: cacheState.total,
-      warning: cacheState.warning,
-      fromCache: true,
-    };
-  }
-
-  if (!refresh && inFlightFetch) {
-    return inFlightFetch;
-  }
-
   const query = refresh ? "?refresh=true" : "";
-  const requestPromise = (async () => {
-    const res = await fetch(`${API_BASE}/farewell-messages${query}`, {
-      method: "GET",
-      cache: refresh ? "no-store" : "default",
-    });
+  const res = await fetch(`${API_BASE}/farewell-messages${query}`, {
+    method: "GET",
+    cache: refresh ? "no-store" : "default",
+  });
 
-    let json = null;
-    try {
-      json = await res.json();
-    } catch {
-      json = null;
-    }
-
-    if (!res.ok || (json && json.success === false)) {
-      throw new Error(
-        json?.message ||
-          json?.error ||
-          `Không thể tải danh sách lời nhắn (HTTP ${res.status})`
-      );
-    }
-
-    const items = Array.isArray(json?.data) ? json.data : [];
-    const total = typeof json?.total === "number" ? json.total : items.length;
-    const warning = json?.warning || null;
-
-    cacheState = {
-      items,
-      total,
-      warning,
-      fetchedAt: Date.now(),
-    };
-
-    return {
-      items,
-      total,
-      warning,
-      fromCache: false,
-    };
-  })();
-
-  if (!refresh) {
-    inFlightFetch = requestPromise;
-  }
-
+  let json = null;
   try {
-    return await requestPromise;
-  } finally {
-    if (inFlightFetch === requestPromise) {
-      inFlightFetch = null;
-    }
+    json = await res.json();
+  } catch {
+    json = null;
   }
+
+  if (!res.ok || (json && json.success === false)) {
+    throw new Error(
+      json?.message ||
+        json?.error ||
+        `Không thể tải danh sách lời nhắn (HTTP ${res.status})`
+    );
+  }
+
+  const items = Array.isArray(json?.data) ? json.data : [];
+  const total = typeof json?.total === "number" ? json.total : items.length;
+  const warning = json?.warning || null;
+
+  return { items, total, warning };
 }
 
 /**
@@ -172,29 +105,9 @@ export async function postFarewellMessage({ known_since, message, token }) {
     );
   }
 
-  const created = json?.data || null;
-
-  if (created) {
-    const exists = cacheState.items.some((item) => item.id === created.id);
-    const nextItems = exists
-      ? cacheState.items.map((item) => (item.id === created.id ? created : item))
-      : [created, ...cacheState.items];
-
-    cacheState = {
-      items: nextItems,
-      total: exists ? cacheState.total : Math.max(cacheState.total + 1, nextItems.length),
-      warning: null,
-      fetchedAt: Date.now(),
-    };
-
-    window.dispatchEvent(
-      new CustomEvent(FAREWELL_UPDATED_EVENT, { detail: created })
-    );
-  }
-
   return {
     message: json?.message || "Gửi lời nhắn thành công",
-    data: created,
+    data: json?.data || null,
   };
 }
 

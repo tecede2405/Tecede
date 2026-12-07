@@ -6,7 +6,8 @@ import {
   FaSpinner,
   FaExclamationCircle,
 } from "react-icons/fa";
-import { postFarewellMessage, getInitialChar } from "../../services/farewellApi";
+import { useFarewell } from "../../context/FarewellContext";
+import { getInitialChar } from "../../services/farewellApi";
 import "./style.scss";
 
 const KNOWN_SINCE_MAX = 100;
@@ -20,6 +21,7 @@ export default function FarewellForm({
   submitLabel = "Gửi lời nhắn",
   compact = false,
 }) {
+  const { submitMessage } = useFarewell({ autoLoad: false });
   const [knownSince, setKnownSince] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -47,7 +49,7 @@ export default function FarewellForm({
 
     setSubmitting(true);
     try {
-      const result = await postFarewellMessage({
+      const result = await submitMessage({
         known_since: cleanKnown,
         message: cleanMsg,
         token: user?.token,

@@ -10,6 +10,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import { AuthProvider } from "./context/AuthContext";
 import { MoviesProvider } from "./context/MoviesContext";
 import { DonateProvider } from "./context/DonateContext";
+import { FarewellProvider } from "./context/FarewellContext";
 import { MusicProvider } from "./context/MusicContext";
 import { CommentProvider } from "./context/CommentContext";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -22,15 +23,17 @@ root.render(
     <AuthProvider>
       <MoviesProvider>
         <DonateProvider>
-          <MusicProvider>
-            <CommentProvider>
-              <ThemeProvider>
-                <BrowserRouter>
-                  <App />
-                </BrowserRouter>
-              </ThemeProvider>
-            </CommentProvider>
-          </MusicProvider>
+          <FarewellProvider>
+            <MusicProvider>
+              <CommentProvider>
+                <ThemeProvider>
+                  <BrowserRouter>
+                    <App />
+                  </BrowserRouter>
+                </ThemeProvider>
+              </CommentProvider>
+            </MusicProvider>
+          </FarewellProvider>
         </DonateProvider>
       </MoviesProvider>
     </AuthProvider>

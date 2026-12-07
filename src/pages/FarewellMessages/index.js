@@ -15,15 +15,13 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import { useFarewell } from "../../context/FarewellContext";
 import { VerifiedBadge, PremiumBadge } from "../../component/VerifiedBadge";
 import FarewellForm from "../../component/FarewellForm";
 import {
-  fetchFarewellMessages,
-  getCachedFarewellMessages,
   formatVietnamDateTime,
   formatVietnamDate,
   getInitialChar,
-  FAREWELL_UPDATED_EVENT,
 } from "../../services/farewellApi";
 import "./style.scss";
 
@@ -53,13 +51,17 @@ export default function FarewellMessagesPage() {
   const { user } = useAuth();
   const isLoggedIn = Boolean(user && user.token);
 
-  const cached = getCachedFarewellMessages();
-  const [items, setItems] = useState(cached.items);
-  const [total, setTotal] = useState(cached.total);
-  const [warning, setWarning] = useState(cached.warning);
-  const [loading, setLoading] = useState(cached.fetchedAt === 0);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
+  const {
+    items,
+    total,
+    warning,
+    hasLoaded,
+    loading,
+    refreshing,
+    error,
+    refreshMessages,
+  } = useFarewell();
+
   const [statusNote, setStatusNote] = useState(null); // { type: 'success' | 'info' | 'error', text: string }
   const [showComposer, setShowComposer] = useState(false);
 
@@ -81,73 +83,40 @@ export default function FarewellMessagesPage() {
     };
   }, []);
 
-  const loadMessages = useCallback(
-    async ({ refresh = false, silentFeedback = false } = {}) => {
-      if (refresh) {
-        setRefreshing(true);
-      } else if (getCachedFarewellMessages().fetchedAt === 0) {
-        setLoading(true);
-      }
-      setError("");
-
-      const prevCount = getCachedFarewellMessages().items.length;
-
-      try {
-        const res = await fetchFarewellMessages({ refresh });
-        setItems(res.items);
-        setTotal(res.total);
-        setWarning(res.warning);
-
-        if (refresh && !silentFeedback) {
-          const diff = res.items.length - prevCount;
-          if (res.warning) {
-            flashStatus("info", "Đã tải lại dữ liệu mới nhất (máy chủ đang tạm giới hạn đọc).");
-          } else if (diff > 0) {
-            flashStatus("success", `Đã tải thêm ${diff} lời nhắn mới!`);
-          } else {
-            flashStatus("success", "Đã làm mới — đang hiển thị tất cả lời nhắn mới nhất.");
-          }
-        }
-      } catch (err) {
-        const msg = err?.message || "Không thể tải danh sách lời nhắn.";
-        setError(msg);
-        if (refresh && !silentFeedback) {
-          flashStatus("error", msg);
-        }
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [flashStatus]
-  );
-
-  useEffect(() => {
-    loadMessages({ refresh: false, silentFeedback: true });
-
-    const handleUpdated = () => {
-      const latest = getCachedFarewellMessages();
-      setItems(latest.items);
-      setTotal(latest.total);
-      setWarning(latest.warning);
-      setLoading(false);
-    };
-
-    window.addEventListener(FAREWELL_UPDATED_EVENT, handleUpdated);
-    return () => {
-      window.removeEventListener(FAREWELL_UPDATED_EVENT, handleUpdated);
-    };
-  }, [loadMessages]);
-
-  const handleRefreshClick = () => {
+  const handleRefreshClick = async () => {
     if (refreshing) return;
-    loadMessages({ refresh: true });
+    try {
+      const res = await refreshMessages();
+      if (res.warning) {
+        flashStatus(
+          "info",
+          "Đã tải lại dữ liệu mới nhất (máy chủ đang tạm có cảnh báo)."
+        );
+      } else if (res.addedCount > 0) {
+        flashStatus("success", `Đã tải thêm ${res.addedCount} lời nhắn mới!`);
+      } else {
+        flashStatus(
+          "success",
+          "Đã làm mới — đang hiển thị tất cả lời nhắn mới nhất."
+        );
+      }
+    } catch (err) {
+      flashStatus(
+        "error",
+        err?.message || "Không thể làm mới danh sách lời nhắn."
+      );
+    }
   };
 
   const handleComposerSuccess = () => {
     setShowComposer(false);
-    flashStatus("success", "Cảm ơn bạn! Lời nhắn tạm biệt đã được đăng thành công.");
+    flashStatus(
+      "success",
+      "Cảm ơn bạn! Lời nhắn tạm biệt đã được đăng thành công."
+    );
   };
+
+  const isInitialLoading = loading && !hasLoaded;
 
   return (
     <div className="farewell-page">
@@ -274,7 +243,7 @@ export default function FarewellMessagesPage() {
         )}
 
         {/* Lỗi mạng */}
-        {error && !loading && (
+        {error && !isInitialLoading && (
           <div className="farewell-banner farewell-banner--error">
             <FaExclamationTriangle className="farewell-banner__icon" />
             <div className="farewell-banner__content">
@@ -291,7 +260,7 @@ export default function FarewellMessagesPage() {
         )}
 
         {/* Danh sách lời nhắn */}
-        {loading ? (
+        {isInitialLoading ? (
           <div className="farewell-grid">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div className="farewell-skeleton" key={`sk-${idx}`}>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FaHeart,
@@ -6,12 +6,8 @@ import {
   FaChevronRight,
   FaClock,
 } from "react-icons/fa";
-import {
-  fetchFarewellMessages,
-  getCachedFarewellMessages,
-  getInitialChar,
-  FAREWELL_UPDATED_EVENT,
-} from "../../services/farewellApi";
+import { useFarewell } from "../../context/FarewellContext";
+import { getInitialChar } from "../../services/farewellApi";
 import "./AnnouncementBar.scss";
 
 function MarqueeAvatar({ avatar, name }) {
@@ -40,43 +36,8 @@ function MarqueeAvatar({ avatar, name }) {
 }
 
 export default function AnnouncementBar() {
-  const cached = getCachedFarewellMessages();
-  const [items, setItems] = useState(cached.items);
-  const [total, setTotal] = useState(cached.total);
-  const [loading, setLoading] = useState(cached.fetchedAt === 0);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        const res = await fetchFarewellMessages();
-        if (!cancelled) {
-          setItems(res.items);
-          setTotal(res.total);
-        }
-      } catch {
-        // Giữ nguyên dữ liệu hiện có nếu lỗi mạng
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    load();
-
-    const handleUpdated = () => {
-      const latest = getCachedFarewellMessages();
-      setItems(latest.items);
-      setTotal(latest.total);
-      setLoading(false);
-    };
-
-    window.addEventListener(FAREWELL_UPDATED_EVENT, handleUpdated);
-    return () => {
-      cancelled = true;
-      window.removeEventListener(FAREWELL_UPDATED_EVENT, handleUpdated);
-    };
-  }, []);
+  const { items, total, loading, hasLoaded } = useFarewell();
+  const isInitialLoading = loading && !hasLoaded;
 
   // Nhân bản mảng (số chẵn) để vòng lặp translateX(-50%) chạy vô tận mượt mà
   const loopList = useMemo(() => {
@@ -124,7 +85,7 @@ export default function AnnouncementBar() {
                   <FaHeart className="announcementItem__heart" />
                 </span>
                 <span className="announcementItem__name">
-                  {loading
+                  {isInitialLoading
                     ? "Đang tải lời nhắn tạm biệt từ cộng đồng..."
                     : "Chưa có lời nhắn nào — Hãy để lại lưu bút tạm biệt Admin nhé!"}
                 </span>
