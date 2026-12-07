@@ -555,13 +555,22 @@
 }
 
 .skeleton-content {
-  width: 500px;
+  flex: 1;
+  max-width: 500px;
+  min-width: 0;
 }
 
 .skeleton-title {
   height: 28px;
   width: 70%;
   border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.skeleton-origin {
+  height: 14px;
+  width: 45%;
+  border-radius: 6px;
   margin-bottom: 12px;
 }
 
@@ -569,12 +578,17 @@
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 .skeleton-tags .tag {
   width: 75px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: 999px;
+}
+
+.skeleton-desc {
+  width: 100%;
 }
 
 .skeleton-desc .line {
@@ -586,11 +600,21 @@
 .skeleton-desc .line:nth-child(2) { width: 85%; }
 .skeleton-desc .line.short { width: 50%; }
 
-.skeleton-btn {
+.skeleton-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-top: 16px;
-  width: 130px;
-  height: 38px;
+}
+
+.skeleton-btn {
+  width: 138px;
+  height: 40px;
   border-radius: 999px;
+
+  &--secondary {
+    width: 96px;
+  }
 }
 
 /* ===============================
@@ -860,6 +884,48 @@
       align-self: center;
     }
   }
+
+  /* Skeleton Tablet */
+  .skeleton-layout {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: center;
+    padding: 88px 24px 52px;
+    gap: 18px;
+  }
+  .skeleton-poster {
+    width: 150px;
+    height: 225px;
+    margin: 0 auto;
+  }
+  .skeleton-content {
+    width: 100%;
+    max-width: 500px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 auto;
+  }
+  .skeleton-title {
+    width: 68%;
+    margin: 0 auto 10px;
+  }
+  .skeleton-origin {
+    width: 42%;
+    margin: 0 auto 12px;
+  }
+  .skeleton-tags {
+    justify-content: center;
+  }
+  .skeleton-desc .line {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .skeleton-actions {
+    justify-content: center;
+  }
 }
 
 
@@ -874,43 +940,81 @@
     bottom: 8px; 
   }
 
-  /* Skeleton Mobile */
+  /* Skeleton Mobile — khớp bố cục Mobile Coverflow + Active Info */
   .cinemaHeroSkeletonReal {
     height: auto;
-    min-height: 480px;
+    min-height: 540px;
+
+    &::after {
+      background: linear-gradient(
+        to bottom,
+        rgba(9, 6, 16, 0.25) 0%,
+        transparent 30%,
+        rgba(9, 6, 16, 0.85) 85%,
+        #090610 100%
+      );
+    }
   }
   .skeleton-layout {
-    flex-direction: column;     
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
     text-align: center;
-    padding: 40px 20px;
-    gap: 20px;
+    height: auto;
+    padding: 85px 20px 44px;
+    gap: 22px;
   }
   .skeleton-poster {
-    width: 130px;
-    height: 200px;
-    margin-top: 50px;
+    width: 48vw;
+    height: 72vw;
+    max-width: 215px;
+    max-height: 320px;
+    border-radius: 18px;
+    margin: 0 auto;
   }
   .skeleton-content {
-    width: 100%;               
-    max-width: 500px;
+    width: 100%;
+    max-width: 340px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     margin: 0 auto;
   }
   .skeleton-title {
-    margin: 0 auto 12px;
-    width: 80%;
+    margin: 0 auto 10px;
+    width: 78%;
     height: 26px;
+  }
+  .skeleton-origin {
+    margin: 0 auto 14px;
+    width: 52%;
+    height: 13px;
   }
   .skeleton-tags {
     justify-content: center;
+    margin-bottom: 16px;
   }
-  .skeleton-desc .line {
-    margin-left: auto;
-    margin-right: auto;
+  .skeleton-desc {
+    display: none;
+  }
+  .skeleton-actions {
+    width: 100%;
+    max-width: 320px;
+    justify-content: center;
+    gap: 12px;
+    margin: 0 auto;
   }
   .skeleton-btn {
-    margin: 20px auto 0;       
-    width: 140px;
-    height: 40px;
+    flex: 1;
+    width: auto;
+    height: 42px;
+    margin: 0;
+
+    &--secondary {
+      flex: 1;
+      width: auto;
+    }
   }
 }
 

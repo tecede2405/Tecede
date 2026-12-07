@@ -60,8 +60,10 @@ const MovieRow = () => {
               {/* content */}
               <div className="skeleton-content">
                 <div className="skeleton-title shimmer" />
+                <div className="skeleton-origin shimmer" />
 
                 <div className="skeleton-tags">
+                  <div className="tag shimmer" />
                   <div className="tag shimmer" />
                   <div className="tag shimmer" />
                 </div>
@@ -72,7 +74,10 @@ const MovieRow = () => {
                   <div className="line shimmer short" />
                 </div>
 
-                <div className="skeleton-btn shimmer" />
+                <div className="skeleton-actions">
+                  <div className="skeleton-btn shimmer" />
+                  <div className="skeleton-btn skeleton-btn--secondary shimmer" />
+                </div>
               </div>
             </div>
           </div>
