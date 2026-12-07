@@ -43,7 +43,7 @@ export default function FarewellForm({
       return;
     }
     if (!cleanMsg) {
-      setError("Vui lòng viết lời nhắn gửi tạm biệt Admin.");
+      setError("Vui lòng viết lời nhắn gửi Admin.");
       return;
     }
 
@@ -129,7 +129,7 @@ export default function FarewellForm({
         <div className="farewell-form__label-row">
           <label htmlFor="farewell-message" className="farewell-form__label">
             <FaFeatherAlt className="farewell-form__label-icon" />
-            <span>Lời nhắn gửi tạm biệt Admin</span>
+            <span>Lời nhắn gửi Admin</span>
             <span className="farewell-form__req">*</span>
           </label>
           <span

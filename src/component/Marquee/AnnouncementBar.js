@@ -65,7 +65,7 @@ export default function AnnouncementBar() {
       <div className="announcementBar__badge">
         <FaFeatherAlt className="announcementBar__badge-icon" />
         <span className="badge-text-full">
-          Lời nhắn tạm biệt{total > 0 ? ` (${total})` : ""}
+          Lời nhắn{total > 0 ? ` (${total})` : ""}
         </span>
         <span className="badge-text-short">
           Lời nhắn{total > 0 ? ` (${total})` : ""}
@@ -86,8 +86,8 @@ export default function AnnouncementBar() {
                 </span>
                 <span className="announcementItem__name">
                   {isInitialLoading
-                    ? "Đang tải lời nhắn tạm biệt từ cộng đồng..."
-                    : "Chưa có lời nhắn nào — Hãy để lại lưu bút tạm biệt Admin nhé!"}
+                    ? "Đang tải lời nhắn từ cộng đồng..."
+                    : "Chưa có lời nhắn nào — Hãy để lại lời nhắn gửi Admin nhé!"}
                 </span>
                 <span className="announcementItem__dot">•</span>
               </Link>

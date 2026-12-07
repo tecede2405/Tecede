@@ -112,7 +112,7 @@ export default function FarewellMessagesPage() {
     setShowComposer(false);
     flashStatus(
       "success",
-      "Cảm ơn bạn! Lời nhắn tạm biệt đã được đăng thành công."
+      "Cảm ơn bạn! Lời nhắn đã được đăng thành công."
     );
   };
 
@@ -121,10 +121,10 @@ export default function FarewellMessagesPage() {
   return (
     <div className="farewell-page">
       <Helmet>
-        <title>Lời nhắn tạm biệt - Tecede</title>
+        <title>Lời nhắn gửi Admin - Tecede</title>
         <meta
           name="description"
-          content="Tất cả lời nhắn tạm biệt và kỷ niệm của cộng đồng gửi đến Admin Tecede."
+          content="Tất cả lời nhắn và kỷ niệm của cộng đồng gửi đến Admin Tecede."
         />
       </Helmet>
 
@@ -149,7 +149,7 @@ export default function FarewellMessagesPage() {
             <span>LƯU BÚT CHIA TAY TECEDE</span>
           </div>
 
-          <h1 className="farewell-hero__title">Lời Nhắn Tạm Biệt Admin</h1>
+          <h1 className="farewell-hero__title">Lời Nhắn Gửi Admin</h1>
 
           <p className="farewell-hero__desc">
             Nơi lưu giữ những dòng tâm sự, kỷ niệm và lời chúc của tất cả thành viên đã đồng hành cùng trang web trong suốt chặng đường vừa qua.
@@ -286,7 +286,7 @@ export default function FarewellMessagesPage() {
             </div>
             <h2>Chưa có lời nhắn nào được ghi lại</h2>
             <p>
-              Hãy là người đầu tiên lưu lại những kỷ niệm và lời chúc tạm biệt gửi tới Admin nhé.
+              Hãy là người đầu tiên lưu lại những kỷ niệm và lời nhắn gửi tới Admin nhé.
             </p>
             <div className="farewell-empty__actions">
               {isLoggedIn ? (

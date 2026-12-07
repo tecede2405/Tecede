@@ -203,7 +203,8 @@ function TopList() {
             )}
           </div>
 
-          <div className="toplist-footer donate-footer" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+          <div className="toplist-footer donate-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="donate-btn-mini" onClick={() => navigate("/ung-ho")}>Ủng hộ duy trì web</span>
             <span 
               onClick={() => navigate("/donates")}
               style={{ fontSize: '13px', cursor: 'pointer', color: '#9ca3af' }}

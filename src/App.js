@@ -63,6 +63,7 @@ const RegisterPage = lazyWithRetry(() => import("./pages/Register/index"));
 const ProfilePage = lazyWithRetry(() => import("./pages/ProfilePage/index"));
 const UserProfileView = lazyWithRetry(() => import("./pages/UserProfileView/index"));
 const Donates = lazyWithRetry(() => import("./pages/Donate/index"));
+const Support = lazyWithRetry(() => import("./pages/Support/index"));
 const NotFound = lazyWithRetry(() => import("./pages/page404/index"));
 const SellGeminiPro = lazyWithRetry(() => import("./pages/SellGeminiPro/index"));
 const DownloadApp = lazyWithRetry(() => import("./pages/DownloadApp/index"));
@@ -118,6 +119,7 @@ function App() {
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/donates" element={<Donates />} />
+                    <Route path="/ung-ho" element={<Support />} />
                     <Route path="/loi-nhan" element={<FarewellMessages />} />
 
                     {/* Film */}

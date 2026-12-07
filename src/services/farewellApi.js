@@ -54,7 +54,7 @@ export async function fetchFarewellMessages({ refresh = false } = {}) {
 export async function postFarewellMessage({ known_since, message, token }) {
   const authToken = token || getStoredToken();
   if (!authToken) {
-    throw new Error("Bạn cần đăng nhập để gửi lời nhắn tạm biệt.");
+    throw new Error("Bạn cần đăng nhập để gửi lời nhắn.");
   }
 
   const knownSinceClean = String(known_since || "").trim();
@@ -67,7 +67,7 @@ export async function postFarewellMessage({ known_since, message, token }) {
     throw new Error("Thời gian biết đến web tối đa 100 ký tự.");
   }
   if (!messageClean) {
-    throw new Error("Vui lòng nhập lời nhắn gửi tạm biệt Admin.");
+    throw new Error("Vui lòng nhập lời nhắn gửi Admin.");
   }
   if (messageClean.length > 2000) {
     throw new Error("Lời nhắn tối đa 2000 ký tự.");

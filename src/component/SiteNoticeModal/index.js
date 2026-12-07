@@ -108,7 +108,7 @@ export default function SiteNoticeModal() {
 
             <div className="site-notice-message-box">
               <p className="site-notice-message">
-                Ad sẽ sớm xóa trang web này trong vài ngày tới. Hi vọng mọi người sẽ sớm tìm được bến đỗ mới. Mọi người tranh thủ tải các app trong{" "}
+                Ad có thể sẽ gỡ trang web này trong vài ngày tới và sẽ tìm giải pháp để giúp mọi người. Nếu có gỡ hi vọng mọi người sẽ sớm tìm được bến đỗ mới. Mọi người tranh thủ tải các app trong{" "}
                 <Link
                   to="/tai-app"
                   className="site-notice-inline-link"
@@ -154,7 +154,7 @@ export default function SiteNoticeModal() {
             </div>
 
             <h2 id="site-notice-title" className="site-notice-title site-notice-title--warm">
-              Gửi lời nhắn tạm biệt Admin
+              Gửi lời nhắn Admin
             </h2>
 
             <p className="site-notice-farewell-sub">
@@ -194,7 +194,7 @@ export default function SiteNoticeModal() {
             </h2>
 
             <p className="site-notice-farewell-sub">
-              Lời nhắn tạm biệt của bạn đã được lưu lại trên tường lưu bút của trang web.
+              Lời nhắn của bạn đã được lưu lại trên tường lưu bút của trang web.
             </p>
 
             {submittedData?.message && (
