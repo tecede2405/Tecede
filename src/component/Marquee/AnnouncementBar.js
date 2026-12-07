@@ -1,131 +1,178 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useDonates } from "../../context/DonateContext";
-import { FaHeart, FaCrown, FaDonate, FaCoins } from "react-icons/fa";
+import {
+  FaHeart,
+  FaFeatherAlt,
+  FaChevronRight,
+  FaClock,
+} from "react-icons/fa";
+import {
+  fetchFarewellMessages,
+  getCachedFarewellMessages,
+  getInitialChar,
+  FAREWELL_UPDATED_EVENT,
+} from "../../services/farewellApi";
 import "./AnnouncementBar.scss";
 
-// Chuyển đổi thời gian sang giờ Việt Nam (UTC+7) để lấy tháng và năm
-const getVietnamMonthYear = (dateInput) => {
-  if (!dateInput) return null;
-  let date;
-  if (dateInput instanceof Date) {
-    date = dateInput;
-  } else if (typeof dateInput === "number") {
-    date = new Date(dateInput);
-  } else if (typeof dateInput === "string") {
-    const raw = dateInput.trim();
-    if (!raw) return null;
-    const hasTz = raw.endsWith("Z") || /[+-]\d{2}(:?\d{2})?$/.test(raw);
-    const isoString = hasTz ? raw : raw.replace(" ", "T") + "Z";
-    date = new Date(isoString);
-    if (isNaN(date.getTime())) {
-      date = new Date(raw.replace(" ", "T"));
-    }
-  } else {
-    date = new Date(dateInput);
+function MarqueeAvatar({ avatar, name }) {
+  const [failed, setFailed] = useState(false);
+
+  if (avatar && !failed) {
+    return (
+      <span className="announcementItem__avatar-ring announcementItem__avatar-ring--img">
+        <img
+          src={avatar}
+          alt={name}
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      </span>
+    );
   }
 
-  if (!date || isNaN(date.getTime())) return null;
-
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    year: "numeric",
-    month: "numeric",
-  });
-  const parts = formatter.formatToParts(date);
-  const month = parseInt(parts.find((p) => p.type === "month")?.value, 10);
-  const year = parseInt(parts.find((p) => p.type === "year")?.value, 10);
-
-  return { month, year };
-};
+  return (
+    <span className="announcementItem__avatar-ring">
+      <span className="announcementItem__avatar-initial">
+        {getInitialChar(name)}
+      </span>
+    </span>
+  );
+}
 
 export default function AnnouncementBar() {
-  const { donates } = useDonates();
+  const cached = getCachedFarewellMessages();
+  const [items, setItems] = useState(cached.items);
+  const [total, setTotal] = useState(cached.total);
+  const [loading, setLoading] = useState(cached.fetchedAt === 0);
 
-  const currentVnDate = useMemo(() => getVietnamMonthYear(new Date()), []);
-  const currentMonth = currentVnDate?.month || new Date().getMonth() + 1;
+  useEffect(() => {
+    let cancelled = false;
 
-  // Lọc danh sách donate theo tháng và năm hiện tại theo giờ Việt Nam
-  const currentMonthDonates = useMemo(() => {
-    if (!Array.isArray(donates) || donates.length === 0) return [];
-    const nowVn = getVietnamMonthYear(new Date());
-    if (!nowVn) return [];
+    const load = async () => {
+      try {
+        const res = await fetchFarewellMessages();
+        if (!cancelled) {
+          setItems(res.items);
+          setTotal(res.total);
+        }
+      } catch {
+        // Giữ nguyên dữ liệu hiện có nếu lỗi mạng
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
 
-    return donates.filter((item) => {
-      if (!item.created_at) return false;
-      const itemVn = getVietnamMonthYear(item.created_at);
-      if (!itemVn) return false;
-      return itemVn.month === nowVn.month && itemVn.year === nowVn.year;
-    });
-  }, [donates]);
+    load();
 
-  const formatMoney = (money) => `${Number(money || 0).toLocaleString("vi-VN")}đ`;
+    const handleUpdated = () => {
+      const latest = getCachedFarewellMessages();
+      setItems(latest.items);
+      setTotal(latest.total);
+      setLoading(false);
+    };
 
-  // Sắp xếp theo số tiền ủng hộ nhiều nhất
-  const donateItems = useMemo(() => {
-    return [...currentMonthDonates].sort((a, b) => (b.amount || 0) - (a.amount || 0));
-  }, [currentMonthDonates]);
-
-  // Nhân đôi mảng để tạo vòng lặp vô tận mượt mà khi có data
-  const loopList = useMemo(() => {
-    if (donateItems.length === 0) return [];
-    if (donateItems.length < 5) {
-      return [...donateItems, ...donateItems, ...donateItems, ...donateItems];
-    }
-    return [...donateItems, ...donateItems];
-  }, [donateItems]);
-
-  // Danh sách lặp vô tận khi chưa có ai donate trong tháng
-  const emptyLoopList = useMemo(() => {
-    return Array.from({ length: 20 });
+    window.addEventListener(FAREWELL_UPDATED_EVENT, handleUpdated);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(FAREWELL_UPDATED_EVENT, handleUpdated);
+    };
   }, []);
+
+  // Nhân bản mảng (số chẵn) để vòng lặp translateX(-50%) chạy vô tận mượt mà
+  const loopList = useMemo(() => {
+    if (items.length === 0) return [];
+    let copies = 2;
+    if (items.length === 1) copies = 6;
+    else if (items.length <= 3) copies = 4;
+
+    const result = [];
+    for (let i = 0; i < copies; i += 1) {
+      result.push(...items);
+    }
+    return result;
+  }, [items]);
+
+  const trackDuration = useMemo(() => {
+    if (loopList.length === 0) return 30;
+    return Math.min(180, Math.max(26, Math.round(loopList.length * 5.2)));
+  }, [loopList.length]);
+
+  const emptyLoopList = useMemo(() => Array.from({ length: 12 }), []);
 
   return (
     <div className="announcementBar announcementBar--gold">
       <div className="announcementBar__badge">
-        <FaCrown className="announcementBar__badge-icon" />
-        <span className="badge-text-full">Danh sách donate tháng {currentMonth}</span>
-        <span className="badge-text-short">Donate T.{currentMonth}</span>
+        <FaFeatherAlt className="announcementBar__badge-icon" />
+        <span className="badge-text-full">
+          Lời nhắn tạm biệt{total > 0 ? ` (${total})` : ""}
+        </span>
+        <span className="badge-text-short">
+          Lời nhắn{total > 0 ? ` (${total})` : ""}
+        </span>
       </div>
 
-      {donateItems.length === 0 ? (
-        <div className="announcementTrack">
-          {emptyLoopList.map((_, index) => (
-            <div className="announcementItem announcementItem--empty" key={`empty-${index}`}>
-              <span className="announcementItem__avatar-ring">
-                <FaHeart className="announcementItem__heart" />
-              </span>
-              <span className="announcementItem__name">Chưa có ai donate trong tháng này</span>
-              <span className="announcementItem__dot">•</span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="announcementTrack">
-          {loopList.map((item, index) => (
-            <div className="announcementItem" key={`${item.id || item.nickname || index}-${index}`}>
-              <span className="announcementItem__avatar-ring">
-                <FaHeart className="announcementItem__heart" />
-              </span>
-              <span className="announcementItem__name">{item.nickname || item.name || "Ẩn danh"}</span>
-              <span className="announcementItem__amount">
-                <FaCoins className="announcementItem__coins" />
-                +{formatMoney(item.amount)}
-              </span>
-              {item.message && (
-                <span className="announcementItem__msg" title={item.message}>
-                  "{item.message}"
+      <div className="announcementBar__viewport">
+        {items.length === 0 ? (
+          <div className="announcementTrack" style={{ animationDuration: "32s" }}>
+            {emptyLoopList.map((_, index) => (
+              <Link
+                to="/loi-nhan"
+                className="announcementItem announcementItem--empty"
+                key={`empty-${index}`}
+              >
+                <span className="announcementItem__avatar-ring">
+                  <FaHeart className="announcementItem__heart" />
                 </span>
-              )}
-              <span className="announcementItem__dot">•</span>
-            </div>
-          ))}
-        </div>
-      )}
+                <span className="announcementItem__name">
+                  {loading
+                    ? "Đang tải lời nhắn tạm biệt từ cộng đồng..."
+                    : "Chưa có lời nhắn nào — Hãy để lại lưu bút tạm biệt Admin nhé!"}
+                </span>
+                <span className="announcementItem__dot">•</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div
+            className="announcementTrack"
+            style={{ animationDuration: `${trackDuration}s` }}
+          >
+            {loopList.map((item, index) => {
+              const authorName = item.display_name || "Thành viên";
+              const singleLineMsg = String(item.message || "")
+                .replace(/\s+/g, " ")
+                .trim();
 
-      <Link to="/ung-ho" className="announcementBar__action" title="Tham gia ủng hộ website">
-        <FaDonate />
-        <span>Ủng hộ</span>
+              return (
+                <Link
+                  to="/loi-nhan"
+                  className="announcementItem"
+                  key={`${item.id || authorName}-${index}`}
+                >
+                  <MarqueeAvatar avatar={item.avatar} name={authorName} />
+                  <span className="announcementItem__name">{authorName}</span>
+                  {item.known_since && (
+                    <span className="announcementItem__since">
+                      <FaClock className="announcementItem__since-icon" />
+                      {item.known_since}
+                    </span>
+                  )}
+                  {singleLineMsg && (
+                    <span className="announcementItem__msg" title={item.message}>
+                      "{singleLineMsg}"
+                    </span>
+                  )}
+                  <span className="announcementItem__dot">•</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <Link to="/loi-nhan" className="announcementBar__action">
+        <span>Xem tất cả</span>
+        <FaChevronRight />
       </Link>
     </div>
   );

@@ -15,7 +15,6 @@ import {
   FaTv,
   FaBookOpen,
   FaCrown,
-  FaDonate,
   FaSignInAlt,
   FaTimes,
   FaPlayCircle
@@ -274,16 +273,6 @@ export default function YouTubeSidebar({ onSelectChip, activeChip, currentView, 
             >
               <FaCrown className="yt-sidebar__icon yt-icon--gold" />
               <span className="yt-sidebar__label">Tecede Premium</span>
-            </Link>
-
-            <Link
-              to="/ung-ho"
-              className="yt-sidebar__item"
-              onClick={closeAll}
-              title="Ủng hộ duy trì máy chủ"
-            >
-              <FaDonate className="yt-sidebar__icon yt-icon--heart" />
-              <span className="yt-sidebar__label">Ủng hộ Server</span>
             </Link>
           </div>
 

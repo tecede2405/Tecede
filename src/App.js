@@ -10,6 +10,7 @@ import { TecedeYtPlayerProvider } from "./context/TecedeYtPlayerContext";
 import TecedeYtMiniPlayer from "./pages/YouTubePremium/components/TecedeYtMiniPlayer";
 import { subscribeUser } from "./utils/pushNotification";
 import { lazyWithRetry, ChunkErrorBoundary } from "./utils/lazyWithRetry";
+import SiteNoticeModal from "./component/SiteNoticeModal/index";
 
 // Lazy-loaded pages với tự động retry & reload an toàn khi rớt mạng hoặc có bản deploy mới
 // Music
@@ -62,7 +63,6 @@ const RegisterPage = lazyWithRetry(() => import("./pages/Register/index"));
 const ProfilePage = lazyWithRetry(() => import("./pages/ProfilePage/index"));
 const UserProfileView = lazyWithRetry(() => import("./pages/UserProfileView/index"));
 const Donates = lazyWithRetry(() => import("./pages/Donate/index"));
-const Support = lazyWithRetry(() => import("./pages/Support/index"));
 const NotFound = lazyWithRetry(() => import("./pages/page404/index"));
 const SellGeminiPro = lazyWithRetry(() => import("./pages/SellGeminiPro/index"));
 const DownloadApp = lazyWithRetry(() => import("./pages/DownloadApp/index"));
@@ -71,6 +71,7 @@ const DesignWeb = lazyWithRetry(() => import("./pages/DesignWeb/index"));
 const EventsCalendar = lazyWithRetry(() => import("./pages/EventsCalendar/index"));
 const ThemesPage = lazyWithRetry(() => import("./pages/ThemesPage/index"));
 const PremiumPage = lazyWithRetry(() => import("./pages/Premium/index"));
+const FarewellMessages = lazyWithRetry(() => import("./pages/FarewellMessages/index"));
 
 const RouteFallback = () => (
   <div className="route-lazy-fallback" aria-label="Đang tải trang">
@@ -117,7 +118,7 @@ function App() {
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/donates" element={<Donates />} />
-                    <Route path="/ung-ho" element={<Support />} />
+                    <Route path="/loi-nhan" element={<FarewellMessages />} />
 
                     {/* Film */}
                     <Route path="/xem-chung" element={<WatchPartyPage />} />
@@ -194,6 +195,9 @@ function App() {
 
             {/* Cửa sổ video TecedeYT Mini thu nhỏ nổi góc phải */}
             <TecedeYtMiniPlayer />
+
+            {/* Popup thông báo quan trọng khi vừa truy cập web */}
+            <SiteNoticeModal />
           </div>
         </div>
       )}

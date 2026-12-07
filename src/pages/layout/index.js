@@ -12,7 +12,6 @@ import {
   FaMusic,
   FaHeart,
   FaChevronDown,
-  FaHandHoldingHeart,
   FaPhoneVolume,
   FaEnvelope,
   FaHashtag,
@@ -221,15 +220,6 @@ function Layout() {
 
           {/* Cụm này LUÔN HIỆN kể cả trên Mobile (Heart, History, Theme) */}
           <div className="action-icons">
-            <NavLink
-              to="/ung-ho"
-              className={({ isActive }) =>
-                isActive ? "act-icon active" : "act-icon"
-              }
-              title="Ủng hộ"
-            >
-              <FaHandHoldingHeart />
-            </NavLink>
             <NavLink
               to="/history"
               className={({ isActive }) =>

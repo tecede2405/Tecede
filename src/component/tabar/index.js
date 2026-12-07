@@ -7,7 +7,6 @@ import {
   FaBook,
   FaFacebook,
   FaFilter,
-  FaHandHoldingHeart,
   FaDownload,
   FaLaptopCode,
   FaCalendarAlt,
@@ -323,20 +322,6 @@ function Tabbar({ isOpen, onClose }) {
                 </a>
               </li>
             </ul>
-          </div>
-
-          {/* DONATE */}
-          <div className="tab-parent">
-            <NavLink
-              to="/ung-ho"
-              className="tab-link-direct"
-              onClick={handleLinkClick}
-            >
-              <span className="title">
-                <FaHandHoldingHeart style={{ fontSize: "16px" }} />
-                <span className="tab-label">Donate</span>
-              </span>
-            </NavLink>
           </div>
 
           {/* THUÊ LÀM WEB */}

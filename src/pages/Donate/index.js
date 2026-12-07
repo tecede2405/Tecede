@@ -1,12 +1,9 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
 import {
   FaHandHoldingHeart,
   FaCrown,
   FaCalendarAlt,
   FaQuoteLeft,
-  FaHeart,
-  FaArrowRight,
   FaGift,
 } from "react-icons/fa";
 import { useDonates } from "../../context/DonateContext";
@@ -175,13 +172,6 @@ function DonatePage() {
             </div>
           </div>
 
-          <div className="donate-cta-wrap">
-            <Link to="/ung-ho" className="donate-cta-btn">
-              <FaHeart className="heart-icon" />
-              <span>Tiếp sức duy trì server ngay</span>
-              <FaArrowRight className="arrow-icon" />
-            </Link>
-          </div>
         </div>
 
         {/* LIST DONATORS */}
@@ -193,9 +183,6 @@ function DonatePage() {
               </div>
               <h3>Chưa có ai donate trong tháng {currentMonth}</h3>
               <p>Hãy là người đầu tiên tiếp sức để bảng vàng tháng này rực rỡ nhất nhé!</p>
-              <Link to="/ung-ho" className="empty-donate-btn">
-                <FaHeart /> Ủng hộ ngay
-              </Link>
             </div>
           ) : (
             currentMonthDonates.map((item, index) => {
