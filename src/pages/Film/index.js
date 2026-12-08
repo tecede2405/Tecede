@@ -6,10 +6,39 @@ import { GoChevronLeft } from "react-icons/go";
 import "./style.scss";
 
 const BLOCKED_KEYWORDS = ["18", "18+", "phim sex", "sex", "sexy", "adult", "xxx", "erotic", "porn", "hentai"];
+const HIDDEN_RESULT_KEYWORDS = [
+  "kim binh mai",
+  "nhuc bo doan",
+  "lieu trai chi di",
+  "phan kim lien",
+  "man thanh thap dai khoc hinh",
+];
+
+const normalizeText = (text) => {
+  if (!text || typeof text !== "string") return "";
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "d")
+    .toLowerCase()
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+};
 
 const isBlockedKeyword = (text) => {
   if (!text || typeof text !== "string") return false;
   return BLOCKED_KEYWORDS.some((k) => text.toLowerCase().includes(k));
+};
+
+const isHiddenFilmResult = (film) => {
+  if (!film) return false;
+  const fields = [film.name, film.original_name, film.slug];
+  return fields.some((field) => {
+    const normalized = normalizeText(field);
+    return normalized && HIDDEN_RESULT_KEYWORDS.some((kw) => normalized.includes(kw));
+  });
 };
 
 export default function FilmListBySlug() {
@@ -251,11 +280,11 @@ export default function FilmListBySlug() {
 
         const combined = [...normKk, ...normOf, ...normNc, ...normVm];
         
-        // Lọc trùng lặp bằng cách nối slug và sourceName
+        // Lọc trùng lặp bằng cách nối slug và sourceName, đồng thời ẩn các phim chứa từ khóa hạn chế
         const uniqueResults = Array.from(
           new Map(
             combined
-              .filter(item => item && item.slug)
+              .filter(item => item && item.slug && !isHiddenFilmResult(item))
               .map(item => [`${item.slug}-${item.sourceName}`, item])
           ).values()
         );

@@ -72,9 +72,13 @@
   margin-bottom: 30px;
   padding: 28px;
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.9);
+  background: linear-gradient(
+    155deg,
+    rgba(17, 25, 44, 0.8) 0%,
+    rgba(12, 18, 34, 0.86) 100%
+  );
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.4);
 }
 
 .comicDetailLeft {
@@ -250,11 +254,15 @@
 
 /* CHAPTER LIST */
 .comicChapters {
-  background: rgba(15, 23, 42, 0.9);
+  background: linear-gradient(
+    155deg,
+    rgba(17, 25, 44, 0.8) 0%,
+    rgba(12, 18, 34, 0.86) 100%
+  );
   padding: 24px;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
 
   .chapter-search-box {
     position: relative;
@@ -310,7 +318,88 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
   gap: 8px;
-  padding-right: 4px;
+  padding-right: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(129, 140, 248, 0.45) rgba(255, 255, 255, 0.04);
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(129, 140, 248, 0.42);
+    border-radius: 999px;
+    transition: background 0.2s ease;
+
+    &:hover {
+      background: rgba(129, 140, 248, 0.72);
+    }
+  }
+}
+
+/* SIDEBAR: LỊCH SỬ ĐỌC GẦN ĐÂY (NỀN PHỦ NHẸ KHÔNG DÙNG BACKDROP-FILTER) */
+.comicDetailSidebar {
+  .readingHistory {
+    padding: 20px;
+    border-radius: 20px;
+    background: linear-gradient(
+      155deg,
+      rgba(17, 25, 44, 0.76) 0%,
+      rgba(12, 18, 34, 0.84) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  }
+
+  .historyList {
+    max-height: 440px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(129, 140, 248, 0.45) rgba(255, 255, 255, 0.04);
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(129, 140, 248, 0.42);
+      border-radius: 999px;
+      transition: background 0.2s ease;
+
+      &:hover {
+        background: rgba(129, 140, 248, 0.72);
+      }
+    }
+  }
+
+  .historyRow {
+    padding: 8px !important;
+    border-radius: 10px;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    &:last-child {
+      border-bottom: none !important;
+    }
+  }
 }
 
 .chapterItem {
