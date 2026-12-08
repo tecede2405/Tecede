@@ -13,10 +13,16 @@
   &::before {
     content: "";
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 520px;
     background: var(--comic-bg) center/cover no-repeat;
-    filter: blur(48px) brightness(0.2);
-    transform: scale(1.1);
+    filter: blur(18px) brightness(0.24);
+    transform: scale(1.06);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+    pointer-events: none;
     z-index: -1;
   }
 }
@@ -66,10 +72,9 @@
   margin-bottom: 30px;
   padding: 28px;
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(24px);
+  background: rgba(15, 23, 42, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
 }
 
 .comicDetailLeft {
@@ -95,8 +100,7 @@
     border-radius: 8px;
     font-size: 11px;
     font-weight: 700;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 
     &.manga {
       background: rgba(6, 182, 212, 0.85);
@@ -246,12 +250,11 @@
 
 /* CHAPTER LIST */
 .comicChapters {
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(20px);
+  background: rgba(15, 23, 42, 0.9);
   padding: 24px;
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
 
   .chapter-search-box {
     position: relative;
@@ -677,8 +680,7 @@
     }
 
     .tecReaderHeader, .tecReaderFooter {
-      background: rgba(10, 15, 29, 0.85);
-      backdrop-filter: blur(20px);
+      background: rgba(10, 15, 29, 0.95);
       border-color: rgba(255, 255, 255, 0.1);
       color: #f1f5f9;
 
@@ -711,10 +713,9 @@
     }
 
     .novel-settings-panel {
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(15, 23, 42, 0.97);
       border-color: rgba(255, 255, 255, 0.16);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(20px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
     }
 
     .tecede-tts-compact {
@@ -731,10 +732,9 @@
     }
 
     .tts-modal-dialog {
-      background: rgba(15, 23, 42, 0.95);
+      background: rgba(15, 23, 42, 0.98);
       border-color: rgba(255, 255, 255, 0.15);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(20px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7);
     }
 
     .tts-floating-return {
@@ -769,8 +769,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background: rgba(3, 7, 18, 0.88);
-  backdrop-filter: blur(16px);
+  background: rgba(3, 7, 18, 0.96);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   color: #fff;
   z-index: 1000;
@@ -949,12 +948,11 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(15, 23, 42, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 5px 8px 5px 6px;
   border-radius: 40px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   flex-shrink: 0;
 
   .tts-compact-btn {
@@ -1356,12 +1354,11 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(15, 23, 42, 0.94);
+  background: rgba(15, 23, 42, 0.96);
   border: 1px solid rgba(99, 102, 241, 0.45);
   padding: 8px 14px 8px 16px;
   border-radius: 40px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
   animation: ttsFadeInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   max-width: 92vw;
   cursor: pointer;
@@ -1511,7 +1508,6 @@
     height: auto;
     display: block;
     margin: 0 auto -1px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
   }
 
   .single-chapter-notice {
@@ -1541,8 +1537,7 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  background: rgba(3, 7, 18, 0.92);
-  backdrop-filter: blur(16px);
+  background: rgba(3, 7, 18, 0.96);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   z-index: 1000;
 

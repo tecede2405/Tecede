@@ -40,6 +40,7 @@ export default function ComicCard({ comic, rank = null }) {
           src={coverUrl}
           alt={title}
           loading="lazy"
+          decoding="async"
           draggable="false"
           onError={(e) => {
             e.target.onerror = null;

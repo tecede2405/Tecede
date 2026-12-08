@@ -18,7 +18,7 @@ import "./style.scss";
 const APP_DOWNLOAD_LINKS = {
   tvRoute: "/tai-app-tv",
   androidMusicUrl:
-    "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeMusic-V1.1.apk",
+    "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeMusic-V1.2.apk",
   windowsMusicUrl:
     "https://github.com/tecede2405/tecede2405/releases/download/v1.0.3/TecedeMusic-1.0.4-Setup.exe",
 };
@@ -41,9 +41,9 @@ const APP_ITEMS = [
     name: "App Nghe Nhạc Android",
     category: "Nghe nhạc • Di động",
     platform: "Hệ điều hành Android",
-    format: "File APK • v1.1 • ~79 MB",
+    format: "File APK • v1.2 • ~79 MB",
     size: "~79 MB",
-    fileName: "TecedeMusic-V1.1.apk",
+    fileName: "TecedeMusic-V1.2.apk",
     accent: "android",
     icon: <FaAndroid />,
     buttonLabel: "Tải cho Android",

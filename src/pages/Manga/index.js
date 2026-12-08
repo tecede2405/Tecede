@@ -251,6 +251,7 @@ export default function Manga() {
             src={getCoverUrl(item.thumb)}
             alt={item.comicName}
             loading="lazy"
+            decoding="async"
             draggable="false"
             onError={(e) => {
               e.target.onerror = null;
@@ -386,6 +387,7 @@ export default function Manga() {
                 <img
                   src={spotlightCover}
                   alt={spotlightStory.title || spotlightStory.name}
+                  decoding="async"
                   onError={(e) => {
                     e.target.onerror = null;
                     e.target.src =
