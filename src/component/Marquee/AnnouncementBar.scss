@@ -7,10 +7,11 @@
   user-select: none;
   z-index: 10;
   box-sizing: border-box;
+  contain: layout paint style;
 
   /* THEME GOLD HOÀNG GIA ĐẬM MÀU - KHÔNG TRONG SUỐT */
   &--gold {
-    background: #0d0c07;
+    background: #120f05;
     background: linear-gradient(
       90deg,
       #080703 0%,
@@ -21,7 +22,7 @@
     );
     border-top: 1px solid rgba(234, 179, 8, 0.35);
     border-bottom: 1px solid rgba(234, 179, 8, 0.35);
-    box-shadow: 0 3px 16px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(234, 179, 8, 0.06);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.72);
     height: 36px;
 
     @media (max-width: 640px) {
@@ -38,21 +39,19 @@
     gap: 6px;
     padding: 0 12px;
     height: 100%;
-    background: #1b1404;
     background: linear-gradient(135deg, #241a05 0%, #151003 100%);
     border-right: 1.5px solid rgba(234, 179, 8, 0.5);
     color: #fde047;
     font-size: 12px;
     font-weight: 700;
     white-space: nowrap;
-    box-shadow: 4px 0 12px rgba(0, 0, 0, 0.7);
+    box-shadow: 4px 0 10px rgba(0, 0, 0, 0.65);
     flex-shrink: 0;
 
     &-icon {
       font-size: 12px;
       color: #facc15;
-      filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.8));
-      animation: badgeFloat 2.2s ease-in-out infinite;
+      flex-shrink: 0;
     }
 
     .badge-text-short {
@@ -74,7 +73,7 @@
     }
   }
 
-  /* KHUNG CHỨA TRACK CHẠY Ở GIỮA (TRÁNH ĐÈ LÊN BADGE & NÚT XEM TẤT CẢ) */
+  /* KHUNG CHỨA TRACK CHẠY Ở GIỮA (DÙNG FADE OVERLAY NHẸ THAY CHO MASK-IMAGE) */
   &__viewport {
     flex: 1;
     min-width: 0;
@@ -83,20 +82,28 @@
     display: flex;
     align-items: center;
     position: relative;
-    mask-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      #000 18px,
-      #000 calc(100% - 18px),
-      transparent 100%
-    );
-    -webkit-mask-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      #000 18px,
-      #000 calc(100% - 18px),
-      transparent 100%
-    );
+    contain: layout paint style;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    &::before {
+      left: 0;
+      background: linear-gradient(90deg, #141005 0%, transparent 100%);
+    }
+
+    &::after {
+      right: 0;
+      background: linear-gradient(270deg, #141005 0%, transparent 100%);
+    }
   }
 
   /* NÚT XEM TẤT CẢ CỐ ĐỊNH PHÍA BÊN PHẢI */
@@ -116,8 +123,8 @@
     text-decoration: none;
     white-space: nowrap;
     flex-shrink: 0;
-    box-shadow: -4px 0 12px rgba(0, 0, 0, 0.65);
-    transition: all 0.22s ease;
+    box-shadow: -4px 0 10px rgba(0, 0, 0, 0.6);
+    transition: background 0.2s ease, color 0.2s ease;
 
     svg {
       font-size: 10px;
@@ -128,7 +135,6 @@
     &:hover {
       background: linear-gradient(135deg, #fde047 0%, #facc15 60%, #eab308 100%);
       color: #000000;
-      box-shadow: -4px 0 16px rgba(234, 179, 8, 0.6);
 
       svg {
         transform: translateX(2px);
@@ -143,12 +149,14 @@
   }
 }
 
-/* TRACK CHẠY MARQUEE VÔ TẬN */
+/* TRACK CHẠY MARQUEE VÔ TẬN (TỐI ƯU GPU COMPOSITOR) */
 .announcementTrack {
   display: flex;
   align-items: center;
   width: max-content;
   will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
   animation: marquee-infinite 32s linear infinite;
 
   &:hover {
@@ -165,7 +173,6 @@
   font-size: 12px;
   color: #e2e8f0;
   text-decoration: none;
-  transition: opacity 0.2s ease;
 
   &:hover {
     color: #ffffff;
@@ -213,8 +220,6 @@
   &__heart {
     font-size: 9px;
     color: #fb7185;
-    filter: drop-shadow(0 0 3px rgba(244, 63, 94, 0.8));
-    animation: heartPulse 1.6s infinite alternate;
   }
 
   &__name {
@@ -269,27 +274,15 @@
 /* ANIMATION LẶP VÔ TẬN */
 @keyframes marquee-infinite {
   0% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
-@keyframes badgeFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.5px) rotate(-6deg);
-  }
-}
-
-@keyframes heartPulse {
-  0% {
-    transform: scale(0.9);
-  }
-  100% {
-    transform: scale(1.15);
+@media (prefers-reduced-motion: reduce) {
+  .announcementTrack {
+    animation-duration: 120s !important;
   }
 }

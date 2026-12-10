@@ -32,21 +32,42 @@ const UploadFile = lazyWithRetry(() => import("./pages/Storage/upload/index"));
 const Gallery = lazyWithRetry(() => import("./pages/Storage/gallery/index"));
 const AdminTtsStudio = lazyWithRetry(() => import("./pages/Admin/AdminTts/index"));
 
+// Các loader trang cốt lõi (dùng chung cho lazyWithRetry và preload ngầm lúc LoadingScreen)
+const loadFilmDetail = () => import("./pages/FilmDetail/index");
+const loadFilmInfo = () => import("./pages/FilmDetail/filmDetail");
+const loadFilmListBySlug = () => import("./pages/Film/index");
+const loadGenrePage = () => import("./pages/genresFilm/index");
+const loadFilmListByCountry = () => import("./pages/FilmByCountry/index");
+const loadManga = () => import("./pages/Manga/index");
+const loadMangaDetail = () => import("./pages/Manga/mangaDetail");
+const loadFarewellMessages = () => import("./pages/FarewellMessages/index");
+
+const CORE_CHUNK_PRELOADERS = [
+  loadFilmInfo,
+  loadFilmDetail,
+  loadFilmListBySlug,
+  loadFilmListByCountry,
+  loadGenrePage,
+  loadManga,
+  loadMangaDetail,
+  loadFarewellMessages,
+];
+
 // Film & Watch Party
 const WatchPartyPage = lazyWithRetry(() => import("./pages/WatchParty/index"));
-const FilmDetail = lazyWithRetry(() => import("./pages/FilmDetail/index"));
-const FilmInfo = lazyWithRetry(() => import("./pages/FilmDetail/filmDetail"));
-const FilmListBySlug = lazyWithRetry(() => import("./pages/Film/index"));
+const FilmDetail = lazyWithRetry(loadFilmDetail);
+const FilmInfo = lazyWithRetry(loadFilmInfo);
+const FilmListBySlug = lazyWithRetry(loadFilmListBySlug);
 const ListFilm = lazyWithRetry(() => import("./pages/ListFilm/index"));
-const GenrePage = lazyWithRetry(() => import("./pages/genresFilm/index"));
-const FilmListByCountry = lazyWithRetry(() => import("./pages/FilmByCountry/index"));
+const GenrePage = lazyWithRetry(loadGenrePage);
+const FilmListByCountry = lazyWithRetry(loadFilmListByCountry);
 const FilterFilm = lazyWithRetry(() => import("./pages/FilterFilm/index"));
 const HistoryFilm = lazyWithRetry(() => import("./pages/HistoryFilm/index"));
 const FavoritesPage = lazyWithRetry(() => import("./pages/Favorites/index"));
 
 // Manga
-const Manga = lazyWithRetry(() => import("./pages/Manga/index"));
-const MangaDetail = lazyWithRetry(() => import("./pages/Manga/mangaDetail"));
+const Manga = lazyWithRetry(loadManga);
+const MangaDetail = lazyWithRetry(loadMangaDetail);
 const MangaSearch = lazyWithRetry(() => import("./pages/Manga/mangaSearch"));
 const MangaReader = lazyWithRetry(() => import("./pages/Manga/mangaReader"));
 
@@ -72,7 +93,7 @@ const DesignWeb = lazyWithRetry(() => import("./pages/DesignWeb/index"));
 const EventsCalendar = lazyWithRetry(() => import("./pages/EventsCalendar/index"));
 const ThemesPage = lazyWithRetry(() => import("./pages/ThemesPage/index"));
 const PremiumPage = lazyWithRetry(() => import("./pages/Premium/index"));
-const FarewellMessages = lazyWithRetry(() => import("./pages/FarewellMessages/index"));
+const FarewellMessages = lazyWithRetry(loadFarewellMessages);
 
 const RouteFallback = () => (
   <div className="route-lazy-fallback" aria-label="Đang tải trang">
@@ -84,14 +105,35 @@ function App() {
   const [loading, setLoading] = useState(true);
   const location = useLocation();
 
-  /* ================= LOADING + PUSH ================= */
+  /* ================= LOADING + PUSH + PREFETCH CHUNK CỐT LÕI ================= */
   useEffect(() => {
     const timer = setTimeout(() => {
       setLoading(false);
       subscribeUser();
     }, 3000);
 
-    return () => clearTimeout(timer);
+    // Tận dụng 3 giây màn hình Loading để tải trước ngầm các chunk hay dùng nhất
+    // (giữ nguyên main.js nhẹ, nhưng bấm sang các trang phổ biến sẽ không bị delay spinner)
+    const prefetchTimer = setTimeout(() => {
+      if (navigator.connection?.saveData) return;
+      const runPrefetch = () => {
+        CORE_CHUNK_PRELOADERS.forEach((loader) => {
+          try {
+            loader().catch(() => {});
+          } catch {}
+        });
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(runPrefetch, { timeout: 1500 });
+      } else {
+        runPrefetch();
+      }
+    }, 600);
+
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(prefetchTimer);
+    };
   }, []);
 
   return (

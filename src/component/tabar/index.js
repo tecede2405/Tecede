@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   FaYoutube,
   FaFilm,
@@ -23,78 +23,72 @@ import { useAuth } from "../../context/AuthContext";
 import { VerifiedBadge, PremiumBadge } from "../VerifiedBadge/index";
 import "./style.scss";
 
-const TABBAR_META_CACHE_KEY = "tecede_tabbar_film_meta_v1";
-const TABBAR_META_TTL_MS = 30 * 60 * 1000; // 30 phút
-const BLOCKED_GENRE_KEYWORDS = ["18", "18+", "adult", "sex", "sexy", "erotic", "xxx"];
+// Danh sách Thể loại & Quốc gia chuẩn theo Nguồn C (REACT_APP_FILM_API_URL_3)
+const NGUONC_GENRES = [
+  { slug: "hanh-dong", name: "Hành Động" },
+  { slug: "tinh-cam", name: "Tình Cảm" },
+  { slug: "phim-hai", name: "Hài Hước" },
+  { slug: "co-trang", name: "Cổ Trang" },
+  { slug: "tam-ly", name: "Tâm Lý" },
+  { slug: "hinh-su", name: "Hình Sự" },
+  { slug: "chien-tranh", name: "Chiến Tranh" },
+  { slug: "phieu-luu", name: "Phiêu Lưu" },
+  { slug: "hoat-hinh", name: "Hoạt Hình" },
+  { slug: "kinh-di", name: "Kinh Dị" },
+  { slug: "khoa-hoc-vien-tuong", name: "Khoa Học Viễn Tưởng" },
+  { slug: "gia-tuong", name: "Giả Tưởng" },
+  { slug: "gay-can", name: "Gây Cấn" },
+  { slug: "bi-an", name: "Bí Ẩn" },
+  { slug: "lang-man", name: "Lãng Mạn" },
+  { slug: "gia-dinh", name: "Gia Đình" },
+  { slug: "chinh-kich", name: "Chính Kịch" },
+  { slug: "lich-su", name: "Lịch Sử" },
+  { slug: "tai-lieu", name: "Tài Liệu" },
+  { slug: "phim-nhac", name: "Âm Nhạc" },
+  { slug: "mien-tay", name: "Miền Tây" },
+];
 
-let tabbarMetaMemory = null;
-let tabbarMetaPromise = null;
-
-function readTabbarMetaCache() {
-  if (tabbarMetaMemory && Date.now() - tabbarMetaMemory.ts < TABBAR_META_TTL_MS) {
-    return tabbarMetaMemory;
-  }
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(TABBAR_META_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed && parsed.ts && Date.now() - parsed.ts < TABBAR_META_TTL_MS) {
-      tabbarMetaMemory = parsed;
-      return parsed;
-    }
-  } catch {}
-  return null;
-}
-
-function fetchTabbarMetaOnce() {
-  const cached = readTabbarMetaCache();
-  if (cached) return Promise.resolve(cached);
-  if (tabbarMetaPromise) return tabbarMetaPromise;
-
-  const isBlockedGenre = (genre) => {
-    if (!genre) return false;
-    const text = `${genre.slug || ""} ${genre.name || ""}`.toLowerCase();
-    return BLOCKED_GENRE_KEYWORDS.some((k) => text.includes(k));
-  };
-
-  const apiBase = process.env.REACT_APP_FILM_API_URL || "https://phimapi.com";
-  tabbarMetaPromise = Promise.all([
-    fetch(`${apiBase}/the-loai`).then((r) => r.json()).catch(() => null),
-    fetch(`${apiBase}/quoc-gia`).then((r) => r.json()).catch(() => null),
-  ])
-    .then(([genreRes, countryRes]) => {
-      const rawGenres = genreRes?.data?.items || genreRes?.items || [];
-      const rawCountries = countryRes?.data?.items || countryRes?.items || [];
-      const result = {
-        genres: Array.isArray(rawGenres) ? rawGenres.filter((g) => !isBlockedGenre(g)) : [],
-        countries: Array.isArray(rawCountries)
-          ? rawCountries.filter((c) => c && c.slug !== "ha-lan")
-          : [],
-        ts: Date.now(),
-      };
-      if (result.genres.length > 0 || result.countries.length > 0) {
-        tabbarMetaMemory = result;
-        try {
-          sessionStorage.setItem(TABBAR_META_CACHE_KEY, JSON.stringify(result));
-        } catch {}
-      }
-      return result;
-    })
-    .finally(() => {
-      tabbarMetaPromise = null;
-    });
-
-  return tabbarMetaPromise;
-}
+const NGUONC_COUNTRIES = [
+  { slug: "han-quoc", name: "Hàn Quốc" },
+  { slug: "trung-quoc", name: "Trung Quốc" },
+  { slug: "my", name: "Âu Mỹ" },
+  { slug: "nhat-ban", name: "Nhật Bản" },
+  { slug: "viet-nam", name: "Việt Nam" },
+  { slug: "thai-lan", name: "Thái Lan" },
+  { slug: "hong-kong", name: "Hồng Kông" },
+  { slug: "dai-loan", name: "Đài Loan" },
+  { slug: "anh", name: "Anh" },
+  { slug: "phap", name: "Pháp" },
+  { slug: "an-do", name: "Ấn Độ" },
+  { slug: "duc", name: "Đức" },
+  { slug: "canada", name: "Canada" },
+  { slug: "uc", name: "Úc" },
+  { slug: "tay-ban-nha", name: "Tây Ban Nha" },
+  { slug: "italy", name: "Ý" },
+  { slug: "philippines", name: "Philippines" },
+  { slug: "indonesia", name: "Indonesia" },
+  { slug: "nga", name: "Nga" },
+  { slug: "bi", name: "Bỉ" },
+  { slug: "brazil", name: "Brazil" },
+  { slug: "thuy-dien", name: "Thụy Điển" },
+  { slug: "tho-nhi-ky", name: "Thổ Nhĩ Kỳ" },
+  { slug: "ba-lan", name: "Ba Lan" },
+  { slug: "dan-mach", name: "Đan Mạch" },
+  { slug: "nam-phi", name: "Nam Phi" },
+  { slug: "na-uy", name: "Na Uy" },
+  { slug: "thuy-si", name: "Thụy Sĩ" },
+  { slug: "ukraina", name: "Ukraina" },
+  { slug: "a-rap-xe-ut", name: "Ả Rập Xê Út" },
+  { slug: "bo-dao-nha", name: "Bồ Đào Nha" },
+  { slug: "quoc-gia-khac", name: "Quốc Gia Khác" },
+];
 
 function Tabbar({ isOpen, onClose }) {
   const [openTab, setOpenTab] = useState(null);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const initialMeta = readTabbarMetaCache();
-  const [genres, setGenres] = useState(() => initialMeta?.genres || []);
-  const [countries, setCountries] = useState(() => initialMeta?.countries || []);
+  const genres = NGUONC_GENRES;
+  const countries = NGUONC_COUNTRIES;
 
   const handleLogout = () => {
     Swal.fire({
@@ -135,18 +129,6 @@ function Tabbar({ isOpen, onClose }) {
   const toggleTab = (key) => {
     setOpenTab(openTab === key ? null : key);
   };
-
-  useEffect(() => {
-    let active = true;
-    fetchTabbarMetaOnce().then((meta) => {
-      if (!active || !meta) return;
-      setGenres(meta.genres || []);
-      setCountries(meta.countries || []);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const handleLinkClick = () => {
     onClose?.();
@@ -394,11 +376,6 @@ function Tabbar({ isOpen, onClose }) {
                   Tecede<span className="text-yt-red">YT</span>
                 </span>
               </span>
-              <span className="badge-premium-shine">
-                <span className="badge-shine-effect" />
-                <FaCrown className="badge-crown-icon" />
-                <span className="badge-premium-text">Premium</span>
-              </span>
             </NavLink>
           </div>
 
@@ -415,7 +392,6 @@ function Tabbar({ isOpen, onClose }) {
               </span>
               <span className="badge-app-new">
                 <span className="badge-shine-effect" />
-                <span className="badge-new-dot" />
                 <span className="badge-new-text">Mới</span>
               </span>
             </NavLink>

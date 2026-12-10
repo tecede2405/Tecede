@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { memo, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FaHeart,
@@ -10,7 +10,11 @@ import { useFarewell } from "../../context/FarewellContext";
 import { getInitialChar } from "../../services/farewellApi";
 import "./AnnouncementBar.scss";
 
-function MarqueeAvatar({ avatar, name }) {
+// Giới hạn số lời nhắn mới nhất chạy trên thanh marquee để tránh layer GPU quá dài gây lag
+// (Badge vẫn hiển thị tổng số thực tế, bấm "Xem tất cả" để xem toàn bộ)
+const MAX_MARQUEE_ITEMS = 15;
+
+const MarqueeAvatar = memo(function MarqueeAvatar({ avatar, name }) {
   const [failed, setFailed] = useState(false);
 
   if (avatar && !failed) {
@@ -19,7 +23,9 @@ function MarqueeAvatar({ avatar, name }) {
         <img
           src={avatar}
           alt={name}
-          loading="lazy"
+          width="20"
+          height="20"
+          decoding="async"
           onError={() => setFailed(true)}
         />
       </span>
@@ -33,32 +39,46 @@ function MarqueeAvatar({ avatar, name }) {
       </span>
     </span>
   );
-}
+});
 
-export default function AnnouncementBar() {
+function AnnouncementBar() {
   const { items, total, loading, hasLoaded } = useFarewell();
   const isInitialLoading = loading && !hasLoaded;
 
-  // Nhân bản mảng (số chẵn) để vòng lặp translateX(-50%) chạy vô tận mượt mà
+  const recentItems = useMemo(() => {
+    if (!Array.isArray(items) || items.length === 0) return [];
+    return items.slice(0, MAX_MARQUEE_ITEMS).map((item) => ({
+      id: item.id,
+      avatar: item.avatar,
+      authorName: item.display_name || "Thành viên",
+      knownSince: item.known_since || "",
+      rawMessage: item.message || "",
+      singleLineMsg: String(item.message || "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    }));
+  }, [items]);
+
+  // Nhân bản mảng (số chẵn) để vòng lặp translate3d(-50%, 0, 0) chạy vô tận mượt mà
   const loopList = useMemo(() => {
-    if (items.length === 0) return [];
+    if (recentItems.length === 0) return [];
     let copies = 2;
-    if (items.length === 1) copies = 6;
-    else if (items.length <= 3) copies = 4;
+    if (recentItems.length === 1) copies = 6;
+    else if (recentItems.length <= 3) copies = 4;
 
     const result = [];
     for (let i = 0; i < copies; i += 1) {
-      result.push(...items);
+      result.push(...recentItems);
     }
     return result;
-  }, [items]);
+  }, [recentItems]);
 
   const trackDuration = useMemo(() => {
     if (loopList.length === 0) return 30;
-    return Math.min(180, Math.max(26, Math.round(loopList.length * 5.2)));
+    return Math.max(28, Math.round(loopList.length * 4.2));
   }, [loopList.length]);
 
-  const emptyLoopList = useMemo(() => Array.from({ length: 12 }), []);
+  const emptyLoopList = useMemo(() => Array.from({ length: 8 }), []);
 
   return (
     <div className="announcementBar announcementBar--gold">
@@ -73,8 +93,8 @@ export default function AnnouncementBar() {
       </div>
 
       <div className="announcementBar__viewport">
-        {items.length === 0 ? (
-          <div className="announcementTrack" style={{ animationDuration: "32s" }}>
+        {recentItems.length === 0 ? (
+          <div className="announcementTrack" style={{ animationDuration: "30s" }}>
             {emptyLoopList.map((_, index) => (
               <Link
                 to="/loi-nhan"
@@ -98,35 +118,28 @@ export default function AnnouncementBar() {
             className="announcementTrack"
             style={{ animationDuration: `${trackDuration}s` }}
           >
-            {loopList.map((item, index) => {
-              const authorName = item.display_name || "Thành viên";
-              const singleLineMsg = String(item.message || "")
-                .replace(/\s+/g, " ")
-                .trim();
-
-              return (
-                <Link
-                  to="/loi-nhan"
-                  className="announcementItem"
-                  key={`${item.id || authorName}-${index}`}
-                >
-                  <MarqueeAvatar avatar={item.avatar} name={authorName} />
-                  <span className="announcementItem__name">{authorName}</span>
-                  {item.known_since && (
-                    <span className="announcementItem__since">
-                      <FaClock className="announcementItem__since-icon" />
-                      {item.known_since}
-                    </span>
-                  )}
-                  {singleLineMsg && (
-                    <span className="announcementItem__msg" title={item.message}>
-                      "{singleLineMsg}"
-                    </span>
-                  )}
-                  <span className="announcementItem__dot">•</span>
-                </Link>
-              );
-            })}
+            {loopList.map((item, index) => (
+              <Link
+                to="/loi-nhan"
+                className="announcementItem"
+                key={`${item.id || item.authorName}-${index}`}
+              >
+                <MarqueeAvatar avatar={item.avatar} name={item.authorName} />
+                <span className="announcementItem__name">{item.authorName}</span>
+                {item.knownSince && (
+                  <span className="announcementItem__since">
+                    <FaClock className="announcementItem__since-icon" />
+                    {item.knownSince}
+                  </span>
+                )}
+                {item.singleLineMsg && (
+                  <span className="announcementItem__msg" title={item.rawMessage}>
+                    "{item.singleLineMsg}"
+                  </span>
+                )}
+                <span className="announcementItem__dot">•</span>
+              </Link>
+            ))}
           </div>
         )}
       </div>
@@ -138,3 +151,5 @@ export default function AnnouncementBar() {
     </div>
   );
 }
+
+export default memo(AnnouncementBar);

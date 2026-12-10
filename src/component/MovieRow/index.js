@@ -158,24 +158,30 @@ const MovieRow = () => {
                   )}
                   {activeMovie.quality && (
                     <span className="meta-tag quality-tag">
-                      {activeMovie.quality}
+                      <span>{activeMovie.quality}</span>
                     </span>
                   )}
                 </div>
 
                 {/* 3. Nút hành động: Xem ngay & Thông tin */}
                 <div className="mobile-actions">
-                  <button 
-                    className="btn-play" 
+                  <button
+                    className="btn-play"
                     onClick={() => navigate(`/chi-tiet/${activeMovie.path}`)}
                   >
-                    <FaPlay /> Xem ngay
+                    <span className="btn-inner">
+                      <FaPlay />
+                      <span>Xem ngay</span>
+                    </span>
                   </button>
-                  <button 
-                    className="btn-info" 
+                  <button
+                    className="btn-info"
                     onClick={() => navigate(`/chi-tiet/${activeMovie.path}`)}
                   >
-                    <FaInfoCircle /> Thông tin
+                    <span className="btn-inner">
+                      <FaInfoCircle />
+                      <span>Thông tin</span>
+                    </span>
                   </button>
                 </div>
               </div>

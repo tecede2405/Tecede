@@ -16,6 +16,7 @@ import {
   FaExclamationTriangle
 } from "react-icons/fa";
 import { fetchStoryDetail, getCoverUrl } from "../../utils/truyenApi";
+import { getPageCache, setPageCache } from "../../utils/pageCache";
 import "./style.scss";
 
 export default function ComicDetail() {
@@ -39,8 +40,11 @@ export default function ComicDetail() {
     navigate("/truyen");
   };
 
-  const [comic, setComic] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const detailCacheKey = slug ? `manga:detail:${slug}` : "";
+  const initialCachedComic = detailCacheKey ? getPageCache(detailCacheKey) : null;
+
+  const [comic, setComic] = useState(() => initialCachedComic || null);
+  const [loading, setLoading] = useState(() => !initialCachedComic);
   const [history, setHistory] = useState([]);
   const [descExpanded, setDescExpanded] = useState(false);
   const [sortAsc, setSortAsc] = useState(false); // false: Mới nhất trước, true: Cũ nhất trước
@@ -56,21 +60,35 @@ export default function ComicDetail() {
     }
   }, []);
 
-  // Tải chi tiết truyện
+  // Tải chi tiết truyện (có LRU cache để quay lại từ trang đọc chương tức thì)
   useEffect(() => {
     if (!slug) return;
+    const cached = getPageCache(detailCacheKey);
+    if (cached) {
+      setComic(cached);
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
     setLoading(true);
     fetchStoryDetail(slug)
       .then((data) => {
+        if (!active) return;
+        if (data) setPageCache(detailCacheKey, data);
         setComic(data);
       })
       .catch(() => {
-        setComic(null);
+        if (active) setComic(null);
       })
       .finally(() => {
-        setLoading(false);
+        if (active) setLoading(false);
       });
-  }, [slug]);
+
+    return () => {
+      active = false;
+    };
+  }, [slug, detailCacheKey]);
 
   const chapters = useMemo(() => {
     if (!comic || !Array.isArray(comic.chapters)) return [];

@@ -4,93 +4,172 @@ import { CiSearch } from "react-icons/ci";
 import { GoChevronLeft } from "react-icons/go";
 import { FaClosedCaptioning, FaLayerGroup } from "react-icons/fa";
 import { formatLangBadge } from "../../utils/formatLang";
+import { getPageCache, setPageCache } from "../../utils/pageCache";
 import "./style.scss";
+
+// Map một số slug cũ của KKPhim sang slug tương ứng của Nguồn C
+const NGUONC_COUNTRY_SLUG_MAP = {
+  "au-my": "my",
+  y: "italy",
+};
+
+const NC_PAGES_PER_UI_PAGE = 2; // 2 trang Nguồn C (2 x 10 = 20 phim/trang)
 
 export default function FilmListByCountry() {
   const { slug, page: pageParam } = useParams();
   const navigate = useNavigate();
   const page = Math.max(1, parseInt(pageParam, 10) || 1);
+  const resolvedSlug = NGUONC_COUNTRY_SLUG_MAP[slug] || slug;
+  const cacheKey = `country:${resolvedSlug}:p${page}`;
+  const initialCached = getPageCache(cacheKey);
+
   const [pageInput, setPageInput] = useState(page);
-  const [results, setResults] = useState([]);
-  const [imageUrls, setImageUrls] = useState([]); // State lưu mảng og_image
-  const [loading, setLoading] = useState(true);
+  const [results, setResults] = useState(() => initialCached?.results || []);
+  const [categoryName, setCategoryName] = useState(() => initialCached?.categoryName || "");
+  const [loading, setLoading] = useState(() => !initialCached);
   const [search, setSearch] = useState("");
   const setPage = (newPage) => {
     if (newPage < 1 || newPage === page) return;
     navigate(`/quoc-gia/${slug}/${newPage}`);
   };
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(() => initialCached?.totalPages || 1);
+  const [totalItems, setTotalItems] = useState(() => initialCached?.totalItems || 0);
 
   const [hoverFilm, setHoverFilm] = useState(null);
-  const [hoverFilmIndex, setHoverFilmIndex] = useState(null); // Lưu index để lấy đúng ảnh preview
   const [enablePreview, setEnablePreview] = useState(window.innerWidth >= 775);
 
   const inputRef = useRef(null);
   const previewRef = useRef(null);
   const hoverTimerRef = useRef(null);
 
-  const title = slug.replace(/-/g, " ");
+  const ncApiUrl = (
+    process.env.REACT_APP_FILM_API_URL_3 || "https://phim.nguonc.com"
+  ).replace(/\/+$/, "");
 
+  const fallbackTitle = (slug || "").replace(/-/g, " ");
+  const title = categoryName || fallbackTitle;
 
   const handleBack = () => {
     navigate(-1);
   };
 
-  /* ================= FETCH DATA ================= */
+  /* ================= FETCH DATA (NGUỒN C + LRU CACHE) ================= */
   useEffect(() => {
+    const cached = getPageCache(cacheKey);
+    if (cached) {
+      setResults(cached.results);
+      setCategoryName(cached.categoryName);
+      setTotalPages(cached.totalPages);
+      setTotalItems(cached.totalItems);
+      setLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+
     async function fetchData() {
       try {
         setLoading(true);
 
-        const query = `page=${page}&limit=24`;
-        // Chú ý: Đảm bảo endpoint là /v1/api/quoc-gia/
-        const url = `${process.env.REACT_APP_FILM_API_URL}/v1/api/quoc-gia/${slug}?${query}`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const ncPageStart = (page - 1) * NC_PAGES_PER_UI_PAGE + 1;
+        const firstUrl = `${ncApiUrl}/api/films/quoc-gia/${resolvedSlug}?page=${ncPageStart}`;
+        const firstRes = await fetch(firstUrl);
+        if (!firstRes.ok) throw new Error(`HTTP ${firstRes.status}`);
+        const firstData = await firstRes.json();
 
-        if (data.status) {
-          // Lưu dữ liệu phim
-          const rawItems = data.data?.items || [];
-          const ogImages = data.data?.seoOnPage?.og_image || [];
+        if (!isMounted) return;
 
-          const mappedItems = rawItems.map((item, index) => ({
-            ...item,
-            full_image_path: ogImages[index] || item.poster_url || item.thumb_url,
-          }));
+        const firstItems = Array.isArray(firstData?.items) ? firstData.items : [];
+        const paginate = firstData?.paginate || {};
+        const ncTotalPages = Math.max(1, Number(paginate.total_page) || 1);
+        const totalCount = Number(paginate.total_items) || firstItems.length;
+        const catTitle = firstData?.cat?.name || firstData?.cat?.title || "";
+        const calcTotalPages = Math.max(1, Math.ceil(ncTotalPages / NC_PAGES_PER_UI_PAGE));
 
-          setResults(mappedItems);
-          setImageUrls(ogImages);
+        setCategoryName(catTitle);
+        setTotalItems(totalCount);
+        setTotalPages(calcTotalPages);
 
-          // Tự tính totalPages dựa trên totalItems và totalItemsPerPage
-          const paginationData = data.data?.params?.pagination;
-          if (paginationData) {
-            const total = paginationData.totalItems || 0;
-            const perPage = paginationData.totalItemsPerPage || 24;
-            const calculatedTotalPages = Math.ceil(total / perPage);
-            
-            setTotalItems(total);
-            setTotalPages(calculatedTotalPages > 0 ? calculatedTotalPages : 1);
-          }
-        } else {
-          console.error("API error:", data.msg);
-          setResults([]);
-          setImageUrls([]);
+        let combinedItems = [...firstItems];
+
+        // Lấy thêm trang kế tiếp của Nguồn C để hiển thị 20 phim/trang cân đối
+        const ncPageSecond = ncPageStart + 1;
+        if (firstItems.length > 0 && ncPageSecond <= ncTotalPages) {
+          try {
+            const secondRes = await fetch(
+              `${ncApiUrl}/api/films/quoc-gia/${resolvedSlug}?page=${ncPageSecond}`
+            );
+            if (secondRes.ok) {
+              const secondData = await secondRes.json();
+              const secondItems = Array.isArray(secondData?.items)
+                ? secondData.items
+                : [];
+              combinedItems = [...combinedItems, ...secondItems];
+            }
+          } catch {}
         }
+
+        if (!isMounted) return;
+
+        // Chuẩn hóa dữ liệu Nguồn C (thumb_url là poster đứng, poster_url là ảnh ngang)
+        const seen = new Set();
+        const mappedItems = [];
+        for (const item of combinedItems) {
+          if (!item || !item.slug || seen.has(item.slug)) continue;
+          seen.add(item.slug);
+
+          const verticalPoster =
+            item.thumb_url_webp ||
+            item.thumb_url ||
+            item.poster_url_webp ||
+            item.poster_url ||
+            "";
+          const horizontalBackdrop =
+            item.poster_url_webp ||
+            item.poster_url ||
+            item.thumb_url_webp ||
+            item.thumb_url ||
+            "";
+
+          mappedItems.push({
+            ...item,
+            sourceName: "NC",
+            origin_name: item.original_name || item.origin_name || "",
+            episode_current: item.current_episode || item.episode_current || "",
+            episode_total: item.total_episodes ?? item.episode_total ?? "",
+            lang: item.language || item.lang || "",
+            card_poster: verticalPoster,
+            preview_backdrop: horizontalBackdrop,
+          });
+        }
+
+        setPageCache(cacheKey, {
+          results: mappedItems,
+          categoryName: catTitle,
+          totalPages: calcTotalPages,
+          totalItems: totalCount,
+        });
+        setResults(mappedItems);
       } catch (err) {
-        console.error("Fetch error:", err);
-        setResults([]);
-        setImageUrls([]);
+        console.error("Fetch country error (Nguồn C):", err);
+        if (isMounted) {
+          setResults([]);
+          setTotalItems(0);
+          setTotalPages(1);
+        }
       } finally {
-        setLoading(false);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     }
 
     fetchData();
-  }, [slug, page]);
 
-  /* PAGE ĐƯỢC QUẢN LÝ TRỰC TIẾP QUA URL */
+    return () => {
+      isMounted = false;
+    };
+  }, [resolvedSlug, page, ncApiUrl, cacheKey]);
 
   /* ================= PREVIEW LOGIC ================= */
   useEffect(() => {
@@ -99,7 +178,6 @@ export default function FilmListByCountry() {
     function handleClickOutside(e) {
       if (previewRef.current && !previewRef.current.contains(e.target)) {
         setHoverFilm(null);
-        setHoverFilmIndex(null);
       }
     }
 
@@ -113,7 +191,6 @@ export default function FilmListByCountry() {
       setEnablePreview(enabled);
       if (!enabled && hoverFilm) {
         setHoverFilm(null);
-        setHoverFilmIndex(null);
       }
     };
 
@@ -121,11 +198,10 @@ export default function FilmListByCountry() {
     return () => window.removeEventListener("resize", handleResize);
   }, [hoverFilm]);
 
-  const handleMouseEnter = (film, index) => {
+  const handleMouseEnter = (film) => {
     if (!enablePreview) return;
     hoverTimerRef.current = setTimeout(() => {
       setHoverFilm(film);
-      setHoverFilmIndex(index);
     }, 5000);
   };
 
@@ -144,20 +220,35 @@ export default function FilmListByCountry() {
     }
   }, [hoverFilm]);
 
-/* ================= UTILS ================= */
+  /* ================= UTILS ================= */
   const getPoster = (url) => {
     if (!url || typeof url !== "string") return "";
     const cleanUrl = url.trim();
     if (!cleanUrl) return "";
-    if (cleanUrl.startsWith("http")) return cleanUrl;
-    return `https://phimimg.com/${cleanUrl.startsWith("/") ? cleanUrl.slice(1) : cleanUrl}`;
+    if (cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://")) {
+      return cleanUrl;
+    }
+    if (cleanUrl.startsWith("//")) return `https:${cleanUrl}`;
+    return `${ncApiUrl}/${cleanUrl.startsWith("/") ? cleanUrl.slice(1) : cleanUrl}`;
   };
 
-  const getFullImageUrl = (index) => {
-    const path = imageUrls[index];
-    if (!path) return "";
-    const cleanPath = path.startsWith("/") ? path.substring(1) : path;
-    return `https://phimimg.com/${cleanPath}`;
+  const formatEpisodeBadge = (film) => {
+    const current = String(film.episode_current || "").trim();
+    const total = film.episode_total;
+    if (Number(total) === 1 && !current) return "Full";
+    if (!current) return "N/A";
+    const lower = current.toLowerCase();
+    if (
+      lower.includes("full") ||
+      lower.includes("hoàn tất") ||
+      current.includes("/")
+    ) {
+      return current;
+    }
+    if (total && Number(total) > 1) {
+      return `${current}/${total}`;
+    }
+    return current;
   };
 
   const handleSearch = () => {
@@ -201,7 +292,9 @@ export default function FilmListByCountry() {
 
     return (
       <div className="pagination">
-        <button disabled={page === 1} onClick={() => setPage(page - 1)}>‹</button>
+        <button disabled={page === 1} onClick={() => setPage(page - 1)}>
+          ‹
+        </button>
         {start > 1 && (
           <>
             <button
@@ -225,7 +318,12 @@ export default function FilmListByCountry() {
             </button>
           </>
         )}
-        <button disabled={page === totalPages} onClick={() => setPage(page + 1)}>›</button>
+        <button
+          disabled={page === totalPages}
+          onClick={() => setPage(page + 1)}
+        >
+          ›
+        </button>
         <div className="page-input-wrapper">
           <input
             type="number"
@@ -246,7 +344,9 @@ export default function FilmListByCountry() {
   if (loading) {
     return (
       <div className="container py-4">
-        <h4 className="result-title fst-italic">Đang tải quốc gia: {title}...</h4>
+        <h4 className="result-title fst-italic">
+          Đang tải quốc gia: {title}...
+        </h4>
       </div>
     );
   }
@@ -270,9 +370,15 @@ export default function FilmListByCountry() {
       <h3 className="result-title fst-italic">
         <GoChevronLeft
           onClick={handleBack}
-          style={{ cursor: "pointer", border: "1px solid #ddd", borderRadius: "50%" }}
+          style={{
+            cursor: "pointer",
+            border: "1px solid #ddd",
+            borderRadius: "50%",
+          }}
         />
-        <i className="ms-2">Quốc gia: {title} {totalItems > 0 ? `(${totalItems} phim)` : ""}</i>
+        <i className="ms-2">
+          Quốc gia: {title} {totalItems > 0 ? `(${totalItems} phim)` : ""}
+        </i>
       </h3>
 
       {/* GRID */}
@@ -280,37 +386,36 @@ export default function FilmListByCountry() {
         {results.length === 0 ? (
           <p>Không tìm thấy phim nào của quốc gia này.</p>
         ) : (
-          results.map((film, index) => (
+          results.map((film) => (
             <Link
               to={`/chi-tiet/${film.slug}`}
+              state={{ sourceName: "NC" }}
               key={film.slug}
               className="filter-film-card"
               onMouseEnter={
-                enablePreview ? () => handleMouseEnter(film, index) : undefined
+                enablePreview ? () => handleMouseEnter(film) : undefined
               }
               onMouseLeave={enablePreview ? handleMouseLeave : undefined}
             >
               <div className="filter-poster-wrapper">
                 <img
-                  src={getPoster(
-                    film.full_image_path || film.poster_url || film.thumb_url
-                  )}
+                  src={getPoster(film.card_poster)}
                   alt={film.name}
                   loading="lazy"
+                  decoding="async"
                   className="filter-poster-img"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src =
+                      "https://placehold.co/300x450/141824/ffffff?text=Tecede";
+                  }}
                 />
 
                 {/* Episode badge */}
                 <span className="filter-episode-badge">
-                      <FaLayerGroup className="filter-episode-icon" />
-                      <span>{film.episode_total === 1
-                    ? "Full"
-                    : film.episode_current?.includes("Hoàn Tất")
-                    ? film.episode_current
-                    : film.episode_current && film.episode_total
-                    ? `${film.episode_current}/${film.episode_total}`
-                    : film.episode_current || "N/A"}</span>
-                    </span>
+                  <FaLayerGroup className="filter-episode-icon" />
+                  <span>{formatEpisodeBadge(film)}</span>
+                </span>
 
                 {/* Quality badge */}
                 {film.quality && (
@@ -358,15 +463,11 @@ export default function FilmListByCountry() {
             className="hover-preview-card"
             onMouseLeave={() => {
               setHoverFilm(null);
-              setHoverFilmIndex(null);
             }}
             ref={previewRef}
             style={{
               backgroundImage: `url(${getPoster(
-                hoverFilm.full_image_path ||
-                  hoverFilm.thumb_url ||
-                  hoverFilm.poster_url ||
-                  getFullImageUrl(hoverFilmIndex)
+                hoverFilm.preview_backdrop || hoverFilm.card_poster
               )})`,
             }}
           >
@@ -376,21 +477,43 @@ export default function FilmListByCountry() {
                 <h5 className="preview-name">{hoverFilm.name}</h5>
                 <div className="preview-origin">{hoverFilm.origin_name}</div>
                 <div className="preview-meta">
-                  <span className="preview-tag">{hoverFilm.quality || "N/A"}</span>
+                  <span className="preview-tag">
+                    {hoverFilm.quality || "N/A"}
+                  </span>
                   <span className="preview-tag">{hoverFilm.lang || "N/A"}</span>
                 </div>
                 <div className="preview-actions">
-                  <Link to={`/chi-tiet/${hoverFilm.slug}`} className="btn-watch">▶ Xem ngay</Link>
-                  <Link to={`/chi-tiet/${hoverFilm.slug}`} className="btn-detail">Chi tiết</Link>
+                  <Link
+                    to={`/chi-tiet/${hoverFilm.slug}`}
+                    state={{ sourceName: "NC" }}
+                    className="btn-watch"
+                  >
+                    ▶ Xem ngay
+                  </Link>
+                  <Link
+                    to={`/chi-tiet/${hoverFilm.slug}`}
+                    state={{ sourceName: "NC" }}
+                    className="btn-detail"
+                  >
+                    Chi tiết
+                  </Link>
                 </div>
               </div>
 
               {/* RIGHT */}
               <div className="preview-right">
-                <div className="preview-box blue"><b>Chất lượng:</b> {hoverFilm.quality || "N/A"}</div>
-                <div className="preview-box yellow"><b>Số tập:</b> {hoverFilm.episode_current || "N/A"}</div>
-                <div className="preview-box green"><b>Thời lượng:</b> {hoverFilm.time || "N/A"}</div>
-                <div className="preview-box blue"><b>Ngôn ngữ:</b> {hoverFilm.lang || "N/A"}</div>
+                <div className="preview-box blue">
+                  <b>Chất lượng:</b> {hoverFilm.quality || "N/A"}
+                </div>
+                <div className="preview-box yellow">
+                  <b>Số tập:</b> {formatEpisodeBadge(hoverFilm)}
+                </div>
+                <div className="preview-box green">
+                  <b>Thời lượng:</b> {hoverFilm.time || "N/A"}
+                </div>
+                <div className="preview-box blue">
+                  <b>Ngôn ngữ:</b> {hoverFilm.lang || "N/A"}
+                </div>
               </div>
             </div>
           </div>

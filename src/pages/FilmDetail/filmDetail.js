@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { Helmet } from "react-helmet-async";
 import Swal from "sweetalert2";
 import { useFavoriteToggle } from "../../hooks/useFavorites";
+import { getPageCache, setPageCache, deletePageCache } from "../../utils/pageCache";
 import "./style.scss";
 
 // TỪ ĐIỂN ĐỂ ĐỒNG BỘ TÊN SERVER VỚI TRANG XEM PHIM
@@ -42,11 +43,17 @@ export default function MovieDetail() {
   const isRefreshParam =
     new URLSearchParams(location.search).get("refresh") === "true";
 
-  const [movie, setMovie] = useState(null);
-  const [sources, setSources] = useState([]);
+  const detailCacheKey = slug ? `movie-detail:${slug}` : "";
+  const initialCachedDetail =
+    !isRefreshParam && detailCacheKey ? getPageCache(detailCacheKey) : null;
+
+  const [movie, setMovie] = useState(() => initialCachedDetail?.movie || null);
+  const [sources, setSources] = useState(() => initialCachedDetail?.sources || []);
   const [currentServer, setCurrentServer] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [imgConfig, setImgConfig] = useState({ poster: "", thumb: "" });
+  const [loading, setLoading] = useState(() => !initialCachedDetail);
+  const [imgConfig, setImgConfig] = useState(
+    () => initialCachedDetail?.imgConfig || { poster: "", thumb: "" }
+  );
 
   // State tìm kiếm & sắp xếp tập
   const [searchEpisode, setSearchEpisode] = useState("");
@@ -60,11 +67,26 @@ export default function MovieDetail() {
 
   const fetchMovieDetail = useCallback(
     async (forceRefresh = false) => {
+      const shouldRefresh = forceRefresh || isRefreshParam;
+
+      if (!shouldRefresh && detailCacheKey) {
+        const cached = getPageCache(detailCacheKey);
+        if (cached) {
+          setMovie(cached.movie);
+          setSources(cached.sources);
+          setImgConfig(cached.imgConfig);
+          setCurrentServer(0);
+          setLoading(false);
+          return;
+        }
+      } else if (shouldRefresh && detailCacheKey) {
+        deletePageCache(detailCacheKey);
+      }
+
       setLoading(true);
       setCurrentServer(0);
       try {
         const baseUrl = `${process.env.REACT_APP_SERVER_API_URL}/movie-detail/${slug}`;
-        const shouldRefresh = forceRefresh || isRefreshParam;
         const firstUrl = shouldRefresh ? `${baseUrl}?refresh=true` : baseUrl;
 
         let res = await fetch(firstUrl);
@@ -139,15 +161,24 @@ export default function MovieDetail() {
         if (!p) p = t;
         if (!t) t = p;
 
-        setImgConfig({ poster: p, thumb: t });
+        const nextImgConfig = { poster: p, thumb: t };
+        setImgConfig(nextImgConfig);
         setSources(epList);
+
+        if (detailCacheKey && Object.keys(m).length > 0 && epList.length > 0) {
+          setPageCache(
+            detailCacheKey,
+            { movie: m, sources: epList, imgConfig: nextImgConfig },
+            3 * 60 * 1000
+          );
+        }
       } catch (err) {
         console.error("Lỗi fetch chi tiết phim:", err);
       } finally {
         setLoading(false);
       }
     },
-    [slug, isRefreshParam, sourceFromSearch]
+    [slug, isRefreshParam, sourceFromSearch, detailCacheKey]
   );
 
   useEffect(() => {

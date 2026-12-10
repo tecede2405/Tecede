@@ -241,85 +241,12 @@
   }
 }
 
-/* ===== BADGE PREMIUM CHO TAB TECEDE YT (VÀNG + KÍNH SHINE) ===== */
-.badge-premium-shine {
-  margin-left: auto;
-  position: relative;
-  top: -10px; /* Đưa badge lên cao hơn */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 2.5px 22px; /* Kéo dài bề ngang thêm cho thanh thoát, thon dài */
-  min-width: 80px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: linear-gradient(135deg, rgba(234, 179, 8, 0.22) 0%, rgba(161, 98, 7, 0.12) 50%, rgba(234, 179, 8, 0.28) 100%);
-  border: 1px solid rgba(250, 204, 21, 0.55);
-  box-shadow: 0 0 10px rgba(234, 179, 8, 0.22), inset 0 0 6px rgba(234, 179, 8, 0.12);
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 2;
-  transition: all 0.25s ease;
-
-  .badge-crown-icon {
-    font-size: 9.5px;
-    color: #facc15;
-    filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.9));
-    animation: crown-badge-bob 2.2s infinite ease-in-out;
-    flex-shrink: 0;
-  }
-
-  .badge-premium-text {
-    font-size: 8.5px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    background: linear-gradient(90deg, #ffffff 0%, #fef08a 45%, #facc15 75%, #ffffff 100%);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: text-shimmer 3s linear infinite;
-    white-space: nowrap;
-  }
-
-  /* HIỆU ỨNG BÓNG KÍNH SHINE CHẠY LIÊN TỤC */
-  .badge-shine-effect {
-    position: absolute;
-    top: 0;
-    left: -120%;
-    width: 60%;
-    height: 100%;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.15) 25%,
-      rgba(255, 255, 255, 0.9) 50%,
-      rgba(255, 255, 255, 0.15) 75%,
-      transparent 100%
-    );
-    transform: skewX(-25deg);
-    animation: badge-glass-shine 2.8s infinite ease-in-out;
-    pointer-events: none;
-  }
-}
-
-
 @keyframes badge-glass-shine {
   0% {
     left: -120%;
   }
   38%, 100% {
     left: 170%;
-  }
-}
-
-@keyframes crown-badge-bob {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1px) rotate(4deg);
   }
 }
 
@@ -758,8 +685,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 2px 8px;
+  padding: 2.5px 14px;
+  min-width: 46px;
   box-sizing: border-box;
   border-radius: 999px;
   background: linear-gradient(135deg, #dc2626 0%, #ef4444 60%, #f43f5e 100%);
@@ -770,15 +697,6 @@
   animation: pulseHot 2s infinite;
   z-index: 2;
   flex-shrink: 0;
-
-  .badge-new-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background-color: #ffffff;
-    box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
-    flex-shrink: 0;
-  }
 
   .badge-new-text {
     font-size: 8.5px;

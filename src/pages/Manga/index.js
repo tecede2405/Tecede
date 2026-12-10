@@ -26,6 +26,7 @@ import {
   FaCrown,
 } from "react-icons/fa";
 import { fetchStories, fetchGenres, getCoverUrl } from "../../utils/truyenApi";
+import { getPageCache, setPageCache } from "../../utils/pageCache";
 import "./style.scss";
 
 // Hàm hiển thị thời gian tương đối
@@ -88,13 +89,25 @@ export default function Manga() {
   // Lịch sử đọc truyện từ localStorage
   const [readingHistory, setReadingHistory] = useState([]);
 
-  // Dữ liệu
-  const [trendingStories, setTrendingStories] = useState([]);
-  const [stories, setStories] = useState([]);
-  const [genresList, setGenresList] = useState([]);
-  const [meta, setMeta] = useState({ page: 1, perPage: 24, total: 0, totalPages: 1 });
-  const [loading, setLoading] = useState(true);
-  const [trendingLoading, setTrendingLoading] = useState(true);
+  const genresCacheKey = "manga:genres";
+  const trendingCacheKey = `manga:trending:${selectedType}`;
+  const listCacheKey = `manga:list:${selectedType}:${selectedSort}:${selectedStatus}:${selectedGenre}:p${currentPage}`;
+
+  const initialGenres = getPageCache(genresCacheKey);
+  const initialTrending = selectedType !== "history" ? getPageCache(trendingCacheKey) : null;
+  const initialList = selectedType !== "history" ? getPageCache(listCacheKey) : null;
+
+  // Dữ liệu (khởi tạo đồng bộ từ cache để bấm Back không bị nháy skeleton)
+  const [trendingStories, setTrendingStories] = useState(() => initialTrending || []);
+  const [stories, setStories] = useState(() => initialList?.data || []);
+  const [genresList, setGenresList] = useState(() => initialGenres || []);
+  const [meta, setMeta] = useState(
+    () => initialList?.meta || { page: 1, perPage: 24, total: 0, totalPages: 1 }
+  );
+  const [loading, setLoading] = useState(() => selectedType !== "history" && !initialList);
+  const [trendingLoading, setTrendingLoading] = useState(
+    () => selectedType !== "history" && !initialTrending
+  );
 
   const listRef = useRef(null);
   const homeHistorySwiperRef = useRef(null);
@@ -108,9 +121,18 @@ export default function Manga() {
     } catch (e) {}
   }, [searchParams]);
 
-  // Tải danh sách thể loại sạch (1 lần khi mount)
+  // Tải danh sách thể loại sạch (có cache 30 phút)
   useEffect(() => {
-    fetchGenres().then((data) => setGenresList(data || []));
+    const cachedGenres = getPageCache(genresCacheKey);
+    if (cachedGenres) {
+      setGenresList(cachedGenres);
+      return;
+    }
+    fetchGenres().then((data) => {
+      const list = data || [];
+      if (list.length > 0) setPageCache(genresCacheKey, list, 30 * 60 * 1000);
+      setGenresList(list);
+    });
   }, []);
 
   // Tải lịch sử đọc từ localStorage
@@ -157,9 +179,16 @@ export default function Manga() {
     }
   };
 
-  // Tải top truyện thịnh hành theo selectedType
+  // Tải top truyện thịnh hành theo selectedType (có LRU cache)
   useEffect(() => {
     if (selectedType === "history") return;
+    const cachedTrending = getPageCache(trendingCacheKey);
+    if (cachedTrending) {
+      setTrendingStories(cachedTrending);
+      setTrendingLoading(false);
+      return;
+    }
+    let active = true;
     setTrendingLoading(true);
     fetchStories({
       type: selectedType,
@@ -168,14 +197,29 @@ export default function Manga() {
       page: 1,
     })
       .then((res) => {
-        setTrendingStories(res?.data || []);
+        if (!active) return;
+        const list = res?.data || [];
+        if (list.length > 0) setPageCache(trendingCacheKey, list);
+        setTrendingStories(list);
       })
-      .finally(() => setTrendingLoading(false));
-  }, [selectedType]);
+      .finally(() => {
+        if (active) setTrendingLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedType, trendingCacheKey]);
 
-  // Tải danh sách truyện theo bộ lọc và phân trang
+  // Tải danh sách truyện theo bộ lọc và phân trang (có LRU cache)
   const loadStories = useCallback(() => {
     if (selectedType === "history") return;
+    const cachedList = getPageCache(listCacheKey);
+    if (cachedList) {
+      setStories(cachedList.data || []);
+      if (cachedList.meta) setMeta(cachedList.meta);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     fetchStories({
       type: selectedType,
@@ -186,11 +230,16 @@ export default function Manga() {
       perPage: 24,
     })
       .then((res) => {
-        setStories(res?.data || []);
+        const list = res?.data || [];
+        const nextMeta = res?.meta || { page: currentPage, perPage: 24, total: list.length, totalPages: 1 };
+        if (list.length > 0) {
+          setPageCache(listCacheKey, { data: list, meta: nextMeta });
+        }
+        setStories(list);
         if (res?.meta) setMeta(res.meta);
       })
       .finally(() => setLoading(false));
-  }, [selectedType, selectedSort, selectedStatus, selectedGenre, currentPage]);
+  }, [selectedType, selectedSort, selectedStatus, selectedGenre, currentPage, listCacheKey]);
 
   useEffect(() => {
     loadStories();

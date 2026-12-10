@@ -10,7 +10,9 @@ export default function LatestMovies() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  const filmApiUrl = process.env.REACT_APP_FILM_API_URL || "https://phimapi.com";
+  const filmApiUrl = (
+    process.env.REACT_APP_FILM_API_URL_3 || "https://phim.nguonc.com"
+  ).replace(/\/+$/, "");
 
   useEffect(() => {
     let isMounted = true;
@@ -18,25 +20,32 @@ export default function LatestMovies() {
       setLoading(true);
       try {
         const res = await fetch(
-          `${filmApiUrl}/danh-sach/phim-moi-cap-nhat?page=${currentPage}`
+          `${filmApiUrl}/api/films/phim-moi-cap-nhat?page=${currentPage}`
         );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
         if (!isMounted) return;
 
-        const items = data.items || [];
+        const items = Array.isArray(data?.items) ? data.items : [];
         setMovies(items);
 
-        // Xử lý phân trang
-        if (data.pagination && data.pagination.totalPages) {
-          setTotalPages(data.pagination.totalPages);
-        } else if (data.totalItems && data.totalItemsPerPage) {
-          setTotalPages(Math.ceil(data.totalItems / data.totalItemsPerPage));
+        // Xử lý phân trang của Nguồn C (data.paginate)
+        const paginate = data?.paginate;
+        if (paginate?.total_page) {
+          setTotalPages(Number(paginate.total_page) || 1);
+        } else if (paginate?.total_items && paginate?.items_per_page) {
+          setTotalPages(
+            Math.ceil(Number(paginate.total_items) / Number(paginate.items_per_page))
+          );
+        } else if (data?.pagination?.totalPages) {
+          setTotalPages(Number(data.pagination.totalPages) || 1);
         } else {
           setTotalPages(items.length > 0 ? currentPage : 1);
         }
       } catch (err) {
-        console.error("Lỗi tải phim mới cập nhật:", err);
+        console.error("Lỗi tải phim mới cập nhật (Nguồn C):", err);
+        if (isMounted) setMovies([]);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -62,8 +71,21 @@ export default function LatestMovies() {
     if (!url || typeof url !== "string") return "";
     const cleanUrl = url.trim();
     if (!cleanUrl) return "";
-    if (cleanUrl.startsWith("http")) return cleanUrl;
-    return `https://phimimg.com/${cleanUrl.startsWith("/") ? cleanUrl.slice(1) : cleanUrl}`;
+    if (cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://")) {
+      return cleanUrl;
+    }
+    if (cleanUrl.startsWith("//")) return `https:${cleanUrl}`;
+    return `${filmApiUrl}/${cleanUrl.startsWith("/") ? cleanUrl.slice(1) : cleanUrl}`;
+  };
+
+  const getModifiedTimeAgo = (modified) => {
+    const raw = typeof modified === "string" ? modified : modified?.time;
+    if (!raw) return "";
+    const parsed = new Date(raw);
+    if (!isNaN(parsed.getTime())) {
+      return formatTimeAgo(parsed);
+    }
+    return formatTimeAgo(raw);
   };
 
   return (
@@ -97,7 +119,11 @@ export default function LatestMovies() {
       {!loading && (
         <div className="movie-compact-list">
           {movies.map((movie) => {
-            let status = (movie.episode_current || "").trim();
+            let status = (
+              movie.current_episode ||
+              movie.episode_current ||
+              ""
+            ).trim();
             if (!status) {
               status =
                 movie.tmdb?.type === "tv" && movie.tmdb?.season
@@ -111,15 +137,23 @@ export default function LatestMovies() {
               status.toLowerCase().includes("hoàn tất") ||
               !/\d/.test(status);
 
-            const poster = getPoster(movie.poster_url || movie.thumb_url);
-            const timeAgo = formatTimeAgo(movie.modified?.time);
+            // Nguồn C dùng thumb_url (ưu tiên bản webp) làm poster đứng
+            const poster = getPoster(
+              movie.thumb_url_webp ||
+                movie.thumb_url ||
+                movie.poster_url_webp ||
+                movie.poster_url
+            );
+            const originName = movie.original_name || movie.origin_name || movie.name;
+            const timeAgo = getModifiedTimeAgo(movie.modified);
 
             return (
               <Link
-                key={movie._id || movie.slug}
+                key={movie.slug || movie.id || movie._id}
                 to={`/chi-tiet/${movie.slug}`}
+                state={{ sourceName: "NC" }}
                 className="movie-compact-card"
-                title={`${movie.name} (${movie.origin_name})`}
+                title={`${movie.name}${originName && originName !== movie.name ? ` (${originName})` : ""}`}
               >
                 {/* POSTER / THUMBNAIL */}
                 <div className="compact-thumb-wrap">
@@ -127,10 +161,12 @@ export default function LatestMovies() {
                     src={poster}
                     alt={movie.name}
                     loading="lazy"
+                    decoding="async"
                     className="compact-thumb-img"
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = "https://phimimg.com/uploads/movies/placeholder.jpg";
+                      e.target.src =
+                        "https://placehold.co/128x184/18181b/ffffff?text=Tecede";
                     }}
                   />
                 </div>
@@ -140,7 +176,7 @@ export default function LatestMovies() {
                   <h4 className="compact-title">{movie.name}</h4>
 
                   <p className="compact-origin">
-                    {movie.origin_name || movie.name}
+                    {originName}
                     {movie.year ? ` • ${movie.year}` : ""}
                   </p>
 
