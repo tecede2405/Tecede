@@ -16,15 +16,21 @@ import { Helmet } from "react-helmet-async";
 import Swal from "sweetalert2";
 import "./style.scss";
 
-const TV_CODE = "9698929";
-const SHORT_URL = "https://aftv.news/9698929";
-const DESTINATION_URL = "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.1.apk";
+const TV_CODE = "1954310";
+const SHORT_URL = "https://aftv.news/1954310";
+const DESTINATION_URL = "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.2.apk";
 const APP_SCREENSHOT = "https://i.ibb.co/WWshyKxG/Anh-chup-man-hinh-2026-07-27-143100.webp";
 
 const APP_VERSIONS = [
   {
-    version: "TecedeTV v2.0.1",
+    version: "TecedeTV v2.0.2",
     isLatest: true,
+    code: "1954310",
+    apkUrl: "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.2.apk",
+  },
+  {
+    version: "TecedeTV v2.0.1",
+    isLatest: false,
     code: "9698929",
     apkUrl: "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.1.apk",
   },
@@ -87,9 +93,9 @@ export default function DownloadAppTV() {
       title: "Tải TecedeTV cho Android TV",
       html: `
         <div style="font-size: 14px; color: #cbd5e1; text-align: left; line-height: 1.6;">
-          <p><strong>Phiên bản:</strong> TecedeTV v2.0.1</p>
+          <p><strong>Phiên bản:</strong> TecedeTV v2.0.2</p>
           <p><strong>Dung lượng:</strong> ~25 MB</p>
-          <p><strong>Tệp cài đặt:</strong> <code style="color: #38bdf8;">TecedeTV-V2.0.1.apk</code></p>
+          <p><strong>Tệp cài đặt:</strong> <code style="color: #38bdf8;">TecedeTV-V2.0.2.apk</code></p>
           <p style="margin-top: 10px; color: #94a3b8; font-size: 13px;">Bạn sẽ được tải trực tiếp tệp APK cài đặt an toàn.</p>
         </div>
       `,
@@ -115,7 +121,7 @@ export default function DownloadAppTV() {
         <title>Tải TecedeTV - Ứng dụng xem phim chuyên biệt cho Android TV & Smart TV</title>
         <meta 
           name="description" 
-          content="Cài đặt TecedeTV trên Android TV qua ứng dụng Downloader với mã 9698929 hoặc tải trực tiếp file APK mượt mà, chất lượng cao, tối ưu Remote." 
+          content={`Cài đặt TecedeTV trên Android TV qua ứng dụng Downloader với mã ${TV_CODE} hoặc tải trực tiếp file APK mượt mà, chất lượng cao, tối ưu Remote.`} 
         />
       </Helmet>
 
@@ -266,7 +272,7 @@ export default function DownloadAppTV() {
                 {/* PRIMARY ACTION BUTTON */}
                 <button className="btn-tv-download-main" onClick={handleDownloadClick}>
                   <FaDownload className="btn-icon" />
-                  <span>Tải TecedeTV APK (v2.0.1)</span>
+                  <span>Tải TecedeTV APK (v2.0.2)</span>
                 </button>
 
               </div>
