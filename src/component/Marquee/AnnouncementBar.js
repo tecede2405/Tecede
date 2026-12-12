@@ -1,152 +1,135 @@
-import React, { memo, useMemo, useState } from "react";
+import React, { memo, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import {
-  FaHeart,
-  FaFeatherAlt,
-  FaChevronRight,
-  FaClock,
-} from "react-icons/fa";
-import { useFarewell } from "../../context/FarewellContext";
-import { getInitialChar } from "../../services/farewellApi";
+import { useDonates } from "../../context/DonateContext";
+import { FaHeart, FaCrown, FaDonate, FaCoins } from "react-icons/fa";
 import "./AnnouncementBar.scss";
 
-// Giới hạn số lời nhắn mới nhất chạy trên thanh marquee để tránh layer GPU quá dài gây lag
-// (Badge vẫn hiển thị tổng số thực tế, bấm "Xem tất cả" để xem toàn bộ)
-const MAX_MARQUEE_ITEMS = 15;
-
-const MarqueeAvatar = memo(function MarqueeAvatar({ avatar, name }) {
-  const [failed, setFailed] = useState(false);
-
-  if (avatar && !failed) {
-    return (
-      <span className="announcementItem__avatar-ring announcementItem__avatar-ring--img">
-        <img
-          src={avatar}
-          alt={name}
-          width="20"
-          height="20"
-          decoding="async"
-          onError={() => setFailed(true)}
-        />
-      </span>
-    );
+// Chuyển đổi thời gian sang giờ Việt Nam (UTC+7) để lấy tháng và năm
+const getVietnamMonthYear = (dateInput) => {
+  if (!dateInput) return null;
+  let date;
+  if (dateInput instanceof Date) {
+    date = dateInput;
+  } else if (typeof dateInput === "number") {
+    date = new Date(dateInput);
+  } else if (typeof dateInput === "string") {
+    const raw = dateInput.trim();
+    if (!raw) return null;
+    const hasTz = raw.endsWith("Z") || /[+-]\d{2}(:?\d{2})?$/.test(raw);
+    const isoString = hasTz ? raw : raw.replace(" ", "T") + "Z";
+    date = new Date(isoString);
+    if (isNaN(date.getTime())) {
+      date = new Date(raw.replace(" ", "T"));
+    }
+  } else {
+    date = new Date(dateInput);
   }
 
-  return (
-    <span className="announcementItem__avatar-ring">
-      <span className="announcementItem__avatar-initial">
-        {getInitialChar(name)}
-      </span>
-    </span>
-  );
-});
+  if (!date || isNaN(date.getTime())) return null;
+
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "numeric",
+  });
+  const parts = formatter.formatToParts(date);
+  const month = parseInt(parts.find((p) => p.type === "month")?.value, 10);
+  const year = parseInt(parts.find((p) => p.type === "year")?.value, 10);
+
+  return { month, year };
+};
 
 function AnnouncementBar() {
-  const { items, total, loading, hasLoaded } = useFarewell();
-  const isInitialLoading = loading && !hasLoaded;
+  const { donates, ensureLoaded } = useDonates();
 
-  const recentItems = useMemo(() => {
-    if (!Array.isArray(items) || items.length === 0) return [];
-    return items.slice(0, MAX_MARQUEE_ITEMS).map((item) => ({
-      id: item.id,
-      avatar: item.avatar,
-      authorName: item.display_name || "Thành viên",
-      knownSince: item.known_since || "",
-      rawMessage: item.message || "",
-      singleLineMsg: String(item.message || "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    }));
-  }, [items]);
+  useEffect(() => {
+    ensureLoaded?.();
+  }, [ensureLoaded]);
 
-  // Nhân bản mảng (số chẵn) để vòng lặp translate3d(-50%, 0, 0) chạy vô tận mượt mà
+  const currentVnDate = useMemo(() => getVietnamMonthYear(new Date()), []);
+  const currentMonth = currentVnDate?.month || new Date().getMonth() + 1;
+
+  // Lọc danh sách donate theo tháng và năm hiện tại theo giờ Việt Nam
+  const currentMonthDonates = useMemo(() => {
+    if (!Array.isArray(donates) || donates.length === 0) return [];
+    const nowVn = getVietnamMonthYear(new Date());
+    if (!nowVn) return [];
+
+    return donates.filter((item) => {
+      if (!item.created_at) return false;
+      const itemVn = getVietnamMonthYear(item.created_at);
+      if (!itemVn) return false;
+      return itemVn.month === nowVn.month && itemVn.year === nowVn.year;
+    });
+  }, [donates]);
+
+  const formatMoney = (money) => `${Number(money || 0).toLocaleString("vi-VN")}đ`;
+
+  // Sắp xếp theo số tiền ủng hộ nhiều nhất
+  const donateItems = useMemo(() => {
+    return [...currentMonthDonates].sort((a, b) => (b.amount || 0) - (a.amount || 0));
+  }, [currentMonthDonates]);
+
+  // Nhân đôi mảng để tạo vòng lặp vô tận mượt mà khi có data
   const loopList = useMemo(() => {
-    if (recentItems.length === 0) return [];
-    let copies = 2;
-    if (recentItems.length === 1) copies = 6;
-    else if (recentItems.length <= 3) copies = 4;
-
-    const result = [];
-    for (let i = 0; i < copies; i += 1) {
-      result.push(...recentItems);
+    if (donateItems.length === 0) return [];
+    if (donateItems.length < 5) {
+      return [...donateItems, ...donateItems, ...donateItems, ...donateItems];
     }
-    return result;
-  }, [recentItems]);
+    return [...donateItems, ...donateItems];
+  }, [donateItems]);
 
-  const trackDuration = useMemo(() => {
-    if (loopList.length === 0) return 30;
-    return Math.max(28, Math.round(loopList.length * 4.2));
-  }, [loopList.length]);
-
-  const emptyLoopList = useMemo(() => Array.from({ length: 8 }), []);
+  // Danh sách lặp vô tận khi chưa có ai donate trong tháng
+  const emptyLoopList = useMemo(() => {
+    return Array.from({ length: 20 });
+  }, []);
 
   return (
     <div className="announcementBar announcementBar--gold">
       <div className="announcementBar__badge">
-        <FaFeatherAlt className="announcementBar__badge-icon" />
-        <span className="badge-text-full">
-          Lời nhắn{total > 0 ? ` (${total})` : ""}
-        </span>
-        <span className="badge-text-short">
-          Lời nhắn{total > 0 ? ` (${total})` : ""}
-        </span>
+        <FaCrown className="announcementBar__badge-icon" />
+        <span className="badge-text-full">Danh sách donate tháng {currentMonth}</span>
+        <span className="badge-text-short">Donate T.{currentMonth}</span>
       </div>
 
-      <div className="announcementBar__viewport">
-        {recentItems.length === 0 ? (
-          <div className="announcementTrack" style={{ animationDuration: "30s" }}>
-            {emptyLoopList.map((_, index) => (
-              <Link
-                to="/loi-nhan"
-                className="announcementItem announcementItem--empty"
-                key={`empty-${index}`}
-              >
-                <span className="announcementItem__avatar-ring">
-                  <FaHeart className="announcementItem__heart" />
+      {donateItems.length === 0 ? (
+        <div className="announcementTrack">
+          {emptyLoopList.map((_, index) => (
+            <div className="announcementItem announcementItem--empty" key={`empty-${index}`}>
+              <span className="announcementItem__avatar-ring">
+                <FaHeart className="announcementItem__heart" />
+              </span>
+              <span className="announcementItem__name">Chưa có ai donate trong tháng này</span>
+              <span className="announcementItem__dot">•</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="announcementTrack">
+          {loopList.map((item, index) => (
+            <div className="announcementItem" key={`${item.id || item.nickname || index}-${index}`}>
+              <span className="announcementItem__avatar-ring">
+                <FaHeart className="announcementItem__heart" />
+              </span>
+              <span className="announcementItem__name">{item.nickname || item.name || "Ẩn danh"}</span>
+              <span className="announcementItem__amount">
+                <FaCoins className="announcementItem__coins" />
+                +{formatMoney(item.amount)}
+              </span>
+              {item.message && (
+                <span className="announcementItem__msg" title={item.message}>
+                  "{item.message}"
                 </span>
-                <span className="announcementItem__name">
-                  {isInitialLoading
-                    ? "Đang tải lời nhắn từ cộng đồng..."
-                    : "Chưa có lời nhắn nào — Hãy để lại lời nhắn gửi Admin nhé!"}
-                </span>
-                <span className="announcementItem__dot">•</span>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div
-            className="announcementTrack"
-            style={{ animationDuration: `${trackDuration}s` }}
-          >
-            {loopList.map((item, index) => (
-              <Link
-                to="/loi-nhan"
-                className="announcementItem"
-                key={`${item.id || item.authorName}-${index}`}
-              >
-                <MarqueeAvatar avatar={item.avatar} name={item.authorName} />
-                <span className="announcementItem__name">{item.authorName}</span>
-                {item.knownSince && (
-                  <span className="announcementItem__since">
-                    <FaClock className="announcementItem__since-icon" />
-                    {item.knownSince}
-                  </span>
-                )}
-                {item.singleLineMsg && (
-                  <span className="announcementItem__msg" title={item.rawMessage}>
-                    "{item.singleLineMsg}"
-                  </span>
-                )}
-                <span className="announcementItem__dot">•</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+              )}
+              <span className="announcementItem__dot">•</span>
+            </div>
+          ))}
+        </div>
+      )}
 
-      <Link to="/loi-nhan" className="announcementBar__action">
-        <span>Xem tất cả</span>
-        <FaChevronRight />
+      <Link to="/ung-ho" className="announcementBar__action" title="Tham gia ủng hộ website">
+        <FaDonate />
+        <span>Ủng hộ</span>
       </Link>
     </div>
   );

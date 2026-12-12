@@ -10,7 +10,6 @@ import { TecedeYtPlayerProvider } from "./context/TecedeYtPlayerContext";
 import TecedeYtMiniPlayer from "./pages/YouTubePremium/components/TecedeYtMiniPlayer";
 import { subscribeUser } from "./utils/pushNotification";
 import { lazyWithRetry, ChunkErrorBoundary } from "./utils/lazyWithRetry";
-import SiteNoticeModal from "./component/SiteNoticeModal/index";
 
 // Lazy-loaded pages với tự động retry & reload an toàn khi rớt mạng hoặc có bản deploy mới
 // Music
@@ -239,9 +238,6 @@ function App() {
 
             {/* Cửa sổ video TecedeYT Mini thu nhỏ nổi góc phải */}
             <TecedeYtMiniPlayer />
-
-            {/* Popup thông báo quan trọng khi vừa truy cập web */}
-            <SiteNoticeModal />
           </div>
         </div>
       )}

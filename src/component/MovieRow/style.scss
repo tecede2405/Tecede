@@ -702,51 +702,65 @@
   }
 
   .mobile-meta {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
+    display: inline-flex;
+    align-items: stretch;
     justify-content: center;
-    align-items: center;
+    flex-wrap: nowrap;
+    max-width: 92%;
+    margin: 0 auto 16px;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(15, 23, 42, 0.86);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    &:empty {
+      display: none;
+    }
 
     .meta-tag {
       font-size: 11px;
       font-weight: 700;
-      padding: 5px 14px;
-      border-radius: 3px;
-      transform: skewX(-18deg);
+      padding: 6px 13px;
+      border-radius: 0;
+      transform: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 5px;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.25px;
       line-height: 1;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-      transition: transform 0.25s ease, filter 0.25s ease;
+      white-space: nowrap;
+      min-width: 0;
 
-      > * {
-        transform: skewX(18deg);
+      & + .meta-tag {
+        border-left: 1px solid rgba(255, 255, 255, 0.14);
       }
 
       &.episode-tag {
-        background: linear-gradient(135deg, #dc2626 0%, #f87171 55%, #ffffff 100%);
-        color: #450a0a;
-        box-shadow: 0 2px 8px rgba(220, 38, 38, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+        background: linear-gradient(135deg, rgba(220, 38, 38, 0.24), rgba(153, 27, 27, 0.14));
+        color: #fca5a5;
 
         .tag-icon {
-          color: #450a0a;
+          color: #f87171;
           font-size: 11px;
+          flex-shrink: 0;
+        }
+
+        span {
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
       }
 
-       &.lang-tag {
-        background: linear-gradient(135deg, #2563eb 0%, #60a5fa 55%, #ffffff 100%);
-        color: #082f49;
-        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      &.lang-tag {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(30, 64, 175, 0.14));
+        color: #93c5fd;
+        flex-shrink: 0;
 
         .tag-cc-icon {
           font-size: 12px;
-          color: #082f49;
+          color: #60a5fa;
           flex-shrink: 0;
           display: block;
         }
@@ -757,10 +771,9 @@
       }
 
       &.quality-tag {
-        background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(236, 72, 153, 0.25));
-        border: 1px solid rgba(168, 85, 247, 0.65);
+        background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.14));
         color: #f5d0fe;
-        box-shadow: 0 0 16px rgba(168, 85, 247, 0.35);
+        flex-shrink: 0;
       }
     }
   }
