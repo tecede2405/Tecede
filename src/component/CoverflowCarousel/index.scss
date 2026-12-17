@@ -2,20 +2,22 @@
   width: 100%;
   overflow: hidden;
   padding: 0 12px;
-}
+  contain: layout paint style;
 
-.swiper {
-  padding: 12px 0 32px;
-}
+  .swiper {
+    padding: 12px 0 32px;
+    touch-action: pan-y;
+  }
 
-.swiper-slide {
-  display: flex;
-  justify-content: center;
-  
-}
-.film-carousel {
-  .swiper-button-prev,
-  .swiper-button-next {
-    display: none !important;
+  .swiper-wrapper {
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+
+  .swiper-slide {
+    display: flex;
+    justify-content: center;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
   }
 }

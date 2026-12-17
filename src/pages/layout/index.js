@@ -426,46 +426,99 @@ function Layout() {
 
       {!isAdminPage && (
         <footer className="footer-custom">
-          <div
-            className="row text-start gy-4 p-3"
-            style={{ maxWidth: "100vw", margin: 0 }}
-          >
-            <div className="col-12 col-md-4 col-sm-5 footer-brand-section">
-              <img
-                src="https://i.ibb.co/C3PLG9T9/2c06afde0ebca0c687b0d3add5f4b1f2.webp"
-                alt="logo-footer"
-                className="footer-logo mb-3"
-              />
-              <p className="footer-desc">
-                Tecede - Website xem phim miễn phí lỏ nhất Việt Nam.
-              </p>
+          <div className="footer-container">
+            <div className="footer-grid">
+              {/* Cột 1: Thương hiệu */}
+              <div className="footer-brand-section">
+                <NavLink to="/" className="footer-logo-link">
+                  <img
+                    src="https://i.ibb.co/C3PLG9T9/2c06afde0ebca0c687b0d3add5f4b1f2.webp"
+                    alt="logo-footer"
+                    className="footer-logo"
+                  />
+                </NavLink>
+                <p className="footer-desc">
+                  Tecede - Website xem phim miễn phí lỏ nhất Việt Nam.
+                </p>
+                <div className="footer-tags">
+                  <span className="footer-tag">
+                    <FaHashtag /> tecede
+                  </span>
+                  <span className="footer-tag">
+                    <FaHashtag /> tecedeblog
+                  </span>
+                </div>
+              </div>
+
+              {/* Cột 2: Khám phá */}
+              <div className="footer-col footer-col--explore">
+                <h6 className="footer-subtitle">Khám phá</h6>
+                <ul className="footer-list">
+                  <li>
+                    <NavLink to="/">Trang chủ</NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/truyen">Đọc truyện</NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/music">Nghe nhạc</NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/tecede-yt">TecedeYT</NavLink>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Cột 3: Tiện ích & Liên kết */}
+              <div className="footer-col">
+                <h6 className="footer-subtitle">Liên kết</h6>
+                <ul className="footer-list">
+                  <li>
+                    <NavLink to="/tai-app">Tải ứng dụng</NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/tai-app-tv">App Android TV</NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/ung-ho">Ủng hộ web</NavLink>
+                  </li>
+                  <li>
+                    <a href="/sitemap.xml">Sitemap</a>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Cột 4: Liên hệ hỗ trợ */}
+              <div className="footer-col">
+                <h6 className="footer-subtitle">Liên hệ hỗ trợ</h6>
+                <ul className="footer-list footer-contact-list">
+                  <li>
+                    <span className="footer-contact-icon">
+                      <FaPhoneVolume />
+                    </span>
+                    <span>+84 3x4 5x7 xxx</span>
+                  </li>
+                  <li>
+                    <a
+                      href="mailto:erenjeager6753@gmail.com"
+                      className="footer-contact-link"
+                    >
+                      <span className="footer-contact-icon">
+                        <FaEnvelope />
+                      </span>
+                      <span>erenjeager6753@gmail.com</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
             </div>
-            <div className="col-12 col-md-4 col-sm-5">
-              <h6 className="footer-subtitle">Liên hệ hỗ trợ</h6>
-              <ul className="footer-list">
-                <li>
-                  <FaPhoneVolume className="me-2 text-purple" /> +84 3x4 5x7 xxx
-                </li>
-                <li>
-                  <FaEnvelope className="me-2 text-purple" />{" "}
-                  erenjeager6753@gmail.com
-                </li>
-                <li>
-                  <FaHashtag className="me-2 text-purple" /> #tecede #tecedeblog
-                </li>
-              </ul>
+
+            <div className="footer-bottom">
+              <span>© {new Date().getFullYear()} Tecede. All rights reserved.</span>
+              <span className="footer-bottom__note">
+                Xem phim • Đọc truyện • Nghe nhạc miễn phí
+              </span>
             </div>
-            <div className="col-12 col-md-4 col-sm-5">
-              <h6 className="footer-subtitle">Liên kết</h6>
-              <ul className="footer-list">
-                <li>
-                  <a href="/sitemap.xml">Sitemap</a>
-                </li>
-              </ul>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            © {new Date().getFullYear()} Tecede. All rights reserved.
           </div>
         </footer>
       )}

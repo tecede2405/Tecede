@@ -1285,6 +1285,50 @@
       }
     }
 
+    &.skeleton-mode {
+      .db-desc-skeleton {
+        display: none;
+      }
+
+      .sk-title {
+        height: 28px;
+        width: 72%;
+        margin: 0 auto 10px;
+      }
+
+      .sk-subtitle {
+        height: 16px;
+        width: 46%;
+        margin: 0 auto 16px;
+      }
+
+      .sk-tags-row {
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+
+        .sk-tag-pill {
+          width: 68px;
+          height: 24px;
+        }
+      }
+
+      .sk-grid-info {
+        width: 170px;
+        max-width: 170px;
+        height: 32px;
+        border-radius: 999px;
+        margin: 0 auto 18px;
+      }
+
+      .sk-actions {
+        width: 100%;
+        max-width: 320px;
+        height: 44px;
+        margin: 0 auto;
+      }
+    }
+
     .db-main-content {
       width: 100%;
 

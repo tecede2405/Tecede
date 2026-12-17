@@ -2,7 +2,7 @@ import FilmCarousel from "../CoverflowCarousel/index";
 import { useNavigate } from "react-router-dom";
 import { GoChevronRight } from "react-icons/go";
 import { useMovies } from "../../context/MoviesContext";
-import { FaFilm, FaClosedCaptioning, FaLayerGroup } from "react-icons/fa";
+import { FaFilm, FaClosedCaptioning } from "react-icons/fa";
 import { formatLangBadge } from "../../utils/formatLang";
 
 function HighRateFilms() {
@@ -15,11 +15,12 @@ function HighRateFilms() {
   function FilmSkeleton() {
     return (
       <div className="film-card skeleton">
-        <div className="film-card__img skeleton-img"></div>
-
-        <div className="film-card__overlay">
-          <div className="skeleton-text title"></div>
-          <div className="skeleton-text episode"></div>
+        <div className="film-card__poster">
+          <div className="film-card__img skeleton-img" />
+        </div>
+        <div className="film-card__info">
+          <div className="skeleton-text title" />
+          <div className="skeleton-text episode" />
         </div>
       </div>
     );
@@ -74,10 +75,6 @@ function HighRateFilms() {
                     className="film-card__img"
                   />
 
-                  <div className="film-card__episode">
-                    <FaLayerGroup className="film-card__episode-icon" />
-                    <span>{item.episode_current || "?"}</span>
-                  </div>
 
                   <div className="film-card__lang">
                     <FaClosedCaptioning className="film-card__lang-icon" />

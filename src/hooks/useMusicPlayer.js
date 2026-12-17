@@ -1107,6 +1107,7 @@ export default function useMusicPlayer(initialSongs) {
       setOriginalPlaylist(songs);
       setCurrentPlaylist(songs);
       setCurrentIndex(null);
+      setIsShuffle(false);
       if (Array.isArray(songs)) {
         const ytSongs = songs.filter((s) => isYouTubeSong(s));
         if (ytSongs.length > 0) {
@@ -1729,16 +1730,19 @@ export default function useMusicPlayer(initialSongs) {
     actionsRef.current.seek = seekTo;
   }, [handleNext, handlePrev, seekTo]);
 
-  const handleShufflePlaylist = useCallback(() => {
-    const nextShuffle = !isShuffle;
-    const newPlaylist = nextShuffle
-      ? shuffleArray(originalPlaylist)
-      : originalPlaylist;
-    setIsShuffle(nextShuffle);
-    if (Array.isArray(newPlaylist) && newPlaylist.length > 0) {
-      handlePlay(0, newPlaylist);
-    }
-  }, [isShuffle, originalPlaylist, handlePlay]);
+  const handleShufflePlaylist = useCallback(
+    (forceShuffle = false) => {
+      const nextShuffle = forceShuffle === true ? true : !isShuffle;
+      const newPlaylist = nextShuffle
+        ? shuffleArray(originalPlaylist)
+        : originalPlaylist;
+      setIsShuffle(nextShuffle);
+      if (Array.isArray(newPlaylist) && newPlaylist.length > 0) {
+        handlePlay(0, newPlaylist);
+      }
+    },
+    [isShuffle, originalPlaylist, handlePlay]
+  );
 
   const togglePlay = useCallback(() => {
     if (typeof navigator !== "undefined" && "audioSession" in navigator) {

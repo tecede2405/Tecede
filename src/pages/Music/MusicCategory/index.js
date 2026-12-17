@@ -1262,7 +1262,7 @@ function MusicCategory({ isPlaylistView = false }) {
 
                       <div className="album-actions d-flex align-items-center gap-3 mt-3">
                         <button
-                          onClick={handleShufflePlaylist}
+                          onClick={() => handleShufflePlaylist(true)}
                           className="btn-play-all"
                         >
                           <FaRandom className="me-2" /> Phát ngẫu nhiên

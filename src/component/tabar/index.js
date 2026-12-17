@@ -390,10 +390,6 @@ function Tabbar({ isOpen, onClose }) {
                 <FaDownload style={{ fontSize: "15px" }} />
                 <span className="tab-label">Tải app</span>
               </span>
-              <span className="badge-app-new">
-                <span className="badge-shine-effect" />
-                <span className="badge-new-text">Mới</span>
-              </span>
             </NavLink>
           </div>
 
