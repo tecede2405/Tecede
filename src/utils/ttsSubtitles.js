@@ -6,10 +6,29 @@ export const EDGE_TTS_VOICES = [
   { id: "vi-VN-NamMinhNeural", label: "Nam Minh (Nam - AI Natural)" },
 ];
 
+export const SELF_HOSTED_TTS_VOICES = [
+  { id: "vi-VN-HoaiMyNeural", label: "Hoài My (Nữ - Edge AI)" },
+  { id: "vi-VN-NamMinhNeural", label: "Nam Minh (Nam - Edge AI)" },
+  { id: "google-vi", label: "Google Tiếng Việt (Nữ - Nhanh)" },
+  { id: "piper_vais", label: "Piper VAIS1000 (AI Offline)" },
+  { id: "piper_25h", label: "Piper 25Hours (AI Offline)" },
+  { id: "piper_vivos", label: "Piper VIVOS (AI Offline)" },
+];
+
 const getEdgeTtsBaseUrl = () =>
   (process.env.REACT_APP_TTS_API_URL || "").replace(/\/$/, "");
 
+const getSelfHostedTtsBaseUrl = () =>
+  (process.env.REACT_APP_SELF_HOSTED_TTS_URL || "").replace(/\/$/, "");
+
+const getAiBaseUrlForEngine = (engine) => {
+  if (engine === "self") return getSelfHostedTtsBaseUrl();
+  if (engine === "edge") return getEdgeTtsBaseUrl();
+  return "";
+};
+
 export const isEdgeTtsConfigured = () => Boolean(getEdgeTtsBaseUrl());
+export const isSelfHostedTtsConfigured = () => Boolean(getSelfHostedTtsBaseUrl());
 
 let sharedAudioCtx = null;
 const mediaSourceMap = new WeakMap();
@@ -85,6 +104,15 @@ export function unlockTtsAudio() {
   }
 }
 
+export function updateLiveTtsPlaybackRate(rate, videoEl = null) {
+  const audio = persistentEdgeAudio;
+  if (audio && !audio.paused) {
+    const baseRate = typeof rate === "number" ? rate : 1.25;
+    const videoSpeed = Number(videoEl?.playbackRate) || 1;
+    audio.playbackRate = Math.min(2.0, Math.max(0.75, baseRate * videoSpeed));
+  }
+}
+
 function playAudioWithGain(audioEl, gainValue = 1.4) {
   const safeGain = Math.min(2, Math.max(0, Number(gainValue) || 0));
   const ctx = getAudioContext();
@@ -111,12 +139,22 @@ function playAudioWithGain(audioEl, gainValue = 1.4) {
   }
 }
 
-async function fetchEdgeTtsBlobUrl(text, voice, signal) {
-  const baseUrl = getEdgeTtsBaseUrl();
+function base64ToBlobUrl(base64, mime = "audio/mpeg") {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return URL.createObjectURL(new Blob([bytes], { type: mime }));
+}
+
+async function fetchEdgeTtsBlobUrl(text, voice, signal, options = {}) {
+  const baseUrl = options.baseUrl || getEdgeTtsBaseUrl();
   if (!baseUrl || !text) return null;
+  const rateParam = options.rate ? `&rate=${encodeURIComponent(options.rate)}` : "";
   const url = `${baseUrl}/tts?text=${encodeURIComponent(
     text
-  )}&voice=${encodeURIComponent(voice || EDGE_TTS_VOICES[0].id)}`;
+  )}&voice=${encodeURIComponent(voice || EDGE_TTS_VOICES[0].id)}${rateParam}`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     if (signal?.aborted) return null;
@@ -139,13 +177,14 @@ async function fetchEdgeTtsBlobUrl(text, voice, signal) {
 }
 
 export const DEFAULT_TTS_PREFS = {
-  engine: "web", // "web" (mặc định) | "edge"
+  engine: "self", // "self" (mặc định) | "web" | "edge"
   edgeVoice: "vi-VN-HoaiMyNeural",
   voiceURI: "",
-  ttsVolume: 1, // 0..1 (Web Speech) | 0..2 (Edge-TTS GainNode tới 200%)
+  ttsVolume: 1.4, // 0..1 (Web Speech) | 0..2 (AI TTS GainNode tới 200%)
   movieBgVolume: 0.25, // 0..1 (Âm lượng phim giữa các câu khi bật TTS)
   duckVolume: 0.03, // 0..0.3 (3% tiếng gốc lúc đang đọc)
   rate: 1.25, // 0.8..1.8
+  autoFitRate: true, // Tự tăng tốc câu dài để kịp thời lượng sub
   pitch: 1.0, // 0.7..1.3
 };
 
@@ -157,16 +196,22 @@ export function loadTtsPrefs() {
     const raw = localStorage.getItem(TTS_PREFS_KEY);
     if (!raw) return { ...DEFAULT_TTS_PREFS };
     const parsed = JSON.parse(raw);
-    const engine = parsed.engine === "edge" ? "edge" : "web";
+    const engine =
+      parsed.engine === "web" || parsed.engine === "edge"
+        ? parsed.engine
+        : "self";
+    const isAi = engine === "edge" || engine === "self";
+    const allowedVoices =
+      engine === "self" ? SELF_HOSTED_TTS_VOICES : EDGE_TTS_VOICES;
     return {
       engine,
-      edgeVoice: EDGE_TTS_VOICES.some((v) => v.id === parsed.edgeVoice)
+      edgeVoice: allowedVoices.some((v) => v.id === parsed.edgeVoice)
         ? parsed.edgeVoice
         : DEFAULT_TTS_PREFS.edgeVoice,
       voiceURI: typeof parsed.voiceURI === "string" ? parsed.voiceURI : "",
       ttsVolume:
         typeof parsed.ttsVolume === "number"
-          ? Math.min(engine === "edge" ? 2 : 1, Math.max(0, parsed.ttsVolume))
+          ? Math.min(isAi ? 2 : 1, Math.max(0, parsed.ttsVolume))
           : DEFAULT_TTS_PREFS.ttsVolume,
       duckVolume:
         typeof parsed.duckVolume === "number"
@@ -180,6 +225,10 @@ export function loadTtsPrefs() {
         typeof parsed.rate === "number"
           ? Math.min(1.8, Math.max(0.8, parsed.rate))
           : DEFAULT_TTS_PREFS.rate,
+      autoFitRate:
+        typeof parsed.autoFitRate === "boolean"
+          ? parsed.autoFitRate
+          : DEFAULT_TTS_PREFS.autoFitRate,
       pitch:
         typeof parsed.pitch === "number"
           ? Math.min(1.3, Math.max(0.7, parsed.pitch))
@@ -274,14 +323,19 @@ export async function previewTtsVoice(prefs = DEFAULT_TTS_PREFS) {
   stopPreviewTts();
   const sampleText = "Xin chào, đây là giọng thuyết minh phim trên Tee xít.";
 
-  if (prefs.engine === "edge" && getEdgeTtsBaseUrl()) {
+  const aiBaseUrl = getAiBaseUrlForEngine(prefs.engine);
+  if (aiBaseUrl) {
     const controller = new AbortController();
     previewAbortController = controller;
     try {
       const blobUrl = await fetchEdgeTtsBlobUrl(
         sampleText,
         prefs.edgeVoice || DEFAULT_TTS_PREFS.edgeVoice,
-        controller.signal
+        controller.signal,
+        {
+          baseUrl: aiBaseUrl,
+          rate: prefs.engine === "self" ? "+10%" : undefined,
+        }
       );
       if (controller.signal.aborted) {
         if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -657,7 +711,7 @@ export function attachTtsToVideo(
     return () => {};
   }
 
-  const WINDOW_AHEAD = 15;
+  const WINDOW_AHEAD = 25;
   let lastIdx = -1;
   let prefetchedNext = false;
   const initialUserVolume = typeof videoEl.volume === "number" ? videoEl.volume : 1;
@@ -708,26 +762,30 @@ export function attachTtsToVideo(
     });
   };
 
-  const getOrFetchEdgeUrl = (idx, voice) => {
+  const getOrFetchEdgeUrl = (idx, voice, engine = "edge") => {
+    const voiceKey = `${engine}:${voice}`;
     const cached = edgeCache.get(idx);
-    if (cached && cached.voice === voice) {
+    if (cached && cached.voice === voiceKey) {
       return Promise.resolve(cached.url);
     }
-    if (cached && cached.voice !== voice) {
+    if (cached && cached.voice !== voiceKey) {
       URL.revokeObjectURL(cached.url);
       edgeCache.delete(idx);
     }
 
     const inFlight = edgeInFlight.get(idx);
-    if (inFlight && inFlight.voice === voice) {
+    if (inFlight && inFlight.voice === voiceKey) {
       return inFlight.promise;
     }
-    if (inFlight && inFlight.voice !== voice) {
+    if (inFlight && inFlight.voice !== voiceKey) {
       const oldCtrl = edgeControllers.get(idx);
       if (oldCtrl) oldCtrl.abort();
       edgeControllers.delete(idx);
       edgeInFlight.delete(idx);
     }
+
+    const baseUrl = getAiBaseUrlForEngine(engine);
+    if (!baseUrl) return Promise.resolve(null);
 
     const controller = new AbortController();
     edgeControllers.set(idx, controller);
@@ -737,7 +795,11 @@ export function attachTtsToVideo(
         const url = await fetchEdgeTtsBlobUrl(
           cues[idx].text,
           voice,
-          controller.signal
+          controller.signal,
+          {
+            baseUrl,
+            rate: engine === "self" ? "+0%" : undefined,
+          }
         );
         edgeControllers.delete(idx);
         edgeInFlight.delete(idx);
@@ -745,7 +807,7 @@ export function attachTtsToVideo(
           if (url) URL.revokeObjectURL(url);
           return null;
         }
-        edgeCache.set(idx, { url, voice });
+        edgeCache.set(idx, { url, voice: voiceKey });
         return url;
       } catch {
         edgeControllers.delete(idx);
@@ -754,20 +816,85 @@ export function attachTtsToVideo(
       }
     })();
 
-    edgeInFlight.set(idx, { voice, promise });
+    edgeInFlight.set(idx, { voice: voiceKey, promise });
     return promise;
   };
 
-  const prefetchEdgeWindow = (startIdx, voice) => {
-    if (!getEdgeTtsBaseUrl() || startIdx < 0) return;
+  const BATCH_SIZE = 15;
+
+  const fetchSelfHostedBatch = (indices, voice, baseUrl) => {
+    if (!indices.length || !baseUrl || destroyed) return;
+    const voiceKey = `self:${voice}`;
+    const controller = new AbortController();
+
+    const batchPromise = (async () => {
+      try {
+        const res = await fetch(`${baseUrl}/tts/batch`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            voice,
+            rate: "+0%",
+            items: indices.map((idx) => ({
+              id: idx,
+              text: cues[idx]?.text || "",
+            })),
+          }),
+        });
+        if (!res.ok) return null;
+        const json = await res.json();
+        if (destroyed || controller.signal.aborted) return null;
+
+        const results = Array.isArray(json?.results) ? json.results : [];
+        for (const item of results) {
+          if (!item?.ok || !item?.audio_base64) continue;
+          const idx = Number(item.id);
+          if (!Number.isInteger(idx) || idx < 0 || idx >= cues.length) continue;
+          const prev = edgeCache.get(idx);
+          if (prev) URL.revokeObjectURL(prev.url);
+          try {
+            const url = base64ToBlobUrl(
+              item.audio_base64,
+              item.mime || "audio/mpeg"
+            );
+            edgeCache.set(idx, { url, voice: voiceKey });
+          } catch {}
+        }
+        return true;
+      } catch {
+        return null;
+      } finally {
+        for (const idx of indices) {
+          if (edgeControllers.get(idx) === controller) {
+            edgeControllers.delete(idx);
+          }
+          const inflight = edgeInFlight.get(idx);
+          if (inflight && inflight.voice === voiceKey) {
+            edgeInFlight.delete(idx);
+          }
+        }
+      }
+    })();
+
+    for (const idx of indices) {
+      edgeControllers.set(idx, controller);
+      edgeInFlight.set(idx, { voice: voiceKey, promise: batchPromise });
+    }
+  };
+
+  const prefetchEdgeWindow = (startIdx, voice, engine = "edge") => {
+    const baseUrl = getAiBaseUrlForEngine(engine);
+    if (!baseUrl || startIdx < 0) return;
+    const voiceKey = `${engine}:${voice}`;
     const endIdx = Math.min(cues.length - 1, startIdx + WINDOW_AHEAD);
     const queue = [];
     for (let i = startIdx; i <= endIdx; i++) {
       const cached = edgeCache.get(i);
       const inFlight = edgeInFlight.get(i);
       if (
-        (cached && cached.voice === voice) ||
-        (inFlight && inFlight.voice === voice)
+        (cached && cached.voice === voiceKey) ||
+        (inFlight && inFlight.voice === voiceKey)
       ) {
         continue;
       }
@@ -775,13 +902,24 @@ export function attachTtsToVideo(
     }
     if (queue.length === 0) return;
 
-    // Giới hạn 2 luồng tải song song để không làm nghẽn HF Space
+    // Với Tecede TTS: gom 10–15 câu vào 1 request POST /tts/batch
+    if (engine === "self") {
+      // Chỉ bắn batch mới khi câu đầu chưa có hoặc còn >= 8 câu chưa nạp trong vùng đệm
+      const firstMissing = queue[0];
+      const needImmediate = firstMissing <= startIdx + 4;
+      if (needImmediate || queue.length >= 8) {
+        fetchSelfHostedBatch(queue.slice(0, BATCH_SIZE), voice, baseUrl);
+      }
+      return;
+    }
+
+    // Với Edge-TTS (HF Space): giới hạn 3 luồng tải song song
     let cursor = 0;
     const runWorker = async () => {
       while (cursor < queue.length && !destroyed) {
         const nextIdx = queue[cursor++];
         if (nextIdx === undefined) break;
-        await getOrFetchEdgeUrl(nextIdx, voice).catch(() => {});
+        await getOrFetchEdgeUrl(nextIdx, voice, engine).catch(() => {});
       }
     };
     const workerCount = Math.min(3, queue.length);
@@ -792,14 +930,15 @@ export function attachTtsToVideo(
 
   const warmEdgeFromCurrentTime = () => {
     const prefs = readPrefs();
-    if (prefs.engine !== "edge" || !getEdgeTtsBaseUrl() || destroyed) return;
+    if (!getAiBaseUrlForEngine(prefs.engine) || destroyed) return;
     const voice = prefs.edgeVoice || DEFAULT_TTS_PREFS.edgeVoice;
+    const voiceKey = `${prefs.engine}:${voice}`;
     const offsetSec = Number(offsetRef?.current) || 0;
     const syncedTime = (Number(videoEl.currentTime) || 0) - offsetSec;
     const upcomingIdx = cues.findIndex((c) => c.end >= syncedTime);
     if (upcomingIdx !== -1) {
-      cleanupEdgeWindow(upcomingIdx, voice);
-      prefetchEdgeWindow(upcomingIdx, voice);
+      cleanupEdgeWindow(upcomingIdx, voiceKey);
+      prefetchEdgeWindow(upcomingIdx, voice, prefs.engine);
     }
   };
 
@@ -866,16 +1005,25 @@ export function attachTtsToVideo(
   const computeFitRate = (idx, prefs) => {
     const baseRate = typeof prefs.rate === "number" ? prefs.rate : 1.25;
     const videoSpeed = Number(videoEl.playbackRate) || 1;
+    if (!prefs.autoFitRate) {
+      return Math.min(2.0, Math.max(0.75, baseRate * videoSpeed));
+    }
     const cue = cues[idx];
     if (!cue) return Math.min(2.0, Math.max(0.75, baseRate * videoSpeed));
     const nextCue = cues[idx + 1];
     const slotEnd = nextCue
-      ? Math.max(cue.end, Math.min(nextCue.start, cue.end + 0.45))
-      : cue.end + 0.45;
-    const slotDur = Math.max(0.55, slotEnd - cue.start);
+      ? Math.max(cue.end, Math.min(nextCue.start, cue.end + 0.4))
+      : cue.end + 0.4;
+    const offsetSec = Number(offsetRef?.current) || 0;
+    const syncedTime = (Number(videoEl.currentTime) || 0) - offsetSec;
+    const effectiveStart = Math.max(
+      cue.start,
+      Math.min(syncedTime, slotEnd - 0.5)
+    );
+    const slotDur = Math.max(0.5, slotEnd - effectiveStart);
     const est1x = Math.max(0.6, (cue.text || "").length * 0.068);
     const fitRate = Math.max(baseRate, est1x / slotDur);
-    return Math.min(1.85, Math.max(0.75, fitRate * videoSpeed));
+    return Math.min(1.9, Math.max(0.75, fitRate * videoSpeed));
   };
 
   const stopSpeech = () => {
@@ -939,32 +1087,24 @@ export function attachTtsToVideo(
   };
 
   const playEdgeCue = async (idx, prefs, gen) => {
+    const engine = prefs.engine === "self" ? "self" : "edge";
     const voice = prefs.edgeVoice || DEFAULT_TTS_PREFS.edgeVoice;
-    edgePending = true;
-    cleanupEdgeWindow(idx, voice);
-    prefetchEdgeWindow(idx + 1, voice);
+    const voiceKey = `${engine}:${voice}`;
+    cleanupEdgeWindow(idx, voiceKey);
+    prefetchEdgeWindow(idx + 1, voice, engine);
 
-    // Không chờ quá 800ms nếu HF Space phản hồi chậm (tránh treo sub hàng loạt)
+    // Chỉ dùng audio AI nếu đã được tải ngầm sẵn trong cache (0ms).
+    // Nếu chưa kịp tải, đọc ngay bằng Web Speech API (0ms chờ) để không bao giờ miss sub.
     const cachedEntry = edgeCache.get(idx);
-    let blobUrl =
-      cachedEntry && cachedEntry.voice === voice ? cachedEntry.url : null;
+    const blobUrl =
+      cachedEntry && cachedEntry.voice === voiceKey ? cachedEntry.url : null;
 
     if (!blobUrl) {
-      blobUrl = await Promise.race([
-        getOrFetchEdgeUrl(idx, voice),
-        new Promise((resolve) => setTimeout(() => resolve("__TIMEOUT__"), 800)),
-      ]);
-    }
-
-    if (destroyed || gen !== playbackGeneration || !videoEl || videoEl.paused) {
-      if (gen === playbackGeneration) edgePending = false;
-      return;
-    }
-    if (!blobUrl || blobUrl === "__TIMEOUT__") {
-      edgePending = false;
       playWebSpeechCue(idx, readPrefs(), gen);
       return;
     }
+
+    edgePending = true;
 
     // Bù ~0.75s so với Web Speech (vì audio blob phát tức thì 0ms còn Web Speech có độ trễ khởi tạo ~0.75s)
     const offsetSec = Number(offsetRef?.current) || 0;
@@ -987,9 +1127,9 @@ export function attachTtsToVideo(
 
     edgePending = false;
 
-    // Chỉ bỏ qua nếu mạng quá chậm khiến câu thoại đã trôi qua hơn 1.5s
+    // Chỉ bỏ qua nếu đã trễ quá 3.0s so với câu thoại
     const afterDelaySynced = videoEl.currentTime - (Number(offsetRef?.current) || 0);
-    if (afterDelaySynced > cues[idx].end + 1.5) {
+    if (afterDelaySynced > cues[idx].end + 3.0) {
       if (gen === playbackGeneration) restoreVolume();
       return;
     }
@@ -1063,14 +1203,25 @@ export function attachTtsToVideo(
       return;
     }
 
-    const idx = cues.findIndex((c) => syncedTime >= c.start && syncedTime <= c.end);
+    let idx = -1;
+    // Đọc nối tiếp câu kế (lastIdx + 1) nếu vừa trôi qua trong vòng 2.5s để không bỏ sót 1-2 đoạn ngắn
+    if (
+      lastIdx >= 0 &&
+      lastIdx + 1 < cues.length &&
+      syncedTime >= cues[lastIdx + 1].start &&
+      syncedTime <= cues[lastIdx + 1].end + 2.5
+    ) {
+      idx = lastIdx + 1;
+    } else {
+      idx = cues.findIndex((c) => syncedTime >= c.start && syncedTime <= c.end);
+    }
     if (idx === -1 || idx === lastIdx) return;
 
     lastIdx = idx;
     const gen = ++playbackGeneration;
 
     const prefs = readPrefs();
-    if (prefs.engine === "edge" && getEdgeTtsBaseUrl()) {
+    if (getAiBaseUrlForEngine(prefs.engine)) {
       playEdgeCue(idx, prefs, gen);
     } else {
       playWebSpeechCue(idx, prefs, gen);

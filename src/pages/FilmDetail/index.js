@@ -20,7 +20,9 @@ import {
   previewTtsVoice,
   stopPreviewTts,
   unlockTtsAudio,
+  updateLiveTtsPlaybackRate,
   EDGE_TTS_VOICES,
+  SELF_HOSTED_TTS_VOICES,
   DEFAULT_TTS_PREFS,
 } from "../../utils/ttsSubtitles";
 import "./style.scss";
@@ -1049,15 +1051,29 @@ export default function FilmDetail() {
                     </label>
                     <select
                       className="tts-voice-select"
-                      value={ttsPrefs.engine === "edge" ? "edge" : "web"}
+                      value={
+                        ttsPrefs.engine === "self" || ttsPrefs.engine === "edge"
+                          ? ttsPrefs.engine
+                          : "web"
+                      }
                       onChange={(e) => {
-                        const nextEngine = e.target.value === "edge" ? "edge" : "web";
-                        if (nextEngine === "edge") {
+                        const val = e.target.value;
+                        const nextEngine =
+                          val === "self" || val === "edge" ? val : "web";
+                        if (nextEngine !== "web") {
                           unlockTtsAudio();
                         }
+                        const nextEdgeVoice =
+                          nextEngine === "edge" &&
+                          !EDGE_TTS_VOICES.some(
+                            (v) => v.id === ttsPrefsRef.current.edgeVoice
+                          )
+                            ? EDGE_TTS_VOICES[0].id
+                            : ttsPrefsRef.current.edgeVoice;
                         const nextPrefs = {
                           ...ttsPrefsRef.current,
                           engine: nextEngine,
+                          edgeVoice: nextEdgeVoice,
                           ttsVolume:
                             nextEngine === "web"
                               ? Math.min(1, ttsPrefsRef.current.ttsVolume)
@@ -1068,16 +1084,19 @@ export default function FilmDetail() {
                         stopPreviewTts();
                       }}
                     >
+                      <option value="self">
+                        Tecede TTS (Mặc định)
+                      </option>
                       <option value="web">
-                        Trình duyệt (Web Speech API - Mặc định)
+                        Trình duyệt (Web Speech API)
                       </option>
                       <option value="edge">
-                        AI Edge-TTS — Hoài My (Nữ) & Nam Minh (Nam)
+                        AI Edge-TTS — Hoài My & Nam Minh (Hugging Face)
                       </option>
                     </select>
                   </div>
 
-                  {ttsPrefs.engine === "edge" ? (
+                  {ttsPrefs.engine === "self" || ttsPrefs.engine === "edge" ? (
                     <div className="tts-setting-item tts-setting-item--voice">
                       <label className="tts-setting-label">
                         Giọng đọc AI (Edge-TTS)
@@ -1096,7 +1115,10 @@ export default function FilmDetail() {
                           stopPreviewTts();
                         }}
                       >
-                        {EDGE_TTS_VOICES.map((v) => (
+                        {(ttsPrefs.engine === "self"
+                          ? SELF_HOSTED_TTS_VOICES
+                          : EDGE_TTS_VOICES
+                        ).map((v) => (
                           <option key={v.id} value={v.id}>
                             {v.label}
                           </option>
@@ -1137,7 +1159,7 @@ export default function FilmDetail() {
                       Âm lượng thuyết minh:{" "}
                       <strong>
                         {Math.round(
-                          (ttsPrefs.engine === "edge"
+                          (ttsPrefs.engine === "self" || ttsPrefs.engine === "edge"
                             ? ttsPrefs.ttsVolume
                             : Math.min(1, ttsPrefs.ttsVolume)) * 100
                         )}
@@ -1148,10 +1170,14 @@ export default function FilmDetail() {
                       type="range"
                       className="tts-range"
                       min={0}
-                      max={ttsPrefs.engine === "edge" ? 2 : 1}
+                      max={
+                        ttsPrefs.engine === "self" || ttsPrefs.engine === "edge"
+                          ? 2
+                          : 1
+                      }
                       step={0.05}
                       value={
-                        ttsPrefs.engine === "edge"
+                        ttsPrefs.engine === "self" || ttsPrefs.engine === "edge"
                           ? ttsPrefs.ttsVolume
                           : Math.min(1, ttsPrefs.ttsVolume)
                       }
@@ -1221,16 +1247,41 @@ export default function FilmDetail() {
                       max={1.8}
                       step={0.05}
                       value={ttsPrefs.rate}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
                         setTtsPrefs((prev) => ({
                           ...prev,
-                          rate: parseFloat(e.target.value),
-                        }))
-                      }
+                          rate: val,
+                        }));
+                        updateLiveTtsPlaybackRate(val, videoEl);
+                      }}
                     />
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        marginTop: "8px",
+                        fontSize: "12.5px",
+                        color: "#cbd5e1",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={ttsPrefs.autoFitRate !== false}
+                        onChange={(e) =>
+                          setTtsPrefs((prev) => ({
+                            ...prev,
+                            autoFitRate: e.target.checked,
+                          }))
+                        }
+                      />
+                      <span>Tự tăng tốc câu dài để kịp sub</span>
+                    </label>
                   </div>
 
-                  {ttsPrefs.engine !== "edge" && (
+                  {ttsPrefs.engine !== "self" && ttsPrefs.engine !== "edge" && (
                     <div className="tts-setting-item">
                       <label className="tts-setting-label">
                         Cao độ giọng (Pitch):{" "}
