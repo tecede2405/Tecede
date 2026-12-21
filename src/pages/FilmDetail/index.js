@@ -1255,13 +1255,15 @@ export default function FilmDetail() {
 
                   <div className="tts-setting-item tts-setting-item--voice">
                     <label className="tts-setting-label">
-                      Bù lệch / Quảng cáo:{" "}
+                      Bù lệch:{" "}
                       <strong>
                         {ttsOffsetSec > 0 ? `+${ttsOffsetSec}s` : `${ttsOffsetSec}s`}
                       </strong>
                       <span className="tts-offset-desc">
                         {" "}
-                        (Cộng thêm giây nếu video bị chèn quảng cáo giữa phim)
+                        (Thuyết minh <strong>trước</strong> sub → bấm{" "}
+                        <strong>+</strong> • Thuyết minh <strong>trễ</strong>{" "}
+                        hơn sub → bấm <strong>-</strong>)
                       </span>
                     </label>
                     <div className="tts-offset-controls">
