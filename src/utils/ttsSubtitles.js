@@ -13,6 +13,20 @@ export const isEdgeTtsConfigured = () => Boolean(getEdgeTtsBaseUrl());
 
 let sharedAudioCtx = null;
 const mediaSourceMap = new WeakMap();
+let persistentEdgeAudio = null;
+let edgeAudioUnlocked = false;
+const SILENT_WAV_DATA_URI =
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+function getSharedEdgeAudio() {
+  if (typeof window === "undefined") return null;
+  if (!persistentEdgeAudio) {
+    persistentEdgeAudio = new Audio();
+    persistentEdgeAudio.preload = "auto";
+    persistentEdgeAudio.setAttribute("playsinline", "");
+  }
+  return persistentEdgeAudio;
+}
 
 function getAudioContext() {
   if (typeof window === "undefined") return null;
@@ -28,13 +42,55 @@ function getAudioContext() {
 }
 
 export function unlockTtsAudio() {
+  if (typeof window === "undefined") return;
   getAudioContext();
+
+  // Mở khóa thẻ <audio> dùng chung cho iOS Safari ngay trong thao tác chạm của người dùng
+  const audio = getSharedEdgeAudio();
+  if (audio && !edgeAudioUnlocked) {
+    edgeAudioUnlocked = true;
+    try {
+      audio.muted = true;
+      audio.src = SILENT_WAV_DATA_URI;
+      const p = audio.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          audio.pause();
+          audio.muted = false;
+        }).catch(() => {
+          edgeAudioUnlocked = false;
+          audio.muted = false;
+        });
+      } else {
+        audio.muted = false;
+      }
+    } catch {
+      edgeAudioUnlocked = false;
+      audio.muted = false;
+    }
+  }
+
+  // Mở khóa Web Speech API trên iOS Safari khi đang rảnh
+  if (
+    "speechSynthesis" in window &&
+    !window.speechSynthesis.speaking &&
+    !window.speechSynthesis.pending
+  ) {
+    try {
+      const warmup = new SpeechSynthesisUtterance(" ");
+      warmup.volume = 0;
+      warmup.rate = 10;
+      window.speechSynthesis.speak(warmup);
+    } catch {}
+  }
 }
 
 function playAudioWithGain(audioEl, gainValue = 1.4) {
   const safeGain = Math.min(2, Math.max(0, Number(gainValue) || 0));
   const ctx = getAudioContext();
-  if (!ctx) {
+  const alreadyWrapped = mediaSourceMap.has(audioEl);
+  // Trên iOS nếu AudioContext chưa chạy (suspended), không bọc MediaElementSource để tránh bị câm tiếng
+  if (!ctx || (!alreadyWrapped && ctx.state !== "running" && safeGain <= 1)) {
     audioEl.volume = Math.min(1, safeGain);
     return;
   }
@@ -607,7 +663,6 @@ export function attachTtsToVideo(
   const initialUserVolume = typeof videoEl.volume === "number" ? videoEl.volume : 1;
   let destroyed = false;
   let playbackGeneration = 0;
-  let sharedEdgeAudio = null;
   const edgeCache = new Map(); // idx -> { url, voice }
   const edgeControllers = new Map(); // idx -> AbortController
   const edgeInFlight = new Map(); // idx -> { voice, promise }
@@ -749,10 +804,11 @@ export function attachTtsToVideo(
   };
 
   const stopCurrentAudio = () => {
-    if (sharedEdgeAudio) {
-      sharedEdgeAudio.onended = null;
-      sharedEdgeAudio.onerror = null;
-      sharedEdgeAudio.pause();
+    const audio = getSharedEdgeAudio();
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
     }
   };
 
@@ -762,6 +818,7 @@ export function attachTtsToVideo(
   let speakTimer = null;
   let edgeDelayTimer = null;
   let edgePending = false;
+  let lastSpeakStartAt = 0;
   const EDGE_SYNC_DELAY_SEC = 0.75;
 
   const clearEdgeDelay = () => {
@@ -791,9 +848,19 @@ export function attachTtsToVideo(
     const webSpeaking =
       "speechSynthesis" in window &&
       (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+    const edgeAudio = getSharedEdgeAudio();
     const edgeSpeaking =
-      edgePending || Boolean(sharedEdgeAudio && !sharedEdgeAudio.paused);
-    return webSpeaking || edgeSpeaking;
+      edgePending || Boolean(edgeAudio && !edgeAudio.paused);
+    const active = webSpeaking || edgeSpeaking;
+    // Watchdog cho iOS WebKit: nếu speaking bị kẹt quá 12 giây thì tự giải phóng
+    if (active && lastSpeakStartAt > 0 && Date.now() - lastSpeakStartAt > 12000) {
+      clearEdgeDelay();
+      cancelWebSpeechIfActive();
+      if (edgeAudio && !edgeAudio.paused) edgeAudio.pause();
+      lastSpeakStartAt = 0;
+      return false;
+    }
+    return active;
   };
 
   const computeFitRate = (idx, prefs) => {
@@ -842,6 +909,7 @@ export function attachTtsToVideo(
     utter.rate = computeFitRate(idx, prefs);
     utter.pitch = typeof prefs.pitch === "number" ? prefs.pitch : 1.0;
 
+    lastSpeakStartAt = Date.now();
     // Hạ tiếng phim ngay trước khi phát để câu đầu không bị tiếng gốc át
     applyDuck();
     utter.onstart = () => {
@@ -927,12 +995,15 @@ export function attachTtsToVideo(
     }
 
     stopCurrentAudio();
-    if (!sharedEdgeAudio) {
-      sharedEdgeAudio = new Audio();
+    const audio = getSharedEdgeAudio();
+    if (!audio) {
+      if (gen === playbackGeneration) restoreVolume();
+      return;
     }
-    const audio = sharedEdgeAudio;
+    audio.muted = false;
     audio.src = blobUrl;
     audio.currentTime = 0;
+    lastSpeakStartAt = Date.now();
 
     const latestPrefs = readPrefs();
     audio.playbackRate = computeFitRate(idx, latestPrefs);
@@ -1025,10 +1096,6 @@ export function attachTtsToVideo(
     destroyed = true;
     clearInterval(syncTicker);
     stopSpeech();
-    if (sharedEdgeAudio) {
-      sharedEdgeAudio.src = "";
-      sharedEdgeAudio = null;
-    }
     edgeCache.forEach((entry) => URL.revokeObjectURL(entry.url));
     edgeCache.clear();
     if (videoEl) {
