@@ -11,11 +11,87 @@ import {
   FaCheck,
   FaChevronRight,
   FaChevronLeft,
-  FaForwardStep,
 } from "react-icons/fa6";
 import "./style.scss";
 
+function isAdM3u8Segment(uri) {
+  if (!uri) return false;
+  return (
+    /\/v\d+\/[^/]+\/segment_\d+\.ts(?:[?#].*)?$/i.test(uri) ||
+    /^\/[^/]+\/[a-f0-9]{16,}\/segment_\d+\.ts(?:[?#].*)?$/i.test(uri)
+  );
+}
+
+/**
+ * Lọc bỏ cụm quảng cáo (VD: /v9/<hash>/segment_0001.ts) kẹp giữa cặp #EXT-X-DISCONTINUITY
+ * trong playlist .m3u8 ngay tại Frontend, giữ nguyên các cảnh phim thật.
+ */
+function stripAdsFromM3u8(m3u8Text) {
+  if (!m3u8Text || m3u8Text.includes("#EXT-X-STREAM-INF")) {
+    return m3u8Text;
+  }
+
+  const lines = m3u8Text.split(/\r?\n/);
+  const result = [];
+  let skipNextUri = false;
+  let removedAdBlock = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+
+    if (skipNextUri) {
+      skipNextUri = false;
+      continue;
+    }
+
+    if (trimmed.startsWith("#EXTINF:")) {
+      const nextLine = (lines[i + 1] || "").trim();
+      if (isAdM3u8Segment(nextLine)) {
+        skipNextUri = true;
+        removedAdBlock = true;
+        if (
+          result.length > 0 &&
+          result[result.length - 1].trim() === "#EXT-X-DISCONTINUITY"
+        ) {
+          result.pop();
+        }
+        continue;
+      }
+    }
+
+    if (trimmed === "#EXT-X-DISCONTINUITY" && removedAdBlock) {
+      removedAdBlock = false;
+      continue;
+    }
+
+    result.push(lines[i]);
+  }
+
+  return result.join("\n");
+}
+
+class AdFreePlaylistLoader extends Hls.DefaultConfig.loader {
+  load(context, config, callbacks) {
+    const origOnSuccess = callbacks.onSuccess;
+    const wrappedCallbacks = {
+      ...callbacks,
+      onSuccess: (response, stats, ctx, networkDetails) => {
+        if (
+          response &&
+          typeof response.data === "string" &&
+          response.data.includes("#EXTM3U")
+        ) {
+          response.data = stripAdsFromM3u8(response.data);
+        }
+        origOnSuccess(response, stats, ctx, networkDetails);
+      },
+    };
+    super.load(context, config, wrappedCallbacks);
+  }
+}
+
 const SMOOTH_HLS_CONFIG = {
+  pLoader: AdFreePlaylistLoader,
   debug: false,
   enableWorker: true,
   lowLatencyMode: false,
@@ -67,6 +143,7 @@ export default function HlsPlayer({
   posterUrl,
   thumbUrl,
   onStatsUpdate,
+  onVideoElement,
 }) {
   const videoRef = useRef(null);
   const containerRef = useRef(null);
@@ -84,7 +161,6 @@ export default function HlsPlayer({
   const hoverTooltipRef = useRef(null);
   const hoverTimeRef = useRef(null);
   const durationRef = useRef(0);
-  const adSkippedRef = useRef(false);
   const lastSavedTimeRef = useRef(0);
   const lastActivityRef = useRef(0);
   const showServerMenuRef = useRef(false);
@@ -109,6 +185,12 @@ export default function HlsPlayer({
   useEffect(() => {
     onStatsUpdateRef.current = onStatsUpdate;
   }, [onStatsUpdate]);
+
+  useEffect(() => {
+    if (!onVideoElement) return;
+    onVideoElement(videoRef.current);
+    return () => onVideoElement(null);
+  }, [onVideoElement]);
 
   // States
   const [isPlaying, setIsPlaying] = useState(false);
@@ -178,17 +260,8 @@ export default function HlsPlayer({
   const [showResumeToast, setShowResumeToast] = useState(false);
   const [resumeTimeText, setResumeTimeText] = useState("00:00");
 
-  // Skip Ad (KKPhim: 14:55 -> 15:00)
-  const [showSkipAd, setShowSkipAd] = useState(false);
-
   // Xác định loại server
   const activeServerObj = servers[currentServer];
-  const isKkServer = useMemo(() => {
-    return Boolean(
-      (activeServerObj?.sourceName && activeServerObj.sourceName.toUpperCase() === "KK") ||
-      (activeServerObj?.server_name && activeServerObj.server_name.toUpperCase().includes("KK"))
-    );
-  }, [activeServerObj]);
 
   const isVmServer = useMemo(() => {
     return Boolean(
@@ -270,12 +343,6 @@ export default function HlsPlayer({
       trackEls.forEach((el) => el.removeEventListener("load", onTrackLoad));
     };
   }, [externalSubtitles, currentVideo?.m3u8Url]);
-
-  // Reset skip ad khi đổi tập hoặc server
-  useEffect(() => {
-    adSkippedRef.current = false;
-    setShowSkipAd(false);
-  }, [currentVideo?.slug, currentServer]);
 
   // Trigger Center Flash
   const triggerCenterFlash = useCallback((playing) => {
@@ -730,16 +797,6 @@ export default function HlsPlayer({
     }
   }, []);
 
-  // Skip Ad click
-  const handleSkipAd = useCallback((e) => {
-    if (e) e.stopPropagation();
-    if (videoRef.current) {
-      videoRef.current.currentTime = 931; // 15:31
-    }
-    adSkippedRef.current = true;
-    setShowSkipAd(false);
-  }, []);
-
   // Volume & Mute with localStorage persistence
   const handleVolumeChange = (val) => {
     const num = parseFloat(val);
@@ -1002,20 +1059,6 @@ export default function HlsPlayer({
       }
     };
     const onWaiting = () => {
-      // Nếu là server KK và bị kẹt/nghẽn đệm tại ngưỡng quảng cáo (14:57 -> 15:30)
-      const cur = v ? v.currentTime : 0;
-      if (isKkServer && cur >= 897 && cur <= 930 && !adSkippedRef.current) {
-        if (bufferingTimeout) clearTimeout(bufferingTimeout);
-        if (v) v.currentTime = 931; // Nhảy ngay tới 15:31 qua khỏi đoạn quảng cáo
-        adSkippedRef.current = true;
-        setShowSkipAd(false);
-        setIsBuffering(false);
-        if (hlsRef.current) {
-          hlsRef.current.startLoad();
-        }
-        return;
-      }
-
       if (bufferingTimeout) clearTimeout(bufferingTimeout);
       bufferingTimeout = setTimeout(() => {
         if (v && v.readyState < 3 && !v.paused) {
@@ -1151,22 +1194,6 @@ export default function HlsPlayer({
           localStorage.setItem(key, cur);
         } catch (e) {}
       }
-
-      // Skip Ad button for KKPhim: 14:57 (897s) -> 15:31 (931s)
-      if (isKkServer) {
-        if (cur < 897) {
-          adSkippedRef.current = false;
-          setShowSkipAd(false);
-        } else if (cur >= 897 && cur <= 931) {
-          if (!adSkippedRef.current) {
-            setShowSkipAd(true);
-          }
-        } else {
-          setShowSkipAd(false);
-        }
-      } else {
-        setShowSkipAd(false);
-      }
     };
 
     v.addEventListener("play", onPlay);
@@ -1194,7 +1221,6 @@ export default function HlsPlayer({
     currentServer,
     selectedEpisodeSlug,
     currentVideo?.slug,
-    isKkServer,
     autoNextEp,
     onChangeEpisode,
     episodes,
@@ -1699,18 +1725,6 @@ export default function HlsPlayer({
               </svg>
             )}
           </div>
-        )}
-
-        {/* NÚT BỎ QUA QUẢNG CÁO TẠI 14:57 - 15:31 (CHO KKPHIM) */}
-        {showSkipAd && !isVmServer && (
-          <button
-            className="btn-skip-ad"
-            onClick={handleSkipAd}
-            title="Bỏ qua quảng cáo đến 15:31"
-          >
-            <span>Bỏ qua quảng cáo</span>
-            <FaForwardStep />
-          </button>
         )}
 
         {/* ================= TOP BAR OVERLAY ================= */}

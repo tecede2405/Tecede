@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom"; 
 import LatestMovies from "../../component/LatestMovies.js/index";
 import { GoChevronLeft } from "react-icons/go";
-import { MdOutlineStorage, MdOutlineTune } from "react-icons/md";
+import { MdOutlineStorage, MdRecordVoiceOver, MdTune } from "react-icons/md";
 import { FaBackwardStep, FaForwardStep } from "react-icons/fa6";
 import { FaCommentDots, FaReply, FaPaperPlane, FaCrown } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
@@ -10,6 +10,19 @@ import { VerifiedBadge, PremiumBadge } from "../../component/VerifiedBadge/index
 import Swal from "sweetalert2";
 import HlsPlayer from "../../component/HlsPlayer";
 import useScreenWakeLock from "../../hooks/useScreenWakeLock";
+import {
+  getTtsCuesWithFallback,
+  attachTtsToVideo,
+  extractEpisodeNumber,
+  loadTtsPrefs,
+  saveTtsPrefs,
+  getVietnameseVoices,
+  previewTtsVoice,
+  stopPreviewTts,
+  unlockTtsAudio,
+  EDGE_TTS_VOICES,
+  DEFAULT_TTS_PREFS,
+} from "../../utils/ttsSubtitles";
 import "./style.scss";
 
 // TẠO BỘ NHỚ ĐỆM (CACHE) Ở NGOÀI COMPONENT ĐỂ KHÔNG BỊ MẤT KHI RE-RENDER
@@ -79,9 +92,60 @@ export default function FilmDetail() {
   const lastKeyRef = useRef("");
 
   const [selectedEpisodeSlug, setSelectedEpisodeSlug] = useState(null);
+  const [videoEl, setVideoEl] = useState(null);
+  const [ttsEnabled, setTtsEnabled] = useState(() => {
+    try {
+      return Boolean(slug && sessionStorage.getItem("tecede_tts_active_slug") === slug);
+    } catch {
+      return false;
+    }
+  });
+  const [ttsStatus, setTtsStatus] = useState("idle"); // idle | loading | ready | not_found | error | unsupported
+  const [ttsCount, setTtsCount] = useState(0);
+  const [ttsSource, setTtsSource] = useState("");
+  const [showTtsSettings, setShowTtsSettings] = useState(false);
+  const [ttsPrefs, setTtsPrefs] = useState(loadTtsPrefs);
+  const ttsPrefsRef = useRef(ttsPrefs);
+  const [ttsOffsetSec, setTtsOffsetSec] = useState(0);
+  const ttsOffsetRef = useRef(0);
+  const [viVoices, setViVoices] = useState(() => getVietnameseVoices());
+
+  useEffect(() => {
+    ttsOffsetRef.current = ttsOffsetSec;
+  }, [ttsOffsetSec]);
+
+  useEffect(() => {
+    ttsPrefsRef.current = ttsPrefs;
+    saveTtsPrefs(ttsPrefs);
+  }, [ttsPrefs]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return undefined;
+    const syncVoices = () => setViVoices(getVietnameseVoices());
+    syncVoices();
+    if (typeof window.speechSynthesis.addEventListener === "function") {
+      window.speechSynthesis.addEventListener("voiceschanged", syncVoices);
+      return () => window.speechSynthesis.removeEventListener("voiceschanged", syncVoices);
+    }
+    return undefined;
+  }, [showTtsSettings]);
 
   // Clear data (chỉ clear khi xem phim hoàn toàn mới, chưa có trong cache)
+  // Chỉ tắt TTS khi đổi sang phim khác (slug thay đổi)
   useEffect(() => {
+    let keepForSameSlug = false;
+    try {
+      keepForSameSlug = Boolean(
+        slug && sessionStorage.getItem("tecede_tts_active_slug") === slug
+      );
+      if (!keepForSameSlug) {
+        sessionStorage.removeItem("tecede_tts_active_slug");
+      }
+    } catch {}
+    setTtsEnabled(keepForSameSlug);
+    setTtsStatus("idle");
+    setTtsCount(0);
+    setTtsSource("");
     if (!filmCache[slug]) {
       setMovie(null);
       setServers([]);
@@ -372,36 +436,31 @@ export default function FilmDetail() {
 
   const currentServerObj = servers[currentServer];
 
-  const isAdmin = user?.role === "admin";
-
-  const isKkServer = useMemo(() => {
-    const sName = currentServerObj?.sourceName?.toUpperCase() || "";
-    const sFullName = currentServerObj?.server_name?.toUpperCase() || "";
-    return Boolean(sName === "KK" || sFullName.includes("KK"));
-  }, [currentServerObj]);
-
   const isNcServer = useMemo(() => {
     const sName = currentServerObj?.sourceName?.toUpperCase() || "";
     const sFullName = currentServerObj?.server_name?.toUpperCase() || "";
     return Boolean(sName === "NC" || sFullName.includes("NC"));
   }, [currentServerObj]);
 
-  const shouldShowPlayMode = isKkServer || (isNcServer && isAdmin);
+  // Ẩn nút TTS với các server đã có sẵn Thuyết minh hoặc Lồng tiếng
+  const isDubbedServer = useMemo(() => {
+    const raw = `${currentServerObj?.server_name || ""} ${currentServerObj?.display_name || ""}`;
+    const norm = raw
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/gi, "d")
+      .toLowerCase();
+    return /thuyet minh|long tieng/.test(norm);
+  }, [currentServerObj]);
 
-  const [playMode, setPlayMode] = useState(() => {
-    try {
-      return localStorage.getItem("mamphim_play_mode") || "hls";
-    } catch (e) {
-      return "hls";
+  const canShowTts = !isDubbedServer;
+
+  useEffect(() => {
+    if (isDubbedServer) {
+      setTtsEnabled(false);
+      setShowTtsSettings(false);
     }
-  });
-
-  const handlePlayModeChange = (mode) => {
-    setPlayMode(mode);
-    try {
-      localStorage.setItem("mamphim_play_mode", mode);
-    } catch (e) {}
-  };
+  }, [isDubbedServer]);
 
   const isVmServer = useMemo(() => {
     const srv = servers[currentServer];
@@ -413,15 +472,131 @@ export default function FilmDetail() {
   }, [servers, currentServer, effectiveVideo, resolvingPlay]);
 
   const shouldUseIframe = useMemo(() => {
-    if (isVmServer) return true;
-    if (isNcServer && !isAdmin) return true;
-    if (shouldShowPlayMode && playMode === "iframe") return true;
+    if (isVmServer || isNcServer) return true;
     return false;
-  }, [isVmServer, isNcServer, isAdmin, shouldShowPlayMode, playMode]);
+  }, [isVmServer, isNcServer]);
 
   const currentIndex = useMemo(() => {
     return episodes.findIndex((v) => v.slug === currentVideo?.slug);
   }, [episodes, currentVideo]);
+
+  const isSeriesMovie = useMemo(() => {
+    if (!movie) return false;
+    if (movie.type === "single") return false;
+    return episodes.length > 1 || /type=tv/i.test(movie.tts_subtitle || "");
+  }, [movie, episodes.length]);
+
+  const currentEpNumber = useMemo(() => {
+    if (!isSeriesMovie) return null;
+    return extractEpisodeNumber(currentVideo, Math.max(0, currentIndex));
+  }, [isSeriesMovie, currentVideo, currentIndex]);
+
+  useEffect(() => {
+    setTtsOffsetSec(0);
+  }, [slug, currentEpNumber]);
+
+  const hasTtsCandidate = Boolean(
+    movie?.tts_subtitle ||
+      movie?.origin_name ||
+      effectiveVideo?.subtitleUrl ||
+      (Array.isArray(effectiveVideo?.subtitlesList) &&
+        effectiveVideo.subtitlesList.length > 0)
+  );
+
+  const handleToggleTts = useCallback(() => {
+    unlockTtsAudio();
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setTtsStatus("unsupported");
+      setTtsEnabled(false);
+      return;
+    }
+    if (!hasTtsCandidate) {
+      setTtsStatus("not_found");
+      return;
+    }
+    setTtsEnabled((prev) => {
+      const next = !prev;
+      try {
+        if (next && slug) {
+          sessionStorage.setItem("tecede_tts_active_slug", slug);
+        } else {
+          sessionStorage.removeItem("tecede_tts_active_slug");
+        }
+      } catch {}
+      if (!next) {
+        setTtsStatus("idle");
+        setTtsCount(0);
+        setTtsSource("");
+      }
+      return next;
+    });
+  }, [hasTtsCandidate, slug]);
+
+  useEffect(() => {
+    if (!ttsEnabled || !canShowTts || shouldUseIframe || !videoEl || !hasTtsCandidate) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    let cleanupTts = null;
+    const controller = new AbortController();
+
+    setTtsStatus("loading");
+
+    getTtsCuesWithFallback({
+      movie,
+      currentEp: effectiveVideo,
+      epNumber: currentEpNumber,
+      signal: controller.signal,
+    })
+      .then(({ cues, source, notFound }) => {
+        if (cancelled) return;
+        if (notFound || !cues || cues.length === 0) {
+          setTtsStatus("not_found");
+          setTtsCount(0);
+          setTtsSource("");
+          return;
+        }
+        setTtsStatus("ready");
+        setTtsCount(cues.length);
+        setTtsSource(source || "");
+        cleanupTts = attachTtsToVideo(videoEl, {
+          cues,
+          movie,
+          ttsBaseUrl: movie?.tts_subtitle,
+          epNumber: currentEpNumber,
+          nextEp: episodes[currentIndex + 1] || null,
+          totalEps: Number(movie?.episode_total) || episodes.length || 1,
+          prefsRef: ttsPrefsRef,
+          offsetRef: ttsOffsetRef,
+        });
+      })
+      .catch((err) => {
+        if (cancelled || err?.name === "AbortError") return;
+        setTtsStatus("error");
+        setTtsCount(0);
+        setTtsSource("");
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (cleanupTts) cleanupTts();
+    };
+  }, [
+    ttsEnabled,
+    canShowTts,
+    shouldUseIframe,
+    videoEl,
+    hasTtsCandidate,
+    movie,
+    effectiveVideo,
+    currentEpNumber,
+    currentIndex,
+    episodes,
+    ttsPrefs.engine,
+    ttsPrefs.edgeVoice,
+  ]);
 
   // ĐÃ XÓA BỎ CONFIG PROXY HÌNH ẢNH VÀ ĐUÔI WEB P - TRẢ VỀ LINK GỐC TRỰC TIẾP
   function getImageUrl(url) {
@@ -760,6 +935,7 @@ export default function FilmDetail() {
                   }}
                   posterUrl={posterUrl}
                   thumbUrl={thumbUrl}
+                  onVideoElement={setVideoEl}
                 />
               </div>
             )}
@@ -779,31 +955,380 @@ export default function FilmDetail() {
               ))}
             </div>
 
-            {/* Chế độ nguồn phát: IF (cũ) / HLS (mới) cho Server KK hoặc NC (admin) */}
-            {shouldShowPlayMode && (
-              <div className="play-mode-container mt-3 mb-2">
-                <div className="play-mode-label">
-                  <MdOutlineTune /> Chế độ nguồn phát:
-                </div>
-                <div className="play-mode-options">
-                  <button
-                    type="button"
-                    className={`play-mode-pill ${playMode === "iframe" ? "active" : ""}`}
-                    onClick={() => handlePlayModeChange("iframe")}
-                    title="Phát qua khung nhúng IF (cũ)"
-                  >
-                    <span className="mode-dot"></span>
-                    <span>IF (cũ)</span>
-                  </button>
+            {/* Thuyết minh (TTS) */}
+            {canShowTts && (
+              <div className="player-controls-row mt-3 mb-2">
+                <div className="play-mode-container tts-control-container">
+                  <div className="play-mode-label">
+                    <MdRecordVoiceOver /> Thuyết minh:
+                  </div>
+                  <div className="play-mode-options">
+                    <button
+                      type="button"
+                      className={`play-mode-pill ${!shouldUseIframe && ttsEnabled ? "active" : ""}`}
+                      onClick={handleToggleTts}
+                      disabled={
+                        shouldUseIframe ||
+                        !hasTtsCandidate ||
+                        ttsStatus === "loading"
+                      }
+                      title={
+                        shouldUseIframe
+                          ? "Chỉ hỗ trợ trên các server phát HLS"
+                          : !hasTtsCandidate
+                          ? "Phim này chưa hỗ trợ thuyết minh TTS"
+                          : ttsEnabled
+                          ? "Tắt thuyết minh tự động"
+                          : "Bật thuyết minh tiếng Việt tự động"
+                      }
+                    >
+                      <span className="mode-dot"></span>
+                      <span>
+                        {ttsStatus === "loading"
+                          ? "Đang tải..."
+                          : !shouldUseIframe && ttsEnabled
+                          ? "Đang bật"
+                          : "Bật TTS"}
+                      </span>
+                    </button>
 
+                    <button
+                      type="button"
+                      className={`play-mode-pill ${showTtsSettings ? "active" : ""}`}
+                      onClick={() => setShowTtsSettings((s) => !s)}
+                      title="Cài đặt giọng đọc và âm lượng thuyết minh"
+                    >
+                      <MdTune />
+                      <span>Cài đặt giọng</span>
+                    </button>
+
+                    {shouldUseIframe ? (
+                      <span className="tts-status-badge tts-status-badge--warn">
+                        Chỉ hỗ trợ HLS
+                      </span>
+                    ) : (
+                      <>
+                        {ttsStatus === "ready" && ttsEnabled && ttsCount > 0 && (
+                          <span className="tts-status-badge">
+                            {ttsCount} câu{ttsSource ? ` • ${ttsSource}` : ""}
+                          </span>
+                        )}
+                        {ttsStatus === "not_found" && (
+                          <span className="tts-status-badge tts-status-badge--warn">
+                            Tập này chưa có phụ đề
+                          </span>
+                        )}
+                        {ttsStatus === "error" && (
+                          <span className="tts-status-badge tts-status-badge--warn">
+                            Lỗi tải phụ đề
+                          </span>
+                        )}
+                        {ttsStatus === "unsupported" && (
+                          <span className="tts-status-badge tts-status-badge--warn">
+                            Trình duyệt không hỗ trợ
+                          </span>
+                        )}
+                        {!hasTtsCandidate && ttsStatus === "idle" && (
+                          <span className="tts-status-badge tts-status-badge--warn">
+                            Chưa có dữ liệu TTS
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {canShowTts && showTtsSettings && (
+              <div className="tts-settings-panel mb-3">
+                <div className="tts-settings-grid">
+                  <div className="tts-setting-item tts-setting-item--voice">
+                    <label className="tts-setting-label">
+                      Nguồn giọng thuyết minh
+                    </label>
+                    <select
+                      className="tts-voice-select"
+                      value={ttsPrefs.engine === "edge" ? "edge" : "web"}
+                      onChange={(e) => {
+                        const nextEngine = e.target.value === "edge" ? "edge" : "web";
+                        if (nextEngine === "edge") {
+                          unlockTtsAudio();
+                        }
+                        const nextPrefs = {
+                          ...ttsPrefsRef.current,
+                          engine: nextEngine,
+                          ttsVolume:
+                            nextEngine === "web"
+                              ? Math.min(1, ttsPrefsRef.current.ttsVolume)
+                              : ttsPrefsRef.current.ttsVolume,
+                        };
+                        ttsPrefsRef.current = nextPrefs;
+                        setTtsPrefs(nextPrefs);
+                        stopPreviewTts();
+                      }}
+                    >
+                      <option value="web">
+                        Trình duyệt (Web Speech API - Mặc định)
+                      </option>
+                      <option value="edge">
+                        AI Edge-TTS — Hoài My (Nữ) & Nam Minh (Nam)
+                      </option>
+                    </select>
+                  </div>
+
+                  {ttsPrefs.engine === "edge" ? (
+                    <div className="tts-setting-item tts-setting-item--voice">
+                      <label className="tts-setting-label">
+                        Giọng đọc AI (Edge-TTS)
+                      </label>
+                      <select
+                        className="tts-voice-select"
+                        value={ttsPrefs.edgeVoice || EDGE_TTS_VOICES[0].id}
+                        onChange={(e) => {
+                          unlockTtsAudio();
+                          const nextPrefs = {
+                            ...ttsPrefsRef.current,
+                            edgeVoice: e.target.value,
+                          };
+                          ttsPrefsRef.current = nextPrefs;
+                          setTtsPrefs(nextPrefs);
+                          stopPreviewTts();
+                        }}
+                      >
+                        {EDGE_TTS_VOICES.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="tts-setting-item tts-setting-item--voice">
+                      <label className="tts-setting-label">
+                        Giọng đọc tiếng Việt (Trình duyệt)
+                      </label>
+                      <select
+                        className="tts-voice-select"
+                        value={ttsPrefs.voiceURI}
+                        onChange={(e) => {
+                          const nextVoiceURI = e.target.value;
+                          const nextPrefs = {
+                            ...ttsPrefsRef.current,
+                            voiceURI: nextVoiceURI,
+                          };
+                          ttsPrefsRef.current = nextPrefs;
+                          setTtsPrefs(nextPrefs);
+                          stopPreviewTts();
+                        }}
+                      >
+                        <option value="">Tự động (ưu tiên giọng AI Natural)</option>
+                        {viVoices.map((v) => (
+                          <option key={v.voiceURI || v.name} value={v.voiceURI || v.name}>
+                            {v.name} ({v.lang})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="tts-setting-item">
+                    <label className="tts-setting-label">
+                      Âm lượng thuyết minh:{" "}
+                      <strong>
+                        {Math.round(
+                          (ttsPrefs.engine === "edge"
+                            ? ttsPrefs.ttsVolume
+                            : Math.min(1, ttsPrefs.ttsVolume)) * 100
+                        )}
+                        %
+                      </strong>
+                    </label>
+                    <input
+                      type="range"
+                      className="tts-range"
+                      min={0}
+                      max={ttsPrefs.engine === "edge" ? 2 : 1}
+                      step={0.05}
+                      value={
+                        ttsPrefs.engine === "edge"
+                          ? ttsPrefs.ttsVolume
+                          : Math.min(1, ttsPrefs.ttsVolume)
+                      }
+                      onChange={(e) =>
+                        setTtsPrefs((prev) => ({
+                          ...prev,
+                          ttsVolume: parseFloat(e.target.value),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="tts-setting-item">
+                    <label className="tts-setting-label">
+                      Âm lượng phim nền (khi bật TTS):{" "}
+                      <strong>{Math.round(ttsPrefs.movieBgVolume * 100)}%</strong>
+                    </label>
+                    <input
+                      type="range"
+                      className="tts-range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={ttsPrefs.movieBgVolume}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setTtsPrefs((prev) => ({
+                          ...prev,
+                          movieBgVolume: val,
+                        }));
+                        if (ttsEnabled && videoEl) {
+                          videoEl.volume = val;
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div className="tts-setting-item">
+                    <label className="tts-setting-label">
+                      Tiếng phim lúc đang đọc:{" "}
+                      <strong>{Math.round(ttsPrefs.duckVolume * 100)}%</strong>
+                    </label>
+                    <input
+                      type="range"
+                      className="tts-range"
+                      min={0}
+                      max={0.3}
+                      step={0.01}
+                      value={ttsPrefs.duckVolume}
+                      onChange={(e) =>
+                        setTtsPrefs((prev) => ({
+                          ...prev,
+                          duckVolume: parseFloat(e.target.value),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="tts-setting-item">
+                    <label className="tts-setting-label">
+                      Tốc độ đọc: <strong>{ttsPrefs.rate.toFixed(2)}x</strong>
+                    </label>
+                    <input
+                      type="range"
+                      className="tts-range"
+                      min={0.8}
+                      max={1.8}
+                      step={0.05}
+                      value={ttsPrefs.rate}
+                      onChange={(e) =>
+                        setTtsPrefs((prev) => ({
+                          ...prev,
+                          rate: parseFloat(e.target.value),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  {ttsPrefs.engine !== "edge" && (
+                    <div className="tts-setting-item">
+                      <label className="tts-setting-label">
+                        Cao độ giọng (Pitch):{" "}
+                        <strong>{ttsPrefs.pitch.toFixed(2)}</strong>
+                      </label>
+                      <input
+                        type="range"
+                        className="tts-range"
+                        min={0.7}
+                        max={1.3}
+                        step={0.05}
+                        value={ttsPrefs.pitch}
+                        onChange={(e) =>
+                          setTtsPrefs((prev) => ({
+                            ...prev,
+                            pitch: parseFloat(e.target.value),
+                          }))
+                        }
+                      />
+                    </div>
+                  )}
+
+                  <div className="tts-setting-item tts-setting-item--voice">
+                    <label className="tts-setting-label">
+                      Bù lệch / Quảng cáo:{" "}
+                      <strong>
+                        {ttsOffsetSec > 0 ? `+${ttsOffsetSec}s` : `${ttsOffsetSec}s`}
+                      </strong>
+                      <span className="tts-offset-desc">
+                        {" "}
+                        (Cộng thêm giây nếu video bị chèn quảng cáo giữa phim)
+                      </span>
+                    </label>
+                    <div className="tts-offset-controls">
+                      {[-10, -5, -1].map((delta) => (
+                        <button
+                          key={delta}
+                          type="button"
+                          className="play-mode-pill"
+                          onClick={() => setTtsOffsetSec((v) => v + delta)}
+                        >
+                          {delta}s
+                        </button>
+                      ))}
+                      <input
+                        type="number"
+                        className="tts-offset-input"
+                        value={ttsOffsetSec}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setTtsOffsetSec(Number.isFinite(val) ? val : 0);
+                        }}
+                        title="Nhập số giây cần bù (VD: 34 nếu có quảng cáo 34 giây)"
+                      />
+                      {[1, 5, 10, 34].map((delta) => (
+                        <button
+                          key={delta}
+                          type="button"
+                          className="play-mode-pill"
+                          onClick={() => setTtsOffsetSec((v) => v + delta)}
+                        >
+                          +{delta}s
+                        </button>
+                      ))}
+                      {ttsOffsetSec !== 0 && (
+                        <button
+                          type="button"
+                          className="play-mode-pill active"
+                          onClick={() => setTtsOffsetSec(0)}
+                        >
+                          Reset 0s
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="tts-settings-actions">
                   <button
                     type="button"
-                    className={`play-mode-pill ${playMode === "hls" ? "active" : ""}`}
-                    onClick={() => handlePlayModeChange("hls")}
-                    title="Phát qua bộ phát HLS (mới)"
+                    className="play-mode-pill active"
+                    onClick={() => previewTtsVoice(ttsPrefs)}
                   >
-                    <span className="mode-dot"></span>
-                    <span>HLS (mới)</span>
+                    Nghe thử giọng
+                  </button>
+                  <button
+                    type="button"
+                    className="play-mode-pill"
+                    onClick={() => setTtsPrefs({ ...DEFAULT_TTS_PREFS })}
+                  >
+                    Mặc định
+                  </button>
+                  <button
+                    type="button"
+                    className="play-mode-pill ms-auto"
+                    onClick={() => setShowTtsSettings(false)}
+                  >
+                    Ẩn cài đặt
                   </button>
                 </div>
               </div>

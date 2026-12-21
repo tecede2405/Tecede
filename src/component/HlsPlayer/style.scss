@@ -760,46 +760,6 @@
     pointer-events: none;
   }
 
-  /* NÚT BỎ QUA QUẢNG CÁO CHO SERVER KKPHIM (TẠI PHÚT 14:57 -> 15:00) */
-  .btn-skip-ad {
-    position: absolute;
-    bottom: 80px;
-    right: 24px;
-    background: rgba(20, 24, 35, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1.5px solid var(--hls-accent);
-    color: #fff;
-    padding: 8px 18px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    z-index: 36;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), 0 0 15px rgba(253, 203, 54, 0.3);
-    animation: skipAdGlowPulse 1.8s infinite ease-in-out;
-    transition: all 0.2s ease;
-
-    svg {
-      color: var(--hls-accent);
-      font-size: 14px;
-    }
-
-    &:hover {
-      background: var(--hls-accent);
-      color: #000;
-      transform: scale(1.04);
-      box-shadow: 0 6px 25px rgba(253, 203, 54, 0.5);
-
-      svg {
-        color: #000;
-      }
-    }
-  }
-
   /* RESUME TOAST NOTIFICATION */
   .rop-resume-notify {
     position: absolute;
@@ -906,62 +866,6 @@
       filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
     }
   }
-
-  /* NÚT BỎ QUA QUẢNG CÁO */
-  .btn-skip-ad {
-    position: absolute;
-    bottom: 74px;
-    right: 24px;
-    z-index: 40;
-    background: rgba(18, 22, 32, 0.92);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    color: #fff;
-    border: 1px solid rgba(253, 203, 54, 0.55);
-    border-radius: 8px;
-    padding: 10px 18px;
-    font-size: 14px;
-    font-weight: 700;
-    font-family: inherit;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), 0 0 14px rgba(253, 203, 54, 0.3);
-    animation: skipAdGlowPulse 2s infinite ease-in-out;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-
-    span {
-      color: #fff;
-      letter-spacing: 0.2px;
-      white-space: nowrap;
-    }
-
-    svg {
-      color: var(--hls-accent);
-      font-size: 14px;
-    }
-
-    &:hover {
-      background: var(--hls-accent);
-      border-color: var(--hls-accent);
-      color: #000;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 24px rgba(253, 203, 54, 0.55);
-
-      span {
-        color: #000;
-      }
-
-      svg {
-        color: #000;
-      }
-    }
-
-    &:active {
-      transform: translateY(0);
-    }
-  }
 }
 
 /* KEYFRAMES */
@@ -998,15 +902,6 @@
   100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(1.22);
-  }
-}
-
-@keyframes skipAdGlowPulse {
-  0%, 100% {
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), 0 0 12px rgba(253, 203, 54, 0.25);
-  }
-  50% {
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), 0 0 22px rgba(253, 203, 54, 0.55);
   }
 }
 
