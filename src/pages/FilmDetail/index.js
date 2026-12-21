@@ -12,6 +12,7 @@ import HlsPlayer from "../../component/HlsPlayer";
 import useScreenWakeLock from "../../hooks/useScreenWakeLock";
 import {
   getTtsCuesWithFallback,
+  listExternalSubTracks,
   attachTtsToVideo,
   extractEpisodeNumber,
   loadTtsPrefs,
@@ -105,6 +106,9 @@ export default function FilmDetail() {
   const [ttsStatus, setTtsStatus] = useState("idle"); // idle | loading | ready | not_found | error | unsupported
   const [ttsCount, setTtsCount] = useState(0);
   const [ttsSource, setTtsSource] = useState("");
+  const [ttsSubSource, setTtsSubSource] = useState("auto");
+  const [externalSubTracks, setExternalSubTracks] = useState([]);
+  const [subTracksLoading, setSubTracksLoading] = useState(false);
   const [showTtsSettings, setShowTtsSettings] = useState(false);
   const [ttsPrefs, setTtsPrefs] = useState(loadTtsPrefs);
   const ttsPrefsRef = useRef(ttsPrefs);
@@ -148,6 +152,8 @@ export default function FilmDetail() {
     setTtsStatus("idle");
     setTtsCount(0);
     setTtsSource("");
+    setTtsSubSource("auto");
+    setExternalSubTracks([]);
     if (!filmCache[slug]) {
       setMovie(null);
       setServers([]);
@@ -505,6 +511,34 @@ export default function FilmDetail() {
         effectiveVideo.subtitlesList.length > 0)
   );
 
+  useEffect(() => {
+    if (!canShowTts || (!showTtsSettings && !ttsEnabled) || !movie) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    let cancelled = false;
+    setSubTracksLoading(true);
+    listExternalSubTracks({
+      movie,
+      currentEp: effectiveVideo,
+      epNumber: currentEpNumber,
+      signal: controller.signal,
+    })
+      .then((tracks) => {
+        if (!cancelled) {
+          setExternalSubTracks(tracks || []);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setSubTracksLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [canShowTts, showTtsSettings, ttsEnabled, movie, effectiveVideo, currentEpNumber]);
+
   const handleToggleTts = useCallback(() => {
     unlockTtsAudio();
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -549,6 +583,7 @@ export default function FilmDetail() {
       movie,
       currentEp: effectiveVideo,
       epNumber: currentEpNumber,
+      subSource: ttsSubSource,
       signal: controller.signal,
     })
       .then(({ cues, source, notFound }) => {
@@ -598,6 +633,7 @@ export default function FilmDetail() {
     episodes,
     ttsPrefs.engine,
     ttsPrefs.edgeVoice,
+    ttsSubSource,
   ]);
 
   // ĐÃ XÓA BỎ CONFIG PROXY HÌNH ẢNH VÀ ĐUÔI WEB P - TRẢ VỀ LINK GỐC TRỰC TIẾP
@@ -1153,6 +1189,43 @@ export default function FilmDetail() {
                       </select>
                     </div>
                   )}
+
+                  <div className="tts-setting-item tts-setting-item--voice">
+                    <label className="tts-setting-label">
+                      Source sub{" "}
+                      {externalSubTracks.length > 0
+                        ? `(${externalSubTracks.length} bản tìm thấy)`
+                        : ""}
+                    </label>
+                    <select
+                      className="tts-voice-select"
+                      value={ttsSubSource}
+                      onChange={(e) => setTtsSubSource(e.target.value)}
+                    >
+                      <option value="auto">
+                        Mặc định
+                        {ttsSource &&
+                        ttsSource !== "opensubtitles-stremio" &&
+                        ttsSource !== "server-vtt"
+                          ? ` • ${ttsSource}`
+                          : ""}
+                      </option>
+                      {externalSubTracks.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                      {subTracksLoading ? (
+                        <option value="__loading" disabled>
+                          Đang tìm thêm sub từ OpenSubtitles...
+                        </option>
+                      ) : externalSubTracks.length === 0 ? (
+                        <option value="__empty" disabled>
+                          Không tìm thấy bản sub thay thế cho phim này
+                        </option>
+                      ) : null}
+                    </select>
+                  </div>
 
                   <div className="tts-setting-item">
                     <label className="tts-setting-label">

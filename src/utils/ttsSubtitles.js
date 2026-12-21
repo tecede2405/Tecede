@@ -472,8 +472,19 @@ function buildNameFallbackUrl(movie, epNumber = null) {
   }
 }
 
-function pickEpisodeVttUrl(currentEp) {
+function pickEpisodeVttUrl(currentEp, subSource = "auto") {
   if (!currentEp) return "";
+  if (
+    subSource &&
+    subSource.startsWith("vtt_track:") &&
+    Array.isArray(currentEp.subtitlesList)
+  ) {
+    const idx = parseInt(subSource.slice("vtt_track:".length), 10);
+    const track = Number.isInteger(idx) ? currentEp.subtitlesList[idx] : null;
+    if (track) {
+      return track.url || track.file || track.src || "";
+    }
+  }
   if (currentEp.subtitleUrl && typeof currentEp.subtitleUrl === "string") {
     return currentEp.subtitleUrl;
   }
@@ -488,6 +499,221 @@ function pickEpisodeVttUrl(currentEp) {
     return viTrack?.url || viTrack?.file || viTrack?.src || "";
   }
   return "";
+}
+
+function extractImdbId(movie) {
+  if (movie?.imdb?.id && /^tt\d+/i.test(movie.imdb.id)) return movie.imdb.id;
+  if (typeof movie?.imdb_id === "string" && /^tt\d+/i.test(movie.imdb_id)) {
+    return movie.imdb_id;
+  }
+  if (movie?.tts_subtitle) {
+    try {
+      const u = new URL(movie.tts_subtitle);
+      const imdb = u.searchParams.get("imdb");
+      if (imdb && /^tt\d+/i.test(imdb)) return imdb;
+    } catch {}
+  }
+  return "";
+}
+
+function extractSeasonNumber(movie) {
+  if (movie?.tts_subtitle) {
+    try {
+      const u = new URL(movie.tts_subtitle);
+      const s = u.searchParams.get("season");
+      if (s && /^\d+$/.test(s)) return s;
+    } catch {}
+  }
+  return "1";
+}
+
+async function fetchOpenSubtitlesStremio(movie, epNumber = null, signal) {
+  const imdbId = extractImdbId(movie);
+  if (!imdbId) return { cues: [], source: "" };
+  const isSingle =
+    movie?.type === "single" || /type=movie/i.test(movie?.tts_subtitle || "");
+  const season = extractSeasonNumber(movie);
+  const ep = epNumber || 1;
+  const endpoint = isSingle
+    ? `https://opensubtitles-v3.strem.io/subtitles/movie/${encodeURIComponent(
+        imdbId
+      )}.json`
+    : `https://opensubtitles-v3.strem.io/subtitles/series/${encodeURIComponent(
+        imdbId
+      )}:${season}:${ep}.json`;
+
+  const res = await fetch(endpoint, { signal });
+  if (!res.ok) return { cues: [], source: "" };
+  const json = await res.json();
+  const list = Array.isArray(json?.subtitles) ? json.subtitles : [];
+  const vieSubs = list.filter(
+    (item) => item?.url && /^(vi|vie)$/i.test(item?.lang || "")
+  );
+  for (const sub of vieSubs) {
+    try {
+      const srtRes = await fetch(sub.url, { signal });
+      if (!srtRes.ok) continue;
+      const srtText = await srtRes.text();
+      const cues = parseVttToCues(srtText);
+      if (cues.length > 0) {
+        return { cues, source: "opensubtitles-stremio" };
+      }
+    } catch (e) {
+      if (e?.name === "AbortError") throw e;
+    }
+  }
+  return { cues: [], source: "" };
+}
+
+const subTrackListCache = new Map();
+
+/**
+ * Gọi trực tiếp OpenSubtitles Stremio (và lấy danh sách track .vtt của server phim nếu có)
+ * để liệt kê từng bản phụ đề tìm được cho dropdown chọn sub.
+ */
+export async function listExternalSubTracks({
+  movie = null,
+  currentEp = null,
+  epNumber = null,
+  signal = undefined,
+}) {
+  const imdbId = extractImdbId(movie);
+  const isSingle =
+    movie?.type === "single" || /type=movie/i.test(movie?.tts_subtitle || "");
+  const season = extractSeasonNumber(movie);
+  const ep = epNumber || 1;
+  const cacheKey = `${imdbId || "noimdb"}_${isSingle ? "m" : "s"}_${season}_${ep}`;
+
+  let stremioTracks = subTrackListCache.get(cacheKey);
+  if (!stremioTracks) {
+    stremioTracks = [];
+    if (imdbId) {
+      const endpoint = isSingle
+        ? `https://opensubtitles-v3.strem.io/subtitles/movie/${encodeURIComponent(
+            imdbId
+          )}.json`
+        : `https://opensubtitles-v3.strem.io/subtitles/series/${encodeURIComponent(
+            imdbId
+          )}:${season}:${ep}.json`;
+      try {
+        const res = await fetch(endpoint, { signal });
+        if (res.ok) {
+          const json = await res.json();
+          const list = Array.isArray(json?.subtitles) ? json.subtitles : [];
+          const vieSubs = list.filter(
+            (item) => item?.url && /^(vi|vie)$/i.test(item?.lang || "")
+          );
+          stremioTracks = vieSubs.map((item, i) => {
+            const rawName =
+              item.movieReleaseName || item.subtitleFileName || "";
+            const shortName =
+              rawName.length > 48 ? `${rawName.slice(0, 45)}...` : rawName;
+            return {
+              value: `url:${item.url}`,
+              label: `Sub #${i + 1}${
+                shortName ? ` • ${shortName}` : " (OpenSubtitles Stremio)"
+              }`,
+            };
+          });
+          subTrackListCache.set(cacheKey, stremioTracks);
+        }
+      } catch (e) {
+        if (e?.name === "AbortError") throw e;
+      }
+    }
+  }
+
+  const serverTracks = [];
+  const list = Array.isArray(currentEp?.subtitlesList)
+    ? currentEp.subtitlesList
+    : [];
+  let addedListTrack = false;
+  list.forEach((track, idx) => {
+    const url = track?.url || track?.file || track?.src;
+    if (!url) return;
+    addedListTrack = true;
+    const label =
+      track?.label || track?.name || track?.lang || `Phụ đề #${idx + 1}`;
+    serverTracks.push({
+      value: `vtt_track:${idx}`,
+      label: `Server phim: ${label}`,
+    });
+  });
+
+  if (!addedListTrack && (currentEp?.subtitleUrl || currentEp?.subtitle)) {
+    serverTracks.push({
+      value: "server_vtt",
+      label: "Server phim: Phụ đề có sẵn (.vtt)",
+    });
+  }
+
+  return [...stremioTracks, ...serverTracks];
+}
+
+/**
+ * Liệt kê tất cả nguồn phụ đề khả dụng cho dropdown "Nguồn phụ đề (Source sub)".
+ */
+export function getAvailableTtsSubSources({
+  movie = null,
+  currentEp = null,
+  loadedApiSource = "",
+}) {
+  const options = [
+    { value: "auto", label: "Tự động (Ưu tiên API → Server phim)" },
+  ];
+
+  if (movie?.tts_subtitle) {
+    const badge =
+      loadedApiSource &&
+      loadedApiSource !== "server-vtt" &&
+      loadedApiSource !== "opensubtitles-stremio" &&
+      !loadedApiSource.startsWith("vtt_track:")
+        ? ` • ${loadedApiSource}`
+        : "";
+    options.push({
+      value: "api_primary",
+      label: `API /subtitles (TMDB/IMDB${badge})`,
+    });
+  }
+
+  if (movie?.origin_name) {
+    options.push({
+      value: "api_name",
+      label: `API /subtitles (Theo tên: ${movie.origin_name})`,
+    });
+  }
+
+  if (extractImdbId(movie)) {
+    options.push({
+      value: "opensubtitles_stremio",
+      label: "OpenSubtitles Stremio (Free • 0 request Worker)",
+    });
+  }
+
+  const list = Array.isArray(currentEp?.subtitlesList)
+    ? currentEp.subtitlesList
+    : [];
+  let addedListTrack = false;
+  list.forEach((track, idx) => {
+    const url = track?.url || track?.file || track?.src;
+    if (!url) return;
+    addedListTrack = true;
+    const label =
+      track?.label || track?.name || track?.lang || `Phụ đề #${idx + 1}`;
+    options.push({
+      value: `vtt_track:${idx}`,
+      label: `Server phim: ${label}`,
+    });
+  });
+
+  if (!addedListTrack && (currentEp?.subtitleUrl || currentEp?.subtitle)) {
+    options.push({
+      value: "server_vtt",
+      label: "Server phim: Phụ đề có sẵn (.vtt)",
+    });
+  }
+
+  return options;
 }
 
 async function fetchJsonSubtitles(url, signal) {
@@ -512,11 +738,13 @@ export async function getTtsCuesWithFallback({
   movie,
   currentEp = null,
   epNumber = null,
+  subSource = "auto",
   signal = undefined,
 }) {
+  const activeSource = subSource || "auto";
   const cacheKey = `tts_${movie?.slug || movie?.origin_name || "film"}_${
     epNumber || "full"
-  }`;
+  }_${activeSource}`;
 
   if (subCache.has(cacheKey)) {
     return subCache.get(cacheKey);
@@ -542,23 +770,28 @@ export async function getTtsCuesWithFallback({
     let source = "";
 
     // Lớp 1: Gọi qua movie.tts_subtitle
-    const primaryUrl = buildTtsSubtitleUrl(movie?.tts_subtitle, epNumber);
-    if (primaryUrl) {
-      try {
-        const res1 = await fetchJsonSubtitles(primaryUrl, signal);
-        if (res1.cues.length > 0) {
-          cues = res1.cues;
-          source = res1.source;
+    if (activeSource === "auto" || activeSource === "api_primary") {
+      const primaryUrl = buildTtsSubtitleUrl(movie?.tts_subtitle, epNumber);
+      if (primaryUrl) {
+        try {
+          const res1 = await fetchJsonSubtitles(primaryUrl, signal);
+          if (res1.cues.length > 0) {
+            cues = res1.cues;
+            source = res1.source;
+          }
+        } catch (e) {
+          if (e?.name === "AbortError") throw e;
         }
-      } catch (e) {
-        if (e?.name === "AbortError") throw e;
       }
     }
 
-    // Lớp 2: Fallback theo origin_name nếu lớp 1 chưa có
-    if (cues.length === 0) {
+    // Lớp 2: Fallback theo origin_name nếu lớp 1 chưa có hoặc người dùng chọn api_name
+    if (
+      cues.length === 0 &&
+      (activeSource === "auto" || activeSource === "api_name")
+    ) {
       const nameUrl = buildNameFallbackUrl(movie, epNumber);
-      if (nameUrl && nameUrl !== primaryUrl) {
+      if (nameUrl) {
         try {
           const res2 = await fetchJsonSubtitles(nameUrl, signal);
           if (res2.cues.length > 0) {
@@ -571,9 +804,51 @@ export async function getTtsCuesWithFallback({
       }
     }
 
+    // Nếu người dùng chọn 1 bản sub cụ thể từ OpenSubtitles Stremio (url:...)
+    if (cues.length === 0 && activeSource.startsWith("url:")) {
+      const targetUrl = activeSource.slice(4);
+      if (targetUrl) {
+        try {
+          const srtRes = await fetch(targetUrl, { signal });
+          if (srtRes.ok) {
+            const srtText = await srtRes.text();
+            const parsedSrt = parseVttToCues(srtText);
+            if (parsedSrt.length > 0) {
+              cues = parsedSrt;
+              source = "opensubtitles-stremio";
+            }
+          }
+        } catch (e) {
+          if (e?.name === "AbortError") throw e;
+        }
+      }
+    }
+
+    // Nguồn OpenSubtitles Stremio trực tiếp từ Frontend (0 request Backend Worker)
+    if (cues.length === 0 && activeSource === "opensubtitles_stremio") {
+      try {
+        const resStremio = await fetchOpenSubtitlesStremio(
+          movie,
+          epNumber,
+          signal
+        );
+        if (resStremio.cues.length > 0) {
+          cues = resStremio.cues;
+          source = resStremio.source;
+        }
+      } catch (e) {
+        if (e?.name === "AbortError") throw e;
+      }
+    }
+
     // Lớp 3: Fallback sang file .vtt có sẵn trên tập phim (server VC / VP...)
-    if (cues.length === 0) {
-      const vttUrl = pickEpisodeVttUrl(currentEp);
+    if (
+      cues.length === 0 &&
+      (activeSource === "auto" ||
+        activeSource === "server_vtt" ||
+        activeSource.startsWith("vtt_track:"))
+    ) {
+      const vttUrl = pickEpisodeVttUrl(currentEp, activeSource);
       if (vttUrl) {
         try {
           const vttRes = await fetch(vttUrl, { signal });
