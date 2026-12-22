@@ -16,15 +16,21 @@ import { Helmet } from "react-helmet-async";
 import Swal from "sweetalert2";
 import "./style.scss";
 
-const TV_CODE = "1228603";
-const SHORT_URL = "https://aftv.news/1228603";
-const DESTINATION_URL = "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.3.apk";
+const TV_CODE = "4920587";
+const SHORT_URL = "https://aftv.news/4920587";
+const DESTINATION_URL = "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.4.apk";
 const APP_SCREENSHOT = "https://i.ibb.co/WWshyKxG/Anh-chup-man-hinh-2026-07-27-143100.webp";
 
 const APP_VERSIONS = [
   {
-    version: "TecedeTV v2.0.3",
+    version: "TecedeTV v2.0.4",
     isLatest: true,
+    code: "4920587",
+    apkUrl: "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.4.apk",
+  },
+  {
+    version: "TecedeTV v2.0.3",
+    isLatest: false,
     code: "1228603",
     apkUrl: "https://github.com/tecede2405/tecede2405/releases/download/v2.0.0/TecedeTV-V2.0.3.apk",
   },
@@ -99,9 +105,9 @@ export default function DownloadAppTV() {
       title: "Tải TecedeTV cho Android TV",
       html: `
         <div style="font-size: 14px; color: #cbd5e1; text-align: left; line-height: 1.6;">
-          <p><strong>Phiên bản:</strong> TecedeTV v2.0.3</p>
+          <p><strong>Phiên bản:</strong> TecedeTV v2.0.4</p>
           <p><strong>Dung lượng:</strong> ~25 MB</p>
-          <p><strong>Tệp cài đặt:</strong> <code style="color: #38bdf8;">TecedeTV-V2.0.3.apk</code></p>
+          <p><strong>Tệp cài đặt:</strong> <code style="color: #38bdf8;">TecedeTV-V2.0.4.apk</code></p>
           <p style="margin-top: 10px; color: #94a3b8; font-size: 13px;">Bạn sẽ được tải trực tiếp tệp APK cài đặt an toàn.</p>
         </div>
       `,
@@ -278,7 +284,7 @@ export default function DownloadAppTV() {
                 {/* PRIMARY ACTION BUTTON */}
                 <button className="btn-tv-download-main" onClick={handleDownloadClick}>
                   <FaDownload className="btn-icon" />
-                  <span>Tải TecedeTV APK (v2.0.3)</span>
+                  <span>Tải TecedeTV APK (v2.0.4)</span>
                 </button>
 
               </div>
