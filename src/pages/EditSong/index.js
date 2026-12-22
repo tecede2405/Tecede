@@ -117,9 +117,11 @@ export default function EditSong() {
             <Option value="nhactreremix">Nhạc Remix</Option>
             <Option value="nhactrungquoc">Nhạc Trung Quốc</Option>
             <Option value="nhacdouyin">Nhạc Douyin</Option>
+            <Option value="deephouse">Deep House</Option>
             <Option value="nhacedm">Nhạc EDM</Option>
             <Option value="nhacphonk">Nhạc Phonk</Option>
             <Option value="nhackhongloi">Nhạc Không Lời</Option>
+            <Option value="nhac-lofi">Nhạc Lofi</Option>
           </Select>
         </Form.Item>
 

@@ -36,6 +36,11 @@ export const musicData = [
     path: "nhactre-remix",
   },
   {
+    title: "deephouse",
+    image: "https://i.ibb.co/Q7NtcjwC/houselak-deephouse.webp",
+    path: "deephouse",
+  },
+  {
     title: "edm",
     image: "https://i.ibb.co/F4z8B0ST/6659861e5f2cb99d7a210d2b258ec8f5.webp",
     path: "edm",

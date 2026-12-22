@@ -214,6 +214,15 @@ function Tabbar({ isOpen, onClose }) {
               </li>
               <li>
                 <NavLink
+                  to="/music/deephouse"
+                  className="tab-link"
+                  onClick={handleLinkClick}
+                >
+                  Nhạc Deep House
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
                   to="/music/edm"
                   className="tab-link"
                   onClick={handleLinkClick}

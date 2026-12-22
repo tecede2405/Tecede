@@ -109,6 +109,7 @@ export default function FilmDetail() {
   const [ttsSubSource, setTtsSubSource] = useState("auto");
   const [externalSubTracks, setExternalSubTracks] = useState([]);
   const [subTracksLoading, setSubTracksLoading] = useState(false);
+  const [ttsProgress, setTtsProgress] = useState(null);
   const [showTtsSettings, setShowTtsSettings] = useState(false);
   const [ttsPrefs, setTtsPrefs] = useState(loadTtsPrefs);
   const ttsPrefsRef = useRef(ttsPrefs);
@@ -260,6 +261,7 @@ export default function FilmDetail() {
               embedUrl: ep.link_embed || ep.embed || "",
               m3u8Url: ep.link_m3u8 || ep.m3u8 || "",
               subtitleUrl: ep.subtitle || "",
+              ttsSubtitleUrl: ep.tts_subtitle || "",
               subtitlesList: Array.isArray(ep.subtitles) ? ep.subtitles : [],
               playApi: ep.play_api || "",
               vpSlug: ep.vp_slug || "",
@@ -499,6 +501,23 @@ export default function FilmDetail() {
     return extractEpisodeNumber(currentVideo, Math.max(0, currentIndex));
   }, [isSeriesMovie, currentVideo, currentIndex]);
 
+  const vmMatchedEp = useMemo(() => {
+    const vmServer = servers.find((s) => s?.sourceName === "VM");
+    const vmEps = vmServer?.server_data || [];
+    if (vmEps.length === 0) return null;
+    if (currentVideo?.slug) {
+      const bySlug = vmEps.find((ep) => ep.slug === currentVideo.slug);
+      if (bySlug) return bySlug;
+    }
+    if (currentEpNumber !== null && currentEpNumber !== undefined) {
+      const byNum = vmEps.find(
+        (ep, i) => extractEpisodeNumber(ep, i) === currentEpNumber
+      );
+      if (byNum) return byNum;
+    }
+    return vmEps[Math.max(0, currentIndex)] || vmEps[0] || null;
+  }, [servers, currentVideo, currentEpNumber, currentIndex]);
+
   useEffect(() => {
     setTtsOffsetSec(0);
   }, [slug, currentEpNumber]);
@@ -507,6 +526,8 @@ export default function FilmDetail() {
     movie?.tts_subtitle ||
       movie?.origin_name ||
       effectiveVideo?.subtitleUrl ||
+      vmMatchedEp?.ttsSubtitleUrl ||
+      vmMatchedEp?.subtitleUrl ||
       (Array.isArray(effectiveVideo?.subtitlesList) &&
         effectiveVideo.subtitlesList.length > 0)
   );
@@ -521,6 +542,7 @@ export default function FilmDetail() {
     listExternalSubTracks({
       movie,
       currentEp: effectiveVideo,
+      vmEp: vmMatchedEp,
       epNumber: currentEpNumber,
       signal: controller.signal,
     })
@@ -537,7 +559,15 @@ export default function FilmDetail() {
       cancelled = true;
       controller.abort();
     };
-  }, [canShowTts, showTtsSettings, ttsEnabled, movie, effectiveVideo, currentEpNumber]);
+  }, [
+    canShowTts,
+    showTtsSettings,
+    ttsEnabled,
+    movie,
+    effectiveVideo,
+    vmMatchedEp,
+    currentEpNumber,
+  ]);
 
   const handleToggleTts = useCallback(() => {
     unlockTtsAudio();
@@ -563,6 +593,7 @@ export default function FilmDetail() {
         setTtsStatus("idle");
         setTtsCount(0);
         setTtsSource("");
+        setTtsProgress(null);
       }
       return next;
     });
@@ -578,10 +609,16 @@ export default function FilmDetail() {
     const controller = new AbortController();
 
     setTtsStatus("loading");
+    setTtsProgress({
+      phase: "subtitles",
+      percent: 15,
+      message: "Đang tải phụ đề cho phim...",
+    });
 
     getTtsCuesWithFallback({
       movie,
       currentEp: effectiveVideo,
+      vmEp: vmMatchedEp,
       epNumber: currentEpNumber,
       subSource: ttsSubSource,
       signal: controller.signal,
@@ -592,6 +629,11 @@ export default function FilmDetail() {
           setTtsStatus("not_found");
           setTtsCount(0);
           setTtsSource("");
+          setTtsProgress({
+            phase: "error",
+            percent: 0,
+            message: "Không tìm thấy phụ đề cho tập này",
+          });
           return;
         }
         setTtsStatus("ready");
@@ -606,6 +648,9 @@ export default function FilmDetail() {
           totalEps: Number(movie?.episode_total) || episodes.length || 1,
           prefsRef: ttsPrefsRef,
           offsetRef: ttsOffsetRef,
+          onProgress: (info) => {
+            if (!cancelled) setTtsProgress(info);
+          },
         });
       })
       .catch((err) => {
@@ -613,6 +658,11 @@ export default function FilmDetail() {
         setTtsStatus("error");
         setTtsCount(0);
         setTtsSource("");
+        setTtsProgress({
+          phase: "error",
+          percent: 0,
+          message: "Lỗi tải dữ liệu thuyết minh",
+        });
       });
 
     return () => {
@@ -628,6 +678,7 @@ export default function FilmDetail() {
     hasTtsCandidate,
     movie,
     effectiveVideo,
+    vmMatchedEp,
     currentEpNumber,
     currentIndex,
     episodes,
@@ -1042,7 +1093,7 @@ export default function FilmDetail() {
 
                     {shouldUseIframe ? (
                       <span className="tts-status-badge tts-status-badge--warn">
-                        Chỉ hỗ trợ HLS
+                        Chỉ hỗ trợ server KK
                       </span>
                     ) : (
                       <>
@@ -1187,6 +1238,25 @@ export default function FilmDetail() {
                           </option>
                         ))}
                       </select>
+                    </div>
+                  )}
+
+                  {ttsEnabled && ttsProgress && (
+                    <div className="tts-setting-item tts-setting-item--voice tts-progress-box">
+                      <div className="tts-progress-header">
+                        <span className="tts-progress-msg">
+                          {ttsProgress.message}
+                        </span>
+                        <strong className="tts-progress-pct">
+                          {ttsProgress.percent}%
+                        </strong>
+                      </div>
+                      <div className="tts-progress-bar">
+                        <div
+                          className={`tts-progress-fill tts-progress-fill--${ttsProgress.phase || "warming"}`}
+                          style={{ width: `${Math.max(4, ttsProgress.percent || 0)}%` }}
+                        />
+                      </div>
                     </div>
                   )}
 

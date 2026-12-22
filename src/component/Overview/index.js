@@ -13,6 +13,7 @@ const CATEGORY_NAMES = {
   nhacphonk: "Nhạc Phonk",
   nhacusuk: "Nhạc Âu Mỹ",
   nhactrungquoc: "Nhạc Hoa",
+  deephouse: "Deep House",
   nhacedm: "Nhạc EDM",
   nhacdouyin: "Nhạc Douyin",
   nhackhongloi: "Không Lời",

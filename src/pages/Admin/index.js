@@ -57,8 +57,18 @@ function Admin() {
     { path: "/admin/tts", label: "TTS", icon: Volume2 },
   ];
 
+  const isItemActive = (itemPath) => {
+    if (itemPath === "/admin/manage") {
+      return (
+        location.pathname === "/admin/manage" ||
+        location.pathname.startsWith("/admin/manage-song")
+      );
+    }
+    return location.pathname === itemPath;
+  };
+
   // Tìm item hiện tại dựa trên url để hiển thị nhãn trên nút Dropdown mobile
-  const currentItem = navItems.find(item => item.path === location.pathname) || navItems[0];
+  const currentItem = navItems.find(item => isItemActive(item.path)) || navItems[0];
   const CurrentIcon = currentItem.icon;
 
   // Lắng nghe sự kiện click ngoài vùng dropdown để đóng menu tự động
@@ -100,7 +110,9 @@ function Admin() {
                   to={item.path}
                   end={item.path === "/admin"}
                   className={({ isActive }) =>
-                    isActive ? "topbar-link active" : "topbar-link"
+                    isActive || isItemActive(item.path)
+                      ? "topbar-link active"
+                      : "topbar-link"
                   }
                 >
                   <Icon />
@@ -127,7 +139,7 @@ function Admin() {
               <div className="dropdown-menu-list">
                 {navItems.map((item, index) => {
                   const Icon = item.icon;
-                  const isSelected = location.pathname === item.path;
+                  const isSelected = isItemActive(item.path);
                   return (
                     <div
                       key={item.path}

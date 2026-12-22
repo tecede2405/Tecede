@@ -140,6 +140,7 @@ function AddSongs() {
             <option value="nhactrungquoc">Trung Quốc</option>
             <option value="nhacdouyin">Douyin</option>
             <option value="nhactreremix">Remix</option>
+            <option value="deephouse">Deep House</option>
             <option value="nhacedm">EDM</option>
             <option value="nhacphonk">Phonk</option>
             <option value="nhackhongloi">Tâm Trạng / Không lời</option>

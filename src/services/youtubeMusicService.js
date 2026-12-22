@@ -84,6 +84,14 @@ export const PRESET_CATEGORIES = [
     gradient: "linear-gradient(135deg, #a855f7, #ec4899)",
   },
   {
+    name: "Deep House",
+    apiKey: "deephouse",
+    slug: "deephouse",
+    desc: "Giai điệu Deep House cuốn hút",
+    img: "https://i.ibb.co/Q7NtcjwC/houselak-deephouse.webp",
+    gradient: "linear-gradient(135deg, #06b6d4, #3b82f6)",
+  },
+  {
     name: "EDM",
     apiKey: "nhacedm",
     slug: "edm",

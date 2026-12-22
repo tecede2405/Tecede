@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import {useNavigate} from 'react-router-dom';
+import { useNavigate, useParams } from "react-router-dom";
 import { Tabs, Empty,Button} from "antd";
 import { EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import Swal from "sweetalert2";
@@ -11,6 +11,7 @@ const categories = [
   { label: "Nhạc Remix", value: "nhactreremix" },
   { label: "Nhạc Trung Quốc", value: "nhactrungquoc" },
   { label: "Nhạc Douyin", value: "nhacdouyin" },
+  { label: "Deep House", value: "deephouse" },
   { label: "Nhạc EDM", value: "nhacedm" },
   { label: "Nhạc Phonk", value: "nhacphonk" },
   { label: "Nhạc Không Lời", value: "nhackhongloi" },
@@ -18,7 +19,10 @@ const categories = [
 ];
 
 export default function ManageSongs() {
-  const [activeTab, setActiveTab] = useState("nhactre");
+  const { category } = useParams();
+  const activeTab = categories.some((cat) => cat.value === category)
+    ? category
+    : "nhactre";
   const [songs, setSongs] = useState([]);
 
   const navigate = useNavigate();
@@ -139,7 +143,7 @@ const handleDelete = async (song) => {
     <div className="manage-songs" style={{ padding: "1rem" }}>
       <Tabs
         activeKey={activeTab}
-        onChange={(key) => setActiveTab(key)}
+        onChange={(key) => navigate(`/admin/manage-song/${key}`)}
         type="line"
         tabPosition="top"
         centered

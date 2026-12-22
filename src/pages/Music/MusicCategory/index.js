@@ -90,6 +90,12 @@ const BASE_CATEGORIES = {
     desc: "Quẩy tung nóc nhà",
     img: "https://i.ibb.co/nNXDCBDW/z6742344336920-1eae53132a29744632a92d96486d4a9c.webp",
   },
+  deephouse: {
+    dbType: "deephouse",
+    title: "Nhạc Deep House 🎧",
+    desc: "Deep House Vibes",
+    img: "https://i.ibb.co/Q7NtcjwC/houselak-deephouse.webp",
+  },
   edm: {
     dbType: "nhacedm",
     title: "Nhạc EDM ⚡",
@@ -117,6 +123,7 @@ const CATEGORY_CONFIG = {
   nhactrungquoc: BASE_CATEGORIES["trung-quoc"],
   nhactreremix: BASE_CATEGORIES["nhactre-remix"],
   nhacedm: BASE_CATEGORIES["edm"],
+  "deep-house": BASE_CATEGORIES["deephouse"],
   nhacphonk: BASE_CATEGORIES["phonk"],
   nhackhongloi: BASE_CATEGORIES["mood"],
   nhacdouyin: BASE_CATEGORIES["nhac-douyin"],

@@ -221,6 +221,8 @@ function App() {
                       <Route path="add-song" element={<AddSongs />} />
                       <Route path="add-film" element={<AddFilms />} />
                       <Route path="manage" element={<ManageSongs />} />
+                      <Route path="manage-song" element={<ManageSongs />} />
+                      <Route path="manage-song/:category" element={<ManageSongs />} />
                       <Route path="manage-movie" element={<MovieManager />} />
                       <Route path="upload-file" element={<UploadFile />} />
                       <Route path="gallery" element={<Gallery />} />
