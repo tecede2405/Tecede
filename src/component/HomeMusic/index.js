@@ -31,8 +31,7 @@ export const musicData = [
   },
   {
     title: "nhactreremix",
-    image:
-      "https://my-worker-backend.pqtmv2.workers.dev/api/storage/stream/1793715830347",
+    image: `${(process.env.REACT_APP_API_URL || "").replace(/\/+$/, "")}/api/storage/stream/1793715830347`,
     path: "nhactre-remix",
   },
   {

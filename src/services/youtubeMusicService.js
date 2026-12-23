@@ -2,9 +2,7 @@
 // Dịch vụ tìm kiếm, gợi ý, thịnh hành, bài tương tự YouTube (đã benchmark tốc độ & CORS)
 // + Cache Map cho 9 Playlist Sẵn (Server) và LRCLIB Lyrics đồng bộ.
 
-export const API_BASE =
-  process.env.REACT_APP_API_URL ||
-  "https://my-worker-backend.pqtmv2.workers.dev";
+export const API_BASE = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
 /**
  * Bảng xếp hạng thực tế sau khi benchmark các YouTube API trên trình duyệt Web:

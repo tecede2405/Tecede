@@ -1436,7 +1436,7 @@ export function attachTtsToVideo(
   let edgeDelayTimer = null;
   let edgePending = false;
   let lastSpeakStartAt = 0;
-  const EDGE_SYNC_DELAY_SEC = 0.75;
+  let lastIdleWarmAt = 0;
 
   const clearEdgeDelay = () => {
     edgePending = false;
@@ -1500,8 +1500,10 @@ export function attachTtsToVideo(
     );
     const slotDur = Math.max(0.5, slotEnd - effectiveStart);
     const est1x = Math.max(0.6, (cue.text || "").length * 0.068);
-    const fitRate = Math.max(baseRate, est1x / slotDur);
-    return Math.min(1.9, Math.max(0.75, fitRate * videoSpeed));
+    const lateSec = Math.max(0, syncedTime - cue.start);
+    const catchupBoost = lateSec > 0.6 ? Math.min(0.45, lateSec * 0.15) : 0;
+    const fitRate = Math.max(baseRate + catchupBoost, est1x / slotDur);
+    return Math.min(2.0, Math.max(0.75, fitRate * videoSpeed));
   };
 
   const stopSpeech = () => {
@@ -1583,32 +1585,9 @@ export function attachTtsToVideo(
       return;
     }
 
-    edgePending = true;
-
-    // Bù ~0.75s so với Web Speech (vì audio blob phát tức thì 0ms còn Web Speech có độ trễ khởi tạo ~0.75s)
-    const offsetSec = Number(offsetRef?.current) || 0;
-    const nowSynced = videoEl.currentTime - offsetSec;
-    const remainDelayMs = Math.round(
-      (cues[idx].start + EDGE_SYNC_DELAY_SEC - nowSynced) * 1000
-    );
-    if (remainDelayMs > 20) {
-      await new Promise((resolve) => {
-        edgeDelayTimer = setTimeout(() => {
-          edgeDelayTimer = null;
-          resolve();
-        }, Math.min(800, remainDelayMs));
-      });
-      if (destroyed || gen !== playbackGeneration || !videoEl || videoEl.paused) {
-        if (gen === playbackGeneration) edgePending = false;
-        return;
-      }
-    }
-
-    edgePending = false;
-
-    // Chỉ bỏ qua nếu đã trễ quá 3.0s so với câu thoại
+    // Chỉ bỏ qua nếu đã trễ quá 5.0s so với câu thoại
     const afterDelaySynced = videoEl.currentTime - (Number(offsetRef?.current) || 0);
-    if (afterDelaySynced > cues[idx].end + 3.0) {
+    if (afterDelaySynced > cues[idx].end + 5.0) {
       if (gen === playbackGeneration) restoreVolume();
       return;
     }
@@ -1616,12 +1595,13 @@ export function attachTtsToVideo(
     stopCurrentAudio();
     const audio = getSharedEdgeAudio();
     if (!audio) {
-      if (gen === playbackGeneration) restoreVolume();
+      playWebSpeechCue(idx, readPrefs(), gen);
       return;
     }
+    // Đánh thức AudioContext nếu bị trình duyệt suspend sau khoảng lặng dài
+    getAudioContext();
     audio.muted = false;
     audio.src = blobUrl;
-    audio.currentTime = 0;
     lastSpeakStartAt = Date.now();
 
     const latestPrefs = readPrefs();
@@ -1639,13 +1619,19 @@ export function attachTtsToVideo(
       }
     };
     audio.onerror = () => {
-      if (gen === playbackGeneration) restoreVolume();
+      if (gen === playbackGeneration) {
+        playWebSpeechCue(idx, readPrefs(), gen);
+      }
     };
 
     try {
       await audio.play();
     } catch {
-      if (gen === playbackGeneration) restoreVolume();
+      if (!destroyed && gen === playbackGeneration && !videoEl.paused) {
+        playWebSpeechCue(idx, readPrefs(), gen);
+      } else if (gen === playbackGeneration) {
+        restoreVolume();
+      }
     }
   };
 
@@ -1683,18 +1669,26 @@ export function attachTtsToVideo(
     }
 
     let idx = -1;
-    // Đọc nối tiếp câu kế (lastIdx + 1) nếu vừa trôi qua trong vòng 2.5s để không bỏ sót 1-2 đoạn ngắn
+    // Đọc nối tiếp câu kế (lastIdx + 1) nếu vừa trôi qua trong vòng 5.0s để không bỏ sót câu ở giữa
     if (
       lastIdx >= 0 &&
       lastIdx + 1 < cues.length &&
       syncedTime >= cues[lastIdx + 1].start &&
-      syncedTime <= cues[lastIdx + 1].end + 2.5
+      syncedTime <= cues[lastIdx + 1].end + 5.0
     ) {
       idx = lastIdx + 1;
     } else {
       idx = cues.findIndex((c) => syncedTime >= c.start && syncedTime <= c.end);
     }
-    if (idx === -1 || idx === lastIdx) return;
+    if (idx === -1 || idx === lastIdx) {
+      // Trong khoảng lặng, định kỳ mỗi 2 giây kiểm tra nạp trước các câu sắp tới
+      const nowMs = Date.now();
+      if (nowMs - lastIdleWarmAt > 2000) {
+        lastIdleWarmAt = nowMs;
+        warmEdgeFromCurrentTime();
+      }
+      return;
+    }
 
     lastIdx = idx;
     const gen = ++playbackGeneration;

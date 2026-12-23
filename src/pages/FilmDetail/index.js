@@ -388,9 +388,7 @@ export default function FilmDetail() {
 
       if (active) setResolvingPlay(true);
       try {
-        const apiBase =
-          process.env.REACT_APP_SERVER_API_URL ||
-          "https://movie1-api-worker.nguyengiaminh532.workers.dev";
+        const apiBase = (process.env.REACT_APP_SERVER_API_URL || "").replace(/\/+$/, "");
         const playUrl = currentVideo.playApi.startsWith("http")
           ? currentVideo.playApi
           : `${apiBase}${currentVideo.playApi}`;

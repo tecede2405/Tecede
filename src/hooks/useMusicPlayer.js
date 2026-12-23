@@ -1666,9 +1666,7 @@ export default function useMusicPlayer(initialSongs) {
       // Tăng lượt nghe: CHỈ gọi 1 lần/bài trong phiên và KHÔNG gọi cho bài YouTube
       if (!listenedIdsRef.current.has(songId)) {
         listenedIdsRef.current.add(songId);
-        const baseUrl =
-          process.env.REACT_APP_API_URL ||
-          "https://my-worker-backend.pqtmv2.workers.dev";
+        const baseUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
         let authToken = "";
         try {
           const savedUser = localStorage.getItem("user");

@@ -128,6 +128,21 @@ export const hasSpokenWords = (text) => {
  * - Tự động phát ngay khi câu đang chờ nạp xong
  * - Cố định tốc độ đọc không bị reset
  */
+const getSelfHostedTtsBaseUrl = () =>
+  (process.env.REACT_APP_SELF_HOSTED_TTS_URL || "").replace(/\/$/, "");
+
+const getEdgeHfTtsBaseUrl = () =>
+  (process.env.REACT_APP_TTS_API_URL || "").replace(/\/$/, "");
+
+const base64ToAudioBlobUrl = (base64, mime = "audio/mpeg") => {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return URL.createObjectURL(new Blob([bytes], { type: mime }));
+};
+
 const StoryVoicePlayer = forwardRef(
   (
     {
@@ -196,10 +211,17 @@ const StoryVoicePlayer = forwardRef(
 
     // Mặc định chọn Giọng Nam AI Nam Minh
     const [selectedVoiceId, setSelectedVoiceId] = useState(() => {
+      const fallbackId = getEdgeHfTtsBaseUrl()
+        ? "api_nam_minh"
+        : getSelfHostedTtsBaseUrl()
+        ? "tecede_hoai_my"
+        : "browser_voice";
       try {
-        return localStorage.getItem("tecede_tts_voice_id") || "api_nam_minh";
+        const saved = localStorage.getItem("tecede_tts_voice_id");
+        if (saved) return saved;
+        return fallbackId;
       } catch {
-        return "api_nam_minh";
+        return fallbackId;
       }
     });
 
@@ -316,29 +338,84 @@ const StoryVoicePlayer = forwardRef(
     }, [activeSentenceIndex, isPlaying, isPaused, sentences, onTtsStateChange]);
 
     // Danh sách tùy chọn giọng
-    const voiceOptions = useMemo(
-      () => [
-        {
-          id: "api_nam_minh",
-          label: "👨 Giọng Nam AI (Nam Minh)",
-          type: "api",
-          voiceName: "vi-VN-NamMinhNeural"
-        },
-        {
-          id: "api_hoai_my",
-          label: "👩 Giọng Nữ AI (Hoài My)",
-          type: "api",
-          voiceName: "vi-VN-HoaiMyNeural"
-        },
+    const voiceOptions = useMemo(() => {
+      const selfOptions = getSelfHostedTtsBaseUrl()
+        ? [
+            {
+              id: "tecede_hoai_my",
+              label: "👩 Tecede TTS - Hoài My (Nữ AI)",
+              type: "api",
+              provider: "self",
+              voiceName: "vi-VN-HoaiMyNeural",
+            },
+            {
+              id: "tecede_nam_minh",
+              label: "👨 Tecede TTS - Nam Minh (Nam AI)",
+              type: "api",
+              provider: "self",
+              voiceName: "vi-VN-NamMinhNeural",
+            },
+            {
+              id: "tecede_google_vi",
+              label: "🎙️ Tecede TTS - Google Tiếng Việt",
+              type: "api",
+              provider: "self",
+              voiceName: "google-vi",
+            },
+            {
+              id: "tecede_piper_vais",
+              label: "🤖 Tecede TTS - Piper VAIS1000",
+              type: "api",
+              provider: "self",
+              voiceName: "piper_vais",
+            },
+            {
+              id: "tecede_piper_25h",
+              label: "🤖 Tecede TTS - Piper 25Hours",
+              type: "api",
+              provider: "self",
+              voiceName: "piper_25h",
+            },
+            {
+              id: "tecede_piper_vivos",
+              label: "🤖 Tecede TTS - Piper VIVOS",
+              type: "api",
+              provider: "self",
+              voiceName: "piper_vivos",
+            },
+          ]
+        : [];
+
+      const hfOptions = getEdgeHfTtsBaseUrl()
+        ? [
+            {
+              id: "api_nam_minh",
+              label: "👨 Edge HF - Nam Minh (Nam AI)",
+              type: "api",
+              provider: "hf",
+              voiceName: "vi-VN-NamMinhNeural",
+            },
+            {
+              id: "api_hoai_my",
+              label: "👩 Edge HF - Hoài My (Nữ AI)",
+              type: "api",
+              provider: "hf",
+              voiceName: "vi-VN-HoaiMyNeural",
+            },
+          ]
+        : [];
+
+      return [
+        ...hfOptions,
         {
           id: "browser_voice",
           label: "🌐 Giọng Trình Duyệt (Web Speech)",
           type: "browser",
-          voiceName: "browser"
-        }
-      ],
-      []
-    );
+          voiceName: "browser",
+        },
+        ...selfOptions,
+      ];
+    }, []);
 
     // Giải phóng toàn bộ Blob URL trong RAM
     const clearBlobCache = useCallback(() => {
@@ -468,9 +545,9 @@ const StoryVoicePlayer = forwardRef(
       };
     }, []);
 
-    // 3. Quản lý Hàng đợi tải ngầm toàn bộ chương (3 luồng tải song song)
+    // 3. Quản lý Hàng đợi tải ngầm toàn bộ chương
     const startPreloadQueue = useCallback(
-      (startFromIndex = 0, voiceName, voiceId) => {
+      (startFromIndex = 0, voiceName, voiceId, provider = "self") => {
         if (abortControllerRef.current) {
           abortControllerRef.current.abort();
         }
@@ -481,6 +558,113 @@ const StoryVoicePlayer = forwardRef(
         const list = sentencesRef.current;
         if (!list || list.length === 0) return;
 
+        const markSkipAndAdvance = (idx) => {
+          blobCacheRef.current.set(idx, { blobUrl: null, voiceId, skip: true });
+          if (
+            currentIndexRef.current === idx &&
+            isPlayingRef.current &&
+            isWaitingBufferRef.current
+          ) {
+            isWaitingBufferRef.current = false;
+            setIsWaitingBuffer(false);
+            currentIndexRef.current++;
+            setActiveSentenceIndex(currentIndexRef.current);
+            if (typeof speakSentenceRef.current === "function") {
+              speakSentenceRef.current();
+            }
+          }
+        };
+
+        // Với Tecede TTS: gọi POST /tts/batch (4 câu đầu nhanh + các lô 15 câu kế tiếp)
+        const selfBaseUrl = getSelfHostedTtsBaseUrl();
+        if (provider === "self" && selfBaseUrl) {
+          (async () => {
+            const pendingItems = [];
+            for (let idx = startFromIndex; idx < list.length; idx++) {
+              const cached = blobCacheRef.current.get(idx);
+              if (cached && cached.voiceId === voiceId) continue;
+              const rawText = (list[idx] || "").trim();
+              const text = sanitizeTtsText(rawText);
+              if (!text || !hasSpokenWords(text)) {
+                blobCacheRef.current.set(idx, { blobUrl: null, voiceId, skip: true });
+                continue;
+              }
+              pendingItems.push({ id: idx, text });
+            }
+
+            let offset = 0;
+            let batchNo = 0;
+            while (
+              queueActiveRef.current &&
+              !abortCtrl.signal.aborted &&
+              offset < pendingItems.length
+            ) {
+              const batchSize = batchNo === 0 ? 4 : 15;
+              const batch = pendingItems.slice(offset, offset + batchSize);
+              offset += batch.length;
+              batchNo++;
+
+              try {
+                const res = await fetch(`${selfBaseUrl}/tts/batch`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  signal: abortCtrl.signal,
+                  body: JSON.stringify({
+                    voice: voiceName,
+                    rate: "+0%",
+                    items: batch,
+                  }),
+                });
+                if (!res.ok) {
+                  batch.forEach((it) => markSkipAndAdvance(it.id));
+                  continue;
+                }
+                const json = await res.json();
+                if (abortCtrl.signal.aborted) break;
+                const resultMap = new Map();
+                for (const item of json?.results || []) {
+                  resultMap.set(Number(item.id), item);
+                }
+                for (const it of batch) {
+                  const resItem = resultMap.get(it.id);
+                  if (resItem?.ok && resItem?.audio_base64) {
+                    try {
+                      const blobUrl = base64ToAudioBlobUrl(
+                        resItem.audio_base64,
+                        resItem.mime || "audio/mpeg"
+                      );
+                      blobCacheRef.current.set(it.id, { blobUrl, voiceId });
+                      setBufferedCount(blobCacheRef.current.size);
+                      if (
+                        currentIndexRef.current === it.id &&
+                        isPlayingRef.current &&
+                        isWaitingBufferRef.current
+                      ) {
+                        isWaitingBufferRef.current = false;
+                        setIsWaitingBuffer(false);
+                        if (typeof speakSentenceRef.current === "function") {
+                          speakSentenceRef.current();
+                        }
+                      }
+                    } catch {
+                      markSkipAndAdvance(it.id);
+                    }
+                  } else {
+                    markSkipAndAdvance(it.id);
+                  }
+                }
+              } catch (err) {
+                if (err?.name === "AbortError" || abortCtrl.signal.aborted) break;
+                batch.forEach((it) => markSkipAndAdvance(it.id));
+              }
+            }
+          })();
+          return;
+        }
+
+        // Fallback Edge HF: 3 luồng tải song song
+        const hfBaseUrl = getEdgeHfTtsBaseUrl();
+        if (!hfBaseUrl) return;
         let nextIndexToLoad = startFromIndex;
         const CONCURRENT_WORKERS = 3;
 
@@ -505,7 +689,7 @@ const StoryVoicePlayer = forwardRef(
             }
 
             try {
-              const url = `https://tranvanhung203-edge-tts-api.hf.space/tts?text=${encodeURIComponent(
+              const url = `${hfBaseUrl}/tts?text=${encodeURIComponent(
                 text
               )}&voice=${encodeURIComponent(voiceName)}`;
 
@@ -531,20 +715,7 @@ const StoryVoicePlayer = forwardRef(
               } else {
                 // Nếu server báo lỗi (ví dụ 502), đánh dấu bỏ qua câu này để không bị đứng tiếng
                 console.warn(`TTS API error ${res.status} chunk ${idx}, skipping.`);
-                blobCacheRef.current.set(idx, { blobUrl: null, voiceId, skip: true });
-                if (
-                  currentIndexRef.current === idx &&
-                  isPlayingRef.current &&
-                  isWaitingBufferRef.current
-                ) {
-                  isWaitingBufferRef.current = false;
-                  setIsWaitingBuffer(false);
-                  currentIndexRef.current++;
-                  setActiveSentenceIndex(currentIndexRef.current);
-                  if (typeof speakSentenceRef.current === "function") {
-                    speakSentenceRef.current();
-                  }
-                }
+                markSkipAndAdvance(idx);
               }
             } catch (err) {
               if (err.name !== "AbortError") {
@@ -659,7 +830,12 @@ const StoryVoicePlayer = forwardRef(
           isWaitingBufferRef.current = true;
           setIsWaitingBuffer(true);
           // Đảm bảo hàng đợi đang ưu tiên tải từ vị trí này
-          startPreloadQueue(curIdx, selectedOpt.voiceName, selectedOpt.id);
+          startPreloadQueue(
+            curIdx,
+            selectedOpt.voiceName,
+            selectedOpt.id,
+            selectedOpt.provider
+          );
         }
         return;
       }
@@ -721,7 +897,12 @@ const StoryVoicePlayer = forwardRef(
 
       if (selectedOpt.type === "api" && sentences.length > 0) {
         clearBlobCache();
-        startPreloadQueue(0, selectedOpt.voiceName, selectedOpt.id);
+        startPreloadQueue(
+          0,
+          selectedOpt.voiceName,
+          selectedOpt.id,
+          selectedOpt.provider
+        );
       }
     }, [chapterTitle, selectedVoiceId, sentences.length, voiceOptions, clearBlobCache, startPreloadQueue]);
 
@@ -908,7 +1089,12 @@ const StoryVoicePlayer = forwardRef(
         }
         const opt = voiceOptions.find((v) => v.id === newId) || voiceOptions[0];
         if (opt.type === "api") {
-          startPreloadQueue(currentIndexRef.current >= 0 ? currentIndexRef.current : 0, opt.voiceName, opt.id);
+          startPreloadQueue(
+            currentIndexRef.current >= 0 ? currentIndexRef.current : 0,
+            opt.voiceName,
+            opt.id,
+            opt.provider
+          );
         }
         speakSentence();
       }
@@ -951,7 +1137,12 @@ const StoryVoicePlayer = forwardRef(
         voiceOptions.find((v) => v.id === selectedVoiceIdRef.current) ||
         voiceOptions[0];
       if (selectedOpt.type === "api") {
-        startPreloadQueue(index, selectedOpt.voiceName, selectedOpt.id);
+        startPreloadQueue(
+          index,
+          selectedOpt.voiceName,
+          selectedOpt.id,
+          selectedOpt.provider
+        );
       }
 
       speakSentence();

@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.REACT_APP_API_URL || "https://my-worker-backend.pqtmv2.workers.dev";
+const API_BASE_URL = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
 /**
  * 1. Lưu / Cập nhật tiến trình xem video (Upsert) vào D1 database

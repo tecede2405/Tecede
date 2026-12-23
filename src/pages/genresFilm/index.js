@@ -45,9 +45,7 @@ export default function FilmListBySlug() {
   const previewRef = useRef(null);
   const hoverTimerRef = useRef(null);
 
-  const ncApiUrl = (
-    process.env.REACT_APP_FILM_API_URL_3 || "https://phim.nguonc.com"
-  ).replace(/\/+$/, "");
+  const ncApiUrl = (process.env.REACT_APP_FILM_API_URL_3 || "").replace(/\/+$/, "");
 
   const fallbackTitle = (slug || "").replace(/-/g, " ");
   const title = categoryName || fallbackTitle;

@@ -10,9 +10,7 @@ export default function LatestMovies() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  const filmApiUrl = (
-    process.env.REACT_APP_FILM_API_URL_3 || "https://phim.nguonc.com"
-  ).replace(/\/+$/, "");
+  const filmApiUrl = (process.env.REACT_APP_FILM_API_URL_3 || "").replace(/\/+$/, "");
 
   useEffect(() => {
     let isMounted = true;

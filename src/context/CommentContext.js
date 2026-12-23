@@ -69,7 +69,7 @@ export const CommentProvider = ({ children }) => {
       try {
         setLoading(true);
         setError(null);
-        const baseUrl = process.env.REACT_APP_SERVER_API_URL || "https://movie1-api-worker.nguyengiaminh532.workers.dev";
+        const baseUrl = (process.env.REACT_APP_SERVER_API_URL || "").replace(/\/+$/, "");
         const res = await fetch(`${baseUrl}/comments/latest?limit=${limit}`);
         const json = await res.json();
 

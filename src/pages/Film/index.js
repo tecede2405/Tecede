@@ -236,27 +236,22 @@ export default function FilmListBySlug() {
         };
 
         // 1. KKPhim
-        const kkBase =
-          process.env.REACT_APP_FILM_API_URL || "https://phimapi.com";
+        const kkBase = (process.env.REACT_APP_FILM_API_URL || "").replace(/\/+$/, "");
         const urlKk = `${kkBase}/v1/api/tim-kiem?keyword=${encodeURIComponent(
           keyword
         )}`;
         // 2. VSMOV (VM)
-        const vmBase =
-          process.env.REACT_APP_FILM_API_URL_2 || "https://vsmov.com";
+        const vmBase = (process.env.REACT_APP_FILM_API_URL_2 || "").replace(/\/+$/, "");
         const urlVm = `${vmBase}/api/tim-kiem?keyword=${encodeURIComponent(
           keyword
         )}`;
         // 3. Nguồn C (NC)
-        const ncBase =
-          process.env.REACT_APP_FILM_API_URL_3 || "https://phim.nguonc.com";
+        const ncBase = (process.env.REACT_APP_FILM_API_URL_3 || "").replace(/\/+$/, "");
         const urlNc = `${ncBase}/api/films/search?keyword=${encodeURIComponent(
           keyword
         )}`;
         // 4. OnFlix (OF - api.xink.pro)
-        const ofBase = (
-          process.env.REACT_APP_FILM_API_URL_4 || "https://api.xink.pro"
-        ).replace(/\/+$/, "");
+        const ofBase = (process.env.REACT_APP_FILM_API_URL_4 || "").replace(/\/+$/, "");
         const urlOfPrimary = `${ofBase}/api/content/tim-kiem?q=${encodeURIComponent(
           keyword
         )}&limit=24`;
@@ -597,9 +592,7 @@ export default function FilmListBySlug() {
     }
 
     if (sourceName === "OF") {
-      const ofHost = (
-        process.env.REACT_APP_FILM_API_URL_4 || "https://api.xink.pro"
-      ).replace(/\/+$/, "");
+      const ofHost = (process.env.REACT_APP_FILM_API_URL_4 || "").replace(/\/+$/, "");
       return `${ofHost}/${
         cleanUrl.startsWith("/") ? cleanUrl.slice(1) : cleanUrl
       }`;

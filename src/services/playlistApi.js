@@ -1,9 +1,7 @@
 // src/services/playlistApi.js
 import { isYouTubeSong, getNormalizedSongId, DEFAULT_COVER } from "./youtubeMusicService";
 
-const API_BASE =
-  process.env.REACT_APP_API_URL ||
-  "https://my-worker-backend.pqtmv2.workers.dev";
+const API_BASE = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
 const PLAYLIST_ENDPOINT = `${API_BASE}/api/playlists`;
 

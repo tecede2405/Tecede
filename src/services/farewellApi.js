@@ -1,7 +1,4 @@
-const API_BASE = (
-  process.env.REACT_APP_SERVER_API_URL ||
-  "https://movie1-api-worker.nguyengiaminh532.workers.dev"
-).replace(/\/+$/, "");
+const API_BASE = (process.env.REACT_APP_SERVER_API_URL || "").replace(/\/+$/, "");
 
 function getStoredToken() {
   try {

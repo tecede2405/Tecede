@@ -45,15 +45,10 @@ import { FaForwardStep } from "react-icons/fa6";
 import { useAuth } from "../../context/AuthContext";
 import "./style.scss";
 
-const BACKEND_HTTP = (
-  process.env.REACT_APP_WATCH_PARTY_URL ||
-  "https://watch-party-backend.ptoan5950.workers.dev"
-).replace(/\/$/, "");
+const BACKEND_HTTP = (process.env.REACT_APP_WATCH_PARTY_URL || "").replace(/\/$/, "");
 const BACKEND_WS = BACKEND_HTTP.replace(/^http/i, "ws");
-const SERVER_API_BASE =
-  process.env.REACT_APP_SERVER_API_URL ||
-  "https://movie1-api-worker.nguyengiaminh532.workers.dev";
-const KK_BASE = process.env.REACT_APP_FILM_API_URL || "https://phimapi.com";
+const SERVER_API_BASE = (process.env.REACT_APP_SERVER_API_URL || "").replace(/\/+$/, "");
+const KK_BASE = (process.env.REACT_APP_FILM_API_URL || "").replace(/\/+$/, "");
 
 const AVATAR_COLORS = [
   "#00796b",
