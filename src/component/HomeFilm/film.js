@@ -86,6 +86,9 @@ function Film() {
 
                 <div className="film-card__info">
                   <h6 className="film-card__title">{film.title}</h6>
+                  {film.origin_name && (
+                    <p className="film-card__origin">{film.origin_name}</p>
+                  )}
                 </div>
               </div>
             )}

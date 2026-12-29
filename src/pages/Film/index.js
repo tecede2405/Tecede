@@ -727,14 +727,15 @@ export default function FilmListBySlug() {
                 {/* Lớp phủ đáy: Tên phim tiếng Việt + tên gốc */}
                 <div className="filter-poster-overlay">
                   <h6 className="filter-film-name">{film.name}</h6>
-                  {(film.original_name || film.year) && (
+                  {(film.year || film.original_name) && (
                     <div className="filter-film-meta">
-                      {film.original_name ? (
+                      {film.year && (
+                        <span className="filter-film-year">{film.year}</span>
+                      )}
+                      {film.original_name && (
                         <span className="filter-film-origin">
                           {film.original_name}
                         </span>
-                      ) : (
-                        <span className="filter-film-year">{film.year}</span>
                       )}
                     </div>
                   )}

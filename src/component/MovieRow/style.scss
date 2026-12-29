@@ -159,7 +159,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(24px) brightness(0.35) saturate(1.4); 
+    filter: blur(22px) brightness(0.62) saturate(1.45);
     transform: scale(1.15);
     transition: opacity 0.5s ease;
   }
@@ -168,9 +168,9 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: 
-      radial-gradient(circle at 50% 30%, transparent 20%, rgba(9, 6, 16, 0.5) 60%, #090610 95%),
-      linear-gradient(to bottom, rgba(9, 6, 16, 0.3) 0%, transparent 30%, #090610 85%, #090610 100%);
+    background:
+      radial-gradient(circle at 50% 30%, transparent 25%, rgba(9, 6, 16, 0.32) 68%, #090610 96%),
+      linear-gradient(to bottom, rgba(9, 6, 16, 0.15) 0%, transparent 32%, rgba(9, 6, 16, 0.72) 78%, #090610 96%, #090610 100%);
   }
 }
 
@@ -224,9 +224,56 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-left: 3px;
+  padding-left: 0;
   margin-bottom: 10px;
   flex-wrap: wrap;
+}
+
+.hero-top-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #00a843;
+  color: #051b0e;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  line-height: 1.1;
+  user-select: none;
+}
+
+.hero-meta-item {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  line-height: 1.2;
+
+  & + .hero-meta-item::before {
+    content: "|";
+    color: rgba(255, 255, 255, 0.35);
+    margin-right: 10px;
+    font-weight: 400;
+  }
+
+  .hero-meta-ep-icon {
+    font-size: 12.5px;
+    color: #f87171;
+    margin-right: 5px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .hero-meta-cc-icon {
+    font-size: 14px;
+    color: #38bdf8;
+    margin-right: 5px;
+    flex-shrink: 0;
+    display: block;
+  }
 }
 
 .film-info-tag {
@@ -547,10 +594,26 @@
   position: relative;
   z-index: 5;
   display: flex;
+  justify-content: space-between;
   align-items: flex-end;
-  gap: 28px;
+  gap: 30px;
   height: 100%;
   padding: 0 60px 60px;
+}
+
+.skeleton-left {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  flex: 1;
+  min-width: 0;
+}
+
+.skeleton-poster-stage {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .skeleton-poster {
@@ -560,66 +623,79 @@
   flex-shrink: 0;
 }
 
+.skeleton-poster--side {
+  display: none;
+}
+
 .skeleton-content {
   flex: 1;
-  max-width: 500px;
+  max-width: 540px;
   min-width: 0;
 }
 
 .skeleton-title {
-  height: 28px;
-  width: 70%;
+  height: 32px;
+  width: 72%;
   border-radius: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .skeleton-origin {
   height: 14px;
   width: 45%;
   border-radius: 6px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .skeleton-tags {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+  padding-left: 0;
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
 
 .skeleton-tags .tag {
-  width: 75px;
+  width: 60px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: 5px;
+  transform: none;
+
+  &:nth-child(2) {
+    width: 110px;
+    height: 16px;
+  }
 }
 
 .skeleton-desc {
   width: 100%;
+  margin-bottom: 14px;
 }
 
 .skeleton-desc .line {
-  height: 11px;
+  height: 12px;
   border-radius: 5px;
   margin-bottom: 8px;
 }
 .skeleton-desc .line:nth-child(1) { width: 95%; }
-.skeleton-desc .line:nth-child(2) { width: 85%; }
-.skeleton-desc .line.short { width: 50%; }
+.skeleton-desc .line:nth-child(2) { width: 72%; margin-bottom: 0; }
 
 .skeleton-actions {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 14px;
+  flex-shrink: 0;
+  margin-bottom: 4px;
 }
 
 .skeleton-btn {
-  width: 138px;
-  height: 40px;
+  width: 152px;
+  height: 44px;
   border-radius: 999px;
 
   &--secondary {
-    width: 96px;
+    width: 118px;
   }
 }
 
@@ -702,17 +778,36 @@
   }
 
   .mobile-meta {
-    display: inline-flex;
-    align-items: stretch;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    gap: 8px;
     max-width: 92%;
     margin: 0 auto 16px;
-    border-radius: 999px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(15, 23, 42, 0.86);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    .hero-top-badge {
+      font-size: 11.5px;
+      padding: 3px 8px;
+    }
+
+    .hero-meta-item {
+      font-size: 12px;
+
+      & + .hero-meta-item::before {
+        margin-right: 8px;
+      }
+
+      .hero-meta-ep-icon {
+        font-size: 11px;
+        margin-right: 4px;
+      }
+
+      .hero-meta-cc-icon {
+        font-size: 12.5px;
+        margin-right: 4px;
+      }
+    }
 
     &:empty {
       display: none;
@@ -957,54 +1052,76 @@
    RESPONSIVE
 ================================= */
 @media (min-width: 525px) and (max-width: 1023px) {
+  .cinemaHeroCard {
+    height: 520px;
+
+    &::after {
+      background:
+        linear-gradient(
+          90deg,
+          rgba(9, 6, 16, 0.52) 0%,
+          rgba(9, 6, 16, 0.28) 30%,
+          rgba(9, 6, 16, 0.06) 55%,
+          transparent 70%
+        ),
+        linear-gradient(
+          to bottom,
+          rgba(9, 6, 16, 0.2) 0%,
+          transparent 35%,
+          rgba(9, 6, 16, 0.68) 80%,
+          #090610 100%
+        );
+    }
+  }
+
   .cinemaHeroCard__layout {
     flex-direction: column;
-    justify-content: center; /* Canh giữa theo chiều dọc */
-    align-items: center;    /* Canh giữa theo chiều ngang */
-    padding: 0 20px;        /* Thêm padding để tránh tràn sát mép */
-    height: auto;
-    text-align: center;
-    gap: 15px;              /* Khoảng cách giữa các thành phần */
-    bottom: -80px;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 0 28px 54px;
+    height: 100%;
+    text-align: left;
+    gap: 12px;
+    bottom: 0;
 
     .cinemaHeroCard__left {
       flex-direction: column;
-      align-items: center;
-      gap: 15px;
-      text-align: center;
+      align-items: flex-start;
+      gap: 0;
+      text-align: left;
+      width: 100%;
     }
 
-    .cinemaHeroCard__poster img {
-      width: 150px;
-      height: 225px;
-      margin-top: 20px;     /* Khoảng cách từ phía trên xuống */
+    .cinemaHeroCard__poster {
+      display: none;
     }
 
     .cinemaHeroCard__info {
-      max-width: 90%;       /* Giới hạn chiều rộng để không bị tràn */
+      max-width: 520px;
       display: flex;
       flex-direction: column;
-      align-items: center;  /* Đảm bảo nội dung luôn ở giữa */
+      align-items: flex-start;
     }
 
     .cinemaHeroCard__title {
-      font-size: 28px;      /* Giảm một chút để trông cân đối hơn */
-      margin-bottom: 5px;
+      font-size: 26px;
+      margin-bottom: 4px;
     }
 
     .cinemaHeroCard__meta {
-      justify-content: center;
+      display: flex;
+      justify-content: flex-start;
       margin-bottom: 10px;
     }
 
     .cinemaHeroCard__overview {
-      -webkit-line-clamp: 2; /* Giảm số dòng để tiết kiệm diện tích */
-      margin-bottom: 15px;
+      -webkit-line-clamp: 2;
+      margin-bottom: 4px;
     }
 
     .cinemaHeroCard__actions {
-      justify-content: center;
-      margin-bottom: 20px;
+      justify-content: flex-start;
+      margin-bottom: 0;
     }
 
     /* Bỏ position: absolute để nút bấm tự động nằm trong luồng layout */
@@ -1012,52 +1129,66 @@
     .cinemaHeroCard__iconGroup,
     .cinemaHeroCard__infoBtn,
     .cinemaHeroCard__favBtn {
-      position: static;     
+      position: static;
       transform: none;
       align-self: center;
     }
   }
 
   /* Skeleton Tablet */
+  .cinemaHeroSkeletonReal {
+    height: 520px;
+  }
   .skeleton-layout {
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     justify-content: flex-end;
-    text-align: center;
-    padding: 88px 24px 52px;
-    gap: 18px;
+    text-align: left;
+    padding: 0 28px 54px;
+    gap: 12px;
   }
-  .skeleton-poster {
-    width: 150px;
-    height: 225px;
-    margin: 0 auto;
+  .skeleton-left {
+    flex-direction: column;
+    align-items: flex-start;
+    flex: none;
+    width: 100%;
+    gap: 0;
+  }
+  .skeleton-poster-stage {
+    display: none;
   }
   .skeleton-content {
     width: 100%;
-    max-width: 500px;
+    max-width: 520px;
     flex: none;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    margin: 0 auto;
+    align-items: flex-start;
+    margin: 0;
   }
   .skeleton-title {
     width: 68%;
-    margin: 0 auto 10px;
+    margin: 0 0 8px;
   }
   .skeleton-origin {
     width: 42%;
-    margin: 0 auto 12px;
+    margin: 0 0 10px;
   }
   .skeleton-tags {
-    justify-content: center;
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: 10px;
+  }
+  .skeleton-desc {
+    margin-bottom: 4px;
   }
   .skeleton-desc .line {
-    margin-left: auto;
-    margin-right: auto;
+    margin-left: 0;
+    margin-right: 0;
   }
   .skeleton-actions {
-    justify-content: center;
+    justify-content: flex-start;
+    margin-bottom: 0;
   }
 }
 
@@ -1094,8 +1225,24 @@
     justify-content: flex-start;
     text-align: center;
     height: auto;
-    padding: 85px 20px 50px;
+    padding: 85px 0 50px;
+    gap: 18px;
+  }
+  .skeleton-left {
+    flex-direction: column;
+    align-items: center;
+    flex: none;
+    width: 100%;
     gap: 25px;
+  }
+  .skeleton-poster-stage {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 6px 0;
   }
   .skeleton-poster {
     width: 48vw;
@@ -1103,11 +1250,31 @@
     max-width: 215px;
     max-height: 320px;
     border-radius: 18px;
-    margin: 0 auto;
+    margin: 0;
+    position: relative;
+    z-index: 2;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+  }
+  .skeleton-poster--side {
+    display: block;
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    opacity: 0.55;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+  }
+  .skeleton-poster--left {
+    left: 0;
+    transform: translate(-34%, -50%) scale(0.85);
+  }
+  .skeleton-poster--right {
+    right: 0;
+    transform: translate(34%, -50%) scale(0.85);
   }
   .skeleton-content {
     width: 100%;
     max-width: 340px;
+    padding: 0 20px;
     flex: none;
     display: flex;
     flex-direction: column;
@@ -1125,16 +1292,20 @@
     height: 14px;
   }
   .skeleton-tags {
+    display: flex;
     justify-content: center;
+    padding-left: 0;
     margin: 0 auto 16px;
 
     .tag {
-      width: 210px;
-      height: 26px;
-      border-radius: 999px;
+      width: 52px;
+      height: 22px;
+      border-radius: 5px;
+      transform: none;
 
-      &:nth-child(n + 2) {
-        display: none;
+      &:nth-child(2) {
+        width: 105px;
+        height: 14px;
       }
     }
   }
@@ -1144,6 +1315,7 @@
   .skeleton-actions {
     width: 100%;
     max-width: 326px;
+    padding: 0 20px;
     justify-content: center;
     gap: 12px;
     margin: 0 auto;

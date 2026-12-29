@@ -222,40 +222,89 @@
 .movie-page__info {
   background: rgba(0, 0, 0, 0.366);
   backdrop-filter: blur(8px);
-  border-radius: 14px;
-  padding: 18px 22px;   /* giảm padding */
-  color: white;
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  padding: 20px 22px;
+  color: #f8fafc;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .movie-page__info-layout {
   display: flex;
-  gap: 18px;            /* giảm gap */
+  gap: 20px;
   align-items: flex-start;
 }
 
-.movie-page__poster img {
-  width: 130px;         /* giảm từ 180 -> 130 */
-  height: 190px;
-  border-radius: 10px;
-  object-fit: cover;
-  box-shadow: 0 8px 30px rgba(0,0,0,.5);
+.movie-page__poster {
+  flex-shrink: 0;
+
+  img {
+    width: 126px;
+    height: 186px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    display: block;
+  }
 }
 
 .movie-page__content {
   flex: 1;
+  min-width: 0;
 }
 
 .movie-page__name {
-  font-size: 20px;      /* nhỏ lại */
-  font-weight: 600;
-  margin-bottom: 15px;
+  font-size: 21px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.3;
+  margin: 0 0 4px;
+  letter-spacing: -0.2px;
+}
+
+.movie-page__origin {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: #94a3b8;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.movie-page__year {
+  color: #fbbf24;
+  font-weight: 700;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+}
+
+.movie-page__origin-text {
+  color: #94a3b8;
+  font-weight: 500;
 }
 
 .movie-page__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
   font-size: 12px;
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    line-height: 1.1;
+    letter-spacing: 0.2px;
+  }
 
   .badge.bg-info {
     background: linear-gradient(135deg, #0284c7 0%, #38bdf8 55%, #ffffff 100%) !important;
@@ -263,20 +312,39 @@
     font-weight: 700;
     box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
   }
+
+  .badge.bg-secondary {
+    background: rgba(56, 189, 248, 0.13) !important;
+    color: #7dd3fc !important;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    font-weight: 600;
+  }
+
+  .badge.bg-dark {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #cbd5e1 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-weight: 500;
+  }
+}
+
+.movie-page__desc-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .movie-page__desc {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #ccc;
-  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #cbd5e1;
+  margin: 0;
 
-  display: -webkit-box;       /* giới hạn chiều cao */
-  -webkit-line-clamp: 3;      /* chỉ 3 dòng */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
 .server-title {
   font-size: 14px;
   font-weight: 600;
@@ -328,11 +396,11 @@
   }
 
   &.active {
-    background: linear-gradient(135deg, #06b6d4 0%, #67e8f9 55%, #ffffff 100%);
+    background: linear-gradient(135deg, #16a34a 0%, #4ade80 55%, #ffffff 100%);
     border-color: transparent;
-    color: #083344;
+    color: #052e16;
     font-weight: 700;
-    box-shadow: 0 2px 8px rgba(6, 182, 212, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    box-shadow: 0 2px 10px rgba(34, 197, 94, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
   }
 }
 
@@ -1841,21 +1909,55 @@
   }
 
   .movie-page__info {
-    padding: 15px;
+    padding: 12px;
+    border-radius: 12px;
   }
 
   .movie-page__info-layout {
-    flex-direction: row;   /* giữ ngang luôn cho gọn */
-    gap: 15px;
+    flex-direction: row;
+    gap: 11px;
   }
 
   .movie-page__poster img {
-    width: 100px;
-    height: 150px;
+    width: 76px;
+    height: 112px;
+    border-radius: 8px;
   }
 
   .movie-page__name {
-    font-size: 17px;
+    font-size: 15.5px;
+    margin-bottom: 3px;
+  }
+
+  .movie-page__origin {
+    font-size: 11.5px;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .movie-page__year {
+    font-size: 10.5px;
+    padding: 0 6px;
+  }
+
+  .movie-page__meta {
+    gap: 5px;
+
+    .badge {
+      padding: 3px 8px;
+      font-size: 10px;
+    }
+  }
+
+  .movie-page__desc-wrap {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .movie-page__desc {
+    font-size: 12px;
+    line-height: 1.45;
+    -webkit-line-clamp: 2;
   }
 
   .server-list {

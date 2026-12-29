@@ -8,7 +8,7 @@ import "swiper/css/effect-fade";
 import "swiper/css/effect-coverflow";
 import { EffectFade, EffectCoverflow } from "swiper/modules";
 import { useMovies } from "../../context/MoviesContext";
-import { FaPlay, FaInfoCircle, FaLayerGroup, FaClosedCaptioning } from "react-icons/fa";
+import { FaPlay, FaInfoCircle, FaClosedCaptioning, FaLayerGroup } from "react-icons/fa";
 import { formatLangBadge } from "../../utils/formatLang";
 import "./style.scss";
 
@@ -38,8 +38,13 @@ const MovieRow = () => {
         style={{
           position: "absolute",
           top: isMobile ? "25px" : "7%",
-          left: isMobile ? "0px" : isTablet ? "16px" : "60px",
-          width: isMobile ? "100%" : "600px",
+          left: isMobile ? "0px" : isTablet ? "28px" : "60px",
+          width: isMobile
+            ? "100%"
+            : isTablet
+            ? "calc(100% - 56px)"
+            : "600px",
+          maxWidth: isTablet ? "520px" : undefined,
           padding: isMobile ? "0 10px" : "0",
           zIndex: 9999,
         }}
@@ -54,30 +59,35 @@ const MovieRow = () => {
             <div className="skeleton-backdrop" />
 
             <div className="skeleton-layout">
-              {/* poster */}
-              <div className="skeleton-poster shimmer" />
-
-              {/* content */}
-              <div className="skeleton-content">
-                <div className="skeleton-title shimmer" />
-                <div className="skeleton-origin shimmer" />
-
-                <div className="skeleton-tags">
-                  <div className="tag shimmer" />
-                  <div className="tag shimmer" />
-                  <div className="tag shimmer" />
+              <div className="skeleton-left">
+                {/* poster (+ 2 poster 2 bên trên mobile coverflow) */}
+                <div className="skeleton-poster-stage">
+                  <div className="skeleton-poster skeleton-poster--side skeleton-poster--left shimmer" />
+                  <div className="skeleton-poster shimmer" />
+                  <div className="skeleton-poster skeleton-poster--side skeleton-poster--right shimmer" />
                 </div>
 
-                <div className="skeleton-desc">
-                  <div className="line shimmer" />
-                  <div className="line shimmer" />
-                  <div className="line shimmer short" />
-                </div>
+                {/* content */}
+                <div className="skeleton-content">
+                  <div className="skeleton-title shimmer" />
+                  <div className="skeleton-origin shimmer" />
 
-                <div className="skeleton-actions">
-                  <div className="skeleton-btn shimmer" />
-                  <div className="skeleton-btn skeleton-btn--secondary shimmer" />
+                  <div className="skeleton-tags">
+                    <div className="tag shimmer" />
+                    <div className="tag shimmer" />
+                  </div>
+
+                  <div className="skeleton-desc">
+                    <div className="line shimmer" />
+                    <div className="line shimmer" />
+                  </div>
                 </div>
+              </div>
+
+              {/* actions bên phải trên PC/laptop, căn giữa bên dưới trên tablet/mobile */}
+              <div className="skeleton-actions">
+                <div className="skeleton-btn shimmer" />
+                <div className="skeleton-btn skeleton-btn--secondary shimmer" />
               </div>
             </div>
           </div>
@@ -142,23 +152,19 @@ const MovieRow = () => {
                   <p className="mobile-origin">{activeMovie.origin_name}</p>
                 )}
 
-                {/* 2. Meta tags (Episode, Lang, Quality) đưa lên TRÊN nút bấm */}
+                {/* 2. Meta tags (TOP 8 + Episode | Lang) */}
                 <div className="mobile-meta">
+                  <span className="hero-top-badge">TOP 8</span>
                   {activeMovie.episode_current && (
-                    <span className="meta-tag episode-tag">
-                      <FaLayerGroup className="tag-icon" />
+                    <span className="hero-meta-item">
+                      <FaLayerGroup className="hero-meta-ep-icon" />
                       <span>{activeMovie.episode_current}</span>
                     </span>
                   )}
                   {activeMovie.lang && (
-                    <span className="meta-tag lang-tag">
-                      <FaClosedCaptioning className="tag-cc-icon" />
+                    <span className="hero-meta-item hero-meta-item--lang">
+                      <FaClosedCaptioning className="hero-meta-cc-icon" />
                       <span>{formatLangBadge(activeMovie.lang)}</span>
-                    </span>
-                  )}
-                  {activeMovie.quality && (
-                    <span className="meta-tag quality-tag">
-                      <span>{activeMovie.quality}</span>
                     </span>
                   )}
                 </div>

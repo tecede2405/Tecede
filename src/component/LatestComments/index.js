@@ -107,8 +107,20 @@ export default function LatestComments() {
               slidesPerView: 1.5,
               spaceBetween: 10,
             },
-            640: {
+            480: {
+              slidesPerView: 2.2,
+              spaceBetween: 10,
+            },
+            525: {
               slidesPerView: 2.5,
+              spaceBetween: 10,
+            },
+            640: {
+              slidesPerView: 2.8,
+              spaceBetween: 12,
+            },
+            768: {
+              slidesPerView: 3.5,
               spaceBetween: 12,
             },
             1024: {

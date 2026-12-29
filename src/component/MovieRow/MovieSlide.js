@@ -19,20 +19,6 @@ const MovieSlide = ({ movie }) => {
     if (movie?.path) initFav();
   }, [movie?.path, initFav]);
 
-  function Tag({ text, type }) {
-    if (!text) return null;
-    const isLang = type === "lang";
-    return (
-      <span className={`film-info-tag tag-${type}`}>
-        {isLang ? (
-          <FaClosedCaptioning className="tag-cc-icon" />
-        ) : (
-          <FaLayerGroup className="tag-ep-icon" />
-        )}
-        <span className="tag-text">{isLang ? formatLangBadge(text) : text}</span>
-      </span>
-    );
-  }
   return (
     <div className="cinemaHeroCard">
 
@@ -87,8 +73,19 @@ const MovieSlide = ({ movie }) => {
             </p>
 
             <div className="cinemaHeroCard__meta">
-              <Tag text={movie.episode_current} type="episode" />
-              <Tag text={movie.lang} type="lang" />
+              <span className="hero-top-badge">TOP 8</span>
+              {movie.episode_current && (
+                <span className="hero-meta-item">
+                  <FaLayerGroup className="hero-meta-ep-icon" />
+                  <span>{movie.episode_current}</span>
+                </span>
+              )}
+              {movie.lang && (
+                <span className="hero-meta-item hero-meta-item--lang">
+                  <FaClosedCaptioning className="hero-meta-cc-icon" />
+                  <span>{formatLangBadge(movie.lang)}</span>
+                </span>
+              )}
             </div>
 
             <p className="cinemaHeroCard__overview">

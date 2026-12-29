@@ -1036,7 +1036,6 @@ export default function FilmDetail() {
                   className={`server-pill ${idx === currentServer ? "active" : ""}`}
                   onClick={() => handleChangeServer(idx)}
                 >
-                  <MdOutlineStorage />
                   {s.display_name}
                 </button>
               ))}
@@ -1579,16 +1578,37 @@ export default function FilmDetail() {
                 </div>
                 <div className="movie-page__content">
                   <h2 className="movie-page__name">{movie.name}</h2>
+                  {(movie.origin_name || movie.year) && (
+                    <div className="movie-page__origin">
+                      {movie.year && (
+                        <span className="movie-page__year">{movie.year}</span>
+                      )}
+                      {movie.origin_name && (
+                        <span className="movie-page__origin-text">
+                          {movie.origin_name}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div className="movie-page__meta">
-                    <span className="badge bg-info">Số tập: {movie.episode_total || episodes.length}</span>
-                    <span className="badge bg-secondary ms-1">{movie.lang}</span>
+                    <span className="badge bg-info">
+                      Số tập: {movie.episode_total || episodes.length}
+                    </span>
+                    {movie.lang && (
+                      <span className="badge bg-secondary">{movie.lang}</span>
+                    )}
                     {movie.category?.map((cat, index) => (
-                      <span key={index} className="badge bg-dark ms-1">{cat.name}</span>
+                      <span key={index} className="badge bg-dark">
+                        {cat.name}
+                      </span>
                     ))}
                   </div>
-                  <p className="movie-page__desc mt-3">
-                    {movie.content?.replace(/<\/?[^>]+(>|$)/g, "").trim() || "Đang cập nhật nội dung phim..."}
-                  </p>
+                  <div className="movie-page__desc-wrap">
+                    <p className="movie-page__desc">
+                      {movie.content?.replace(/<\/?[^>]+(>|$)/g, "").trim() ||
+                        "Đang cập nhật nội dung phim..."}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
