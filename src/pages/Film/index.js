@@ -6,43 +6,12 @@ import { GoChevronLeft } from "react-icons/go";
 import { FaClosedCaptioning, FaLayerGroup, FaServer } from "react-icons/fa";
 import { formatLangBadge } from "../../utils/formatLang";
 import { getPageCache, setPageCache } from "../../utils/pageCache";
+import {
+  isBlockedFilmKeyword as isBlockedKeyword,
+  isHiddenFilmResult,
+  normalizeSearchText as normalizeText,
+} from "../../utils/blockedKeywords";
 import "./style.scss";
-
-const BLOCKED_KEYWORDS = ["18", "18+", "phim sex", "sex", "sexy", "adult", "xxx", "erotic", "porn", "hentai"];
-const HIDDEN_RESULT_KEYWORDS = [
-  "kim binh mai",
-  "nhuc bo doan",
-  "lieu trai chi di",
-  "phan kim lien",
-  "man thanh thap dai khoc hinh",
-];
-
-const normalizeText = (text) => {
-  if (!text || typeof text !== "string") return "";
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "d")
-    .toLowerCase()
-    .replace(/[-_]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-};
-
-const isBlockedKeyword = (text) => {
-  if (!text || typeof text !== "string") return false;
-  return BLOCKED_KEYWORDS.some((k) => text.toLowerCase().includes(k));
-};
-
-const isHiddenFilmResult = (film) => {
-  if (!film) return false;
-  const fields = [film.name, film.original_name, film.slug];
-  return fields.some((field) => {
-    const normalized = normalizeText(field);
-    return normalized && HIDDEN_RESULT_KEYWORDS.some((kw) => normalized.includes(kw));
-  });
-};
 
 // Rút gọn nhãn ngôn ngữ thống nhất cho cả 4 nguồn (KK, OF, NC, VM)
 const resolveLangLabel = (rawLang, fallbackName = "", langKey = null) => {

@@ -32,7 +32,7 @@ export default function LoadingScreen({ onFinish }) {
     <div className="loading-screen">
       <div className={`logo ${done ? "zoom-in" : ""}`}>
         <img
-          src="https://i.ibb.co/4gD4Ytw0/logo-gs.webp"
+          src="https://i.ibb.co/XP5rKQM/logo-tet.webp"
           alt="logo"
         />
         

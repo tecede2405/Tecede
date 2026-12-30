@@ -9,6 +9,7 @@ import ScrollToTop from "./component/ScrollToTop/index";
 import { TecedeYtPlayerProvider } from "./context/TecedeYtPlayerContext";
 import TecedeYtMiniPlayer from "./pages/YouTubePremium/components/TecedeYtMiniPlayer";
 import { subscribeUser } from "./utils/pushNotification";
+import { initGlobalClickSound } from "./utils/clickSound";
 import { lazyWithRetry, ChunkErrorBoundary } from "./utils/lazyWithRetry";
 
 // Lazy-loaded pages với tự động retry & reload an toàn khi rớt mạng hoặc có bản deploy mới
@@ -129,7 +130,10 @@ function App() {
       }
     }, 600);
 
+    const cleanupClickSound = initGlobalClickSound();
+
     return () => {
+      cleanupClickSound();
       clearTimeout(timer);
       clearTimeout(prefetchTimer);
     };

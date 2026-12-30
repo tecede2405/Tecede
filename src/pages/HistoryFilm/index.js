@@ -288,7 +288,13 @@ return (
         </div>
       ) : (
         <>
-          <div className="rounded-3 overflow-hidden shadow-lg" style={{ backgroundColor: "#111" }}>
+          <div
+            className="rounded-3 overflow-hidden shadow-lg"
+            style={{
+              backgroundColor: "rgba(17, 17, 25, 0.62)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+            }}
+          >
             <table 
               className="table table-dark table-borderless align-middle m-0" 
               style={{ 

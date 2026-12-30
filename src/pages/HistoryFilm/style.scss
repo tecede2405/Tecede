@@ -2,10 +2,10 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #07050f;
+  background-color: rgba(7, 5, 15, 0.24);
   background-image: 
-    radial-gradient(circle at 15% 50%, rgba(168, 85, 247, 0.08), transparent 30%),
-    radial-gradient(circle at 85% 30%, rgba(61, 220, 132, 0.05), transparent 30%);
+    radial-gradient(circle at 15% 50%, rgba(168, 85, 247, 0.06), transparent 30%),
+    radial-gradient(circle at 85% 30%, rgba(61, 220, 132, 0.04), transparent 30%);
 }
 
 .history-page > * {
@@ -54,10 +54,10 @@
   justify-content: center;
   align-items: center;
   padding: 20px;
-  background-color: #07050f;
+  background-color: rgba(7, 5, 15, 0.24);
   background-image: 
-    radial-gradient(circle at 15% 50%, rgba(168, 85, 247, 0.15), transparent 25%),
-    radial-gradient(circle at 85% 30%, rgba(61, 220, 132, 0.1), transparent 25%);
+    radial-gradient(circle at 15% 50%, rgba(168, 85, 247, 0.08), transparent 25%),
+    radial-gradient(circle at 85% 30%, rgba(61, 220, 132, 0.05), transparent 25%);
 }
 
 .wh404-overlay {

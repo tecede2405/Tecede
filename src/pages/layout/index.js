@@ -146,7 +146,79 @@ function Layout() {
 
   return (
     <>
-      <header className={`header ${isVip ? "header--vip-gold" : ""}`}>
+      <header className={`header header--tet ${isVip ? "header--vip-gold" : ""}`}>
+        <div className="header-tet-decor" aria-hidden="true">
+          {/* Pháo treo rải đều từ sau logo tới trước icon ngôi nhà */}
+          <span className="tet-firecracker tet-firecracker--left">
+            <span className="tet-firecracker__knot" />
+            <span className="tet-firecracker__cord">
+              <span className="tet-firecracker__tube tet-firecracker__tube--l" />
+              <span className="tet-firecracker__tube tet-firecracker__tube--r" />
+              <span className="tet-firecracker__tube tet-firecracker__tube--l" />
+              <span className="tet-firecracker__tube tet-firecracker__tube--r" />
+            </span>
+          </span>
+          <span className="tet-firecracker tet-firecracker--left-sm">
+            <span className="tet-firecracker__knot" />
+            <span className="tet-firecracker__cord">
+              <span className="tet-firecracker__tube tet-firecracker__tube--l" />
+              <span className="tet-firecracker__tube tet-firecracker__tube--r" />
+              <span className="tet-firecracker__tube tet-firecracker__tube--l" />
+            </span>
+          </span>
+
+          {/* Hoa mai vàng & hoa đào hồng */}
+          <svg className="tet-flower tet-flower--1" viewBox="0 0 24 24">
+            <g fill="#facc15">
+              <circle cx="12" cy="5.5" r="4" />
+              <circle cx="18.2" cy="10" r="4" />
+              <circle cx="15.8" cy="17.2" r="4" />
+              <circle cx="8.2" cy="17.2" r="4" />
+              <circle cx="5.8" cy="10" r="4" />
+            </g>
+            <circle cx="12" cy="12" r="2.6" fill="#dc2626" />
+          </svg>
+          <svg className="tet-flower tet-flower--2" viewBox="0 0 24 24">
+            <g fill="#fda4af">
+              <circle cx="12" cy="5.5" r="4" />
+              <circle cx="18.2" cy="10" r="4" />
+              <circle cx="15.8" cy="17.2" r="4" />
+              <circle cx="8.2" cy="17.2" r="4" />
+              <circle cx="5.8" cy="10" r="4" />
+            </g>
+            <circle cx="12" cy="12" r="2.6" fill="#fde047" />
+          </svg>
+          <svg className="tet-flower tet-flower--3" viewBox="0 0 24 24">
+            <g fill="#fde047">
+              <circle cx="12" cy="5.5" r="4" />
+              <circle cx="18.2" cy="10" r="4" />
+              <circle cx="15.8" cy="17.2" r="4" />
+              <circle cx="8.2" cy="17.2" r="4" />
+              <circle cx="5.8" cy="10" r="4" />
+            </g>
+            <circle cx="12" cy="12" r="2.6" fill="#b91c1c" />
+          </svg>
+          <svg className="tet-flower tet-flower--4" viewBox="0 0 24 24">
+            <g fill="#fb7185">
+              <circle cx="12" cy="5.5" r="4" />
+              <circle cx="18.2" cy="10" r="4" />
+              <circle cx="15.8" cy="17.2" r="4" />
+              <circle cx="8.2" cy="17.2" r="4" />
+              <circle cx="5.8" cy="10" r="4" />
+            </g>
+            <circle cx="12" cy="12" r="2.6" fill="#fef08a" />
+          </svg>
+          <svg className="tet-flower tet-flower--5" viewBox="0 0 24 24">
+            <g fill="#facc15">
+              <circle cx="12" cy="5.5" r="4" />
+              <circle cx="18.2" cy="10" r="4" />
+              <circle cx="15.8" cy="17.2" r="4" />
+              <circle cx="8.2" cy="17.2" r="4" />
+              <circle cx="5.8" cy="10" r="4" />
+            </g>
+            <circle cx="12" cy="12" r="2.6" fill="#dc2626" />
+          </svg>
+        </div>
         {isVip && <div className="header-vip-shine" />}
         <div className="header__left">
           <button
@@ -156,7 +228,7 @@ function Layout() {
             {showTabbar ? <FaTimes /> : <FaBars />}
           </button>
           <img
-            src="https://i.ibb.co/4gD4Ytw0/logo-gs.webp"
+            src="https://i.ibb.co/XP5rKQM/logo-tet.webp"
             alt="logo-Page"
             className="header__image"
             onClick={() => navigate("/")}
@@ -418,6 +490,117 @@ function Layout() {
             <EventThemeCanvas theme={activeTheme} isEnabled={isEffectEnabled} />
           )}
         </>
+      )}
+
+      {/* NHÁNH MAI VÀNG & ĐÈN LỒNG GÓC PHẢI DƯỚI HEADER */}
+      {!isWatchPage && !isAdminPage && (
+        <div className="tet-branches" aria-hidden="true">
+          <svg
+            className="tet-branch tet-branch--right"
+            viewBox="0 0 280 220"
+            fill="none"
+          >
+            <defs>
+              <radialGradient id="tetLanternGrad1" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" stopColor="#fca5a5" />
+                <stop offset="45%" stopColor="#ef4444" />
+                <stop offset="100%" stopColor="#991b1b" />
+              </radialGradient>
+              <radialGradient id="tetLanternGrad2" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" stopColor="#f87171" />
+                <stop offset="50%" stopColor="#dc2626" />
+                <stop offset="100%" stopColor="#7f1d1d" />
+              </radialGradient>
+              <g id="mai-flower">
+                <circle cx="0" cy="-6.5" r="4.5" />
+                <circle cx="6.2" cy="-2" r="4.5" />
+                <circle cx="3.8" cy="5.3" r="4.5" />
+                <circle cx="-3.8" cy="5.3" r="4.5" />
+                <circle cx="-6.2" cy="-2" r="4.5" />
+                <circle cx="0" cy="0" r="2.4" fill="#b45309" />
+              </g>
+            </defs>
+
+            {/* Cành mai chính & nhánh phụ uốn lượn */}
+            <path
+              d="M286 12 C238 20, 196 36, 146 40 C112 43, 86 30, 58 18"
+              stroke="#5c3a28"
+              strokeWidth="4.8"
+              strokeLinecap="round"
+            />
+            <path
+              d="M224 24 C198 48, 178 68, 148 82"
+              stroke="#5c3a28"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M254 18 C242 46, 232 66, 212 84"
+              stroke="#5c3a28"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+            />
+            <path
+              d="M174 37 C154 20, 134 12, 114 10"
+              stroke="#5c3a28"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+
+            {/* Đèn lồng 1 (trái) */}
+            <g className="tet-branch-lantern">
+              <line x1="196" y1="42" x2="196" y2="96" stroke="#facc15" strokeWidth="1.5" />
+              <rect x="191" y="94" width="10" height="3.5" rx="1.5" fill="#facc15" />
+              <ellipse cx="196" cy="110" rx="14" ry="13" fill="url(#tetLanternGrad1)" stroke="#facc15" strokeWidth="1.2" />
+              <ellipse cx="196" cy="110" rx="7" ry="13" stroke="#fca5a5" strokeOpacity="0.45" strokeWidth="0.9" fill="none" />
+              <rect x="191" y="122" width="10" height="3.5" rx="1.5" fill="#facc15" />
+              <line x1="196" y1="125" x2="196" y2="144" stroke="#facc15" strokeWidth="1.8" />
+              <line x1="193.5" y1="126" x2="192.5" y2="141" stroke="#dc2626" strokeWidth="1.1" />
+              <line x1="198.5" y1="126" x2="199.5" y2="141" stroke="#dc2626" strokeWidth="1.1" />
+            </g>
+
+            {/* Đèn lồng 2 (phải, treo thấp hơn) */}
+            <g className="tet-branch-lantern tet-branch-lantern--2">
+              <line x1="252" y1="22" x2="252" y2="136" stroke="#facc15" strokeWidth="1.6" />
+              <rect x="246" y="134" width="12" height="4" rx="1.5" fill="#facc15" />
+              <ellipse cx="252" cy="152" rx="16" ry="15" fill="url(#tetLanternGrad2)" stroke="#facc15" strokeWidth="1.3" />
+              <ellipse cx="252" cy="152" rx="8" ry="15" stroke="#fca5a5" strokeOpacity="0.45" strokeWidth="1" fill="none" />
+              <rect x="246" y="166" width="12" height="4" rx="1.5" fill="#facc15" />
+              <line x1="252" y1="170" x2="252" y2="192" stroke="#facc15" strokeWidth="2" />
+              <line x1="249" y1="171" x2="248" y2="188" stroke="#dc2626" strokeWidth="1.2" />
+              <line x1="255" y1="171" x2="256" y2="188" stroke="#dc2626" strokeWidth="1.2" />
+            </g>
+
+            {/* Chùm hoa mai rực rỡ nhiều tầng */}
+            <use href="#mai-flower" transform="translate(262 18) scale(1.1)" fill="#fde047" />
+            <use href="#mai-flower" transform="translate(242 28) scale(0.9)" fill="#facc15" />
+            <use href="#mai-flower" transform="translate(226 16) scale(0.75)" fill="#fef08a" />
+            <use href="#mai-flower" transform="translate(216 38) scale(1.15)" fill="#facc15" />
+            <use href="#mai-flower" transform="translate(244 52) scale(0.85)" fill="#fde047" />
+            <use href="#mai-flower" transform="translate(224 68) scale(0.95)" fill="#fef08a" />
+            <use href="#mai-flower" transform="translate(206 84) scale(0.7)" fill="#facc15" />
+            <use href="#mai-flower" transform="translate(194 26) scale(0.85)" fill="#fde047" />
+            <use href="#mai-flower" transform="translate(182 48) scale(1.05)" fill="#facc15" />
+            <use href="#mai-flower" transform="translate(168 68) scale(0.8)" fill="#fef08a" />
+            <use href="#mai-flower" transform="translate(152 80) scale(0.9)" fill="#fde047" />
+            <use href="#mai-flower" transform="translate(156 32) scale(1.1)" fill="#fde047" />
+            <use href="#mai-flower" transform="translate(138 18) scale(0.75)" fill="#facc15" />
+            <use href="#mai-flower" transform="translate(122 40) scale(0.95)" fill="#fef08a" />
+            <use href="#mai-flower" transform="translate(106 24) scale(0.8)" fill="#facc15" />
+            <use href="#mai-flower" transform="translate(92 36) scale(0.9)" fill="#fde047" />
+            <use href="#mai-flower" transform="translate(72 24) scale(0.7)" fill="#fef08a" />
+
+            {/* Nụ mai & lá non */}
+            <circle cx="54" cy="18" r="3" fill="#facc15" />
+            <circle cx="112" cy="10" r="2.8" fill="#fde047" />
+            <circle cx="136" cy="84" r="3" fill="#facc15" />
+            <circle cx="234" cy="82" r="2.8" fill="#fde047" />
+            <circle cx="268" cy="36" r="3.2" fill="#fef08a" />
+            <circle cx="174" cy="14" r="2.6" fill="#facc15" />
+            <ellipse cx="204" cy="54" rx="5.5" ry="2.4" transform="rotate(-24 204 54)" fill="#65a30d" />
+            <ellipse cx="140" cy="52" rx="5.5" ry="2.4" transform="rotate(18 140 52)" fill="#4d7c0f" />
+          </svg>
+        </div>
       )}
 
       <div className="layout-main">

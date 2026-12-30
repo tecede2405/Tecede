@@ -113,11 +113,10 @@
 }
 
 .filter-panel-inner {
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(15, 23, 42, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
   padding: 20px 22px;
-  backdrop-filter: blur(16px);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   box-sizing: border-box;
 }

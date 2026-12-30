@@ -10,10 +10,10 @@
 
 .toplist-container {
   display: flex;
-  background: rgba(18, 18, 25, 0.6);
+  background: rgba(18, 18, 25, 0.24);
   border-radius: 12px;
   padding: 24px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   
   /* Mobile: Stack dọc: Donate trên, Phim dưới */
   @media (max-width: 768px) {

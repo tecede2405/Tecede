@@ -17,6 +17,187 @@
     z-index: 1000;
     transition: all 0.3s ease;
 
+    /* PHONG CÁCH TẾT: ĐỎ NHUNG + VÀNG MAI + ĐÈN LỒNG NHẸ */
+    &.header--tet {
+        background: linear-gradient(90deg, #100407 0%, #1c060c 36%, #130508 72%, #0b0306 100%);
+        border-bottom: 1px solid rgba(250, 204, 21, 0.22);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(250, 204, 21, 0.08);
+
+        .header__left,
+        .header__right {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hamburger-btn {
+            color: #fde68a;
+        }
+
+        .header__right {
+            .nav-icons .nav-icon,
+            .action-icons .act-icon {
+                color: #d6b8b0;
+
+                &:hover,
+                &.active {
+                    color: #facc15;
+                    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.65));
+                }
+
+                &.active::after {
+                    background: linear-gradient(90deg, #ef4444, #facc15, #ef4444);
+                    box-shadow: 0 0 10px rgba(250, 204, 21, 0.75);
+                }
+            }
+        }
+    }
+
+    .header-tet-decor {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 225px;
+        right: 380px;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 1;
+
+        .tet-firecracker {
+            position: absolute;
+            top: 2px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transform-origin: top center;
+            animation: tet-lantern-swing 4.4s ease-in-out infinite;
+
+            &--left {
+                left: 2%;
+            }
+
+            &--left-sm {
+                left: 82%;
+                animation-delay: -2.2s;
+
+                .tet-firecracker__cord {
+                    height: 30px;
+                }
+            }
+
+            &__knot {
+                width: 8px;
+                height: 8px;
+                background: linear-gradient(135deg, #fde047, #d97706);
+                border: 1px solid #fef08a;
+                border-radius: 2px;
+                transform: rotate(45deg);
+                box-shadow: 0 0 6px rgba(250, 204, 21, 0.55);
+            }
+
+            &__cord {
+                position: relative;
+                width: 2px;
+                height: 36px;
+                margin-top: 1px;
+                background: linear-gradient(to bottom, #facc15, #dc2626);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: space-evenly;
+            }
+
+            &__tube {
+                width: 11px;
+                height: 5px;
+                border-radius: 1.5px;
+                background: linear-gradient(90deg, #facc15 0%, #dc2626 24%, #ef4444 76%, #facc15 100%);
+                box-shadow: 0 1px 4px rgba(220, 38, 38, 0.6);
+
+                &--l {
+                    transform: translateX(-5px) rotate(-26deg);
+                }
+
+                &--r {
+                    transform: translateX(5px) rotate(26deg);
+                }
+            }
+        }
+
+        .tet-flower {
+            position: absolute;
+            pointer-events: none;
+            opacity: 0.8;
+            animation: tet-flower-float 6.5s ease-in-out infinite;
+
+            &--1 {
+                width: 15px;
+                height: 15px;
+                top: 10px;
+                left: 16%;
+            }
+
+            &--2 {
+                width: 13px;
+                height: 13px;
+                bottom: 11px;
+                left: 32%;
+                animation-delay: -1.3s;
+            }
+
+            &--3 {
+                width: 13px;
+                height: 13px;
+                top: 13px;
+                left: 49%;
+                animation-delay: -2.4s;
+            }
+
+            &--4 {
+                width: 14px;
+                height: 14px;
+                bottom: 10px;
+                left: 66%;
+                animation-delay: -3.2s;
+            }
+
+            &--5 {
+                width: 12px;
+                height: 12px;
+                top: 12px;
+                left: 93%;
+                animation-delay: -4.1s;
+            }
+        }
+
+        @media (max-width: 900px) {
+            display: none;
+        }
+    }
+
+    @keyframes tet-lantern-swing {
+        0%, 100% {
+            transform: rotate(-3.5deg);
+        }
+        50% {
+            transform: rotate(3.5deg);
+        }
+    }
+
+    @keyframes tet-flower-float {
+        0% {
+            opacity: 0.55;
+            transform: translate3d(0, 0, 0) rotate(0deg) scale(0.92);
+        }
+        50% {
+            opacity: 0.95;
+            transform: translate3d(6px, -4px, 0) rotate(180deg) scale(1.16);
+        }
+        100% {
+            opacity: 0.55;
+            transform: translate3d(0, 0, 0) rotate(360deg) scale(0.92);
+        }
+    }
+
     /* PHONG CÁCH GOLD NHẸ + HIỆU ỨNG KÍNH SHINE CHO ADMIN/PREMIUM */
     &.header--vip-gold {
         border-bottom: 1px solid rgba(234, 179, 8, 0.22);
@@ -72,7 +253,6 @@
 
     &__image {
         width: 175px;
-        margin-left: 5px;
         height: auto;
         cursor: pointer;
     }
@@ -820,5 +1000,73 @@
     }
     30%, 100% {
         left: 200%;
+    }
+}
+
+
+/* ================= NHÁNH MAI VÀNG & ĐÈN LỒNG GÓC PHẢI DƯỚI HEADER ================= */
+.tet-branches {
+    position: fixed;
+    top: 68px;
+    left: 0;
+    right: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 998;
+
+    .tet-branch {
+        position: absolute;
+        top: 0;
+        pointer-events: none;
+        will-change: transform;
+        backface-visibility: hidden;
+
+        &--right {
+            right: 0;
+            width: 265px;
+            height: auto;
+            transform-origin: top right;
+            animation: tet-branch-sway-right 5.8s ease-in-out infinite;
+        }
+    }
+
+    .tet-branch-lantern {
+        transform-origin: 196px 42px;
+        animation: tet-branch-lantern-swing 4.2s ease-in-out infinite;
+
+        &--2 {
+            transform-origin: 252px 22px;
+            animation-delay: -2.1s;
+        }
+    }
+
+    @media (max-width: 900px) {
+        .tet-branch--right {
+            width: 170px;
+        }
+    }
+
+    @media (max-width: 540px) {
+        .tet-branch--right {
+            width: 120px;
+        }
+    }
+}
+
+@keyframes tet-branch-sway-right {
+    0%, 100% {
+        transform: rotate(1.5deg);
+    }
+    50% {
+        transform: rotate(-2.2deg);
+    }
+}
+
+@keyframes tet-branch-lantern-swing {
+    0%, 100% {
+        transform: rotate(-3deg);
+    }
+    50% {
+        transform: rotate(3deg);
     }
 }

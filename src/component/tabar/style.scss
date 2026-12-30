@@ -1,9 +1,9 @@
 /* ===== BASE CONTAINER ===== */
 .tabbar {
-  background: #090610; // Đổi sang tone tím đen cực sâu mượt mà
-  border-right: 1px solid rgba(147, 51, 234, 0.15); // Chỉ giữ viền phải phân cách
+  background: linear-gradient(180deg, #0b0305 0%, #120508 50%, #080204 100%);
+  border-right: 1px solid rgba(250, 204, 21, 0.16);
   border-radius: 0;
-  color: #a1a1aa;
+  color: #e2e8f0;
   width: 200px;
   display: flex;
   flex-direction: column;
@@ -89,11 +89,11 @@
     background: transparent; 
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(168, 85, 247, 0.2); 
+    background: rgba(250, 204, 21, 0.2);
     border-radius: 99px;
     
     &:hover {
-      background: rgba(168, 85, 247, 0.5); 
+      background: rgba(250, 204, 21, 0.45);
     }
   }
 }
@@ -109,7 +109,7 @@
   width: 100%;
   background: transparent;
   border: none;
-  color: #d4d4d8;
+  color: #f1f5f9;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -120,21 +120,21 @@
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.03);
-    color: #fff;
+    background: rgba(250, 204, 21, 0.06);
+    color: #fef08a;
   }
 }
 
 /* Trạng thái Hoạt động (Được mở ra giống "Thể loại nhạc" trong ảnh) */
 .tab-parent button.active-btn {
-  background: rgba(147, 51, 234, 0.15); // Nền tím mờ huyền ảo
-  color: #fff;
+  background: rgba(239, 68, 68, 0.16);
+  color: #facc15;
   font-weight: 600;
 
 
 
   .title svg {
-    color: #a855f7; // Icon sáng lên theo màu chủ đạo
+    color: #facc15;
   }
 }
 
@@ -147,7 +147,7 @@
   
   svg {
     font-size: 16px;
-    color: #71717a;
+    color: #cbd5e1;
     transition: color 0.2s ease;
     flex-shrink: 0;
   }
@@ -155,7 +155,7 @@
 
 .arrow {
   font-size: 16px;
-  color: #71717a;
+  color: #94a3b8;
 }
 
 /* ===== DANH SÁCH CON (TAB-CHILD) ===== */
@@ -165,7 +165,7 @@
   margin-left: 20px;
   margin-top: 6px;
   display: none;
-  border-left: 1px solid rgba(255, 255, 255, 0.06); // Đường gióng dọc mảnh tinh tế
+  border-left: 1px solid rgba(250, 204, 21, 0.14);
 }
 
 .tab-parent.open .tab-child {
@@ -195,19 +195,19 @@
   display: block;
   padding: 8px 12px;
   border-radius: 8px;
-  color: #71717a; // Màu chữ trầm mặc định cho text con
+  color: #cbd5e1;
   text-decoration: none;
   font-size: 12px !important;
   transition: all 0.2s ease;
 
   &:hover {
-    color: #e4e4e7;
-    padding-left: 16px; // Hiệu ứng dịch sang phải nhẹ khi hover vào text con
+    color: #fef08a;
+    padding-left: 16px;
   }
 
   /* Khi Route trùng khớp trang hiện tại đang xem */
   &.active {
-    color: #a855f7;
+    color: #facc15;
     font-weight: 500;
   }
 }
@@ -219,24 +219,24 @@
   align-items: center;
   padding: 12px 14px;
   border-radius: 12px;
-  color: #d4d4d8;
+  color: #f1f5f9;
   text-decoration: none;
   font-size: 14px;
   position: relative;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.03);
-    color: #fff;
+    background: rgba(250, 204, 21, 0.06);
+    color: #fef08a;
   }
 
   &.active {
-    background: rgba(147, 51, 234, 0.15);
-    color: #fff;
+    background: rgba(239, 68, 68, 0.16);
+    color: #facc15;
     font-weight: 600;
 
     .title svg {
-      color: #a855f7;
+      color: #facc15;
     }
   }
 }

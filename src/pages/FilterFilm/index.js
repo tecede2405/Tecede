@@ -6,15 +6,9 @@ import { IoFilterSharp } from "react-icons/io5";
 import { MdClear } from "react-icons/md";
 import { FaClosedCaptioning, FaLayerGroup } from "react-icons/fa";
 import { formatLangBadge } from "../../utils/formatLang";
+import { isBlockedFilmKeyword as isBlocked, isHiddenFilmResult } from "../../utils/blockedKeywords";
 import Swal from "sweetalert2";
 import "./style.scss";
-
-const BLOCKED_KEYWORDS = ["18", "18+", "phim sex", "sex", "sexy", "adult", "xxx", "erotic", "porn", "hentai", "phim-18"];
-
-const isBlocked = (text) => {
-  if (!text) return false;
-  return BLOCKED_KEYWORDS.some((k) => text.toLowerCase().includes(k));
-};
 
 export default function FilterFilm() {
   const navigate = useNavigate();
@@ -136,10 +130,12 @@ export default function FilterFilm() {
       const ogImages = data.data?.seoOnPage?.og_image || [];
 
       // Gắn full_image_path cho từng phim dựa trên chỉ số
-      items = items.map((item, index) => ({
-        ...item,
-        full_image_path: ogImages[index] || item.poster_url || item.thumb_url,
-      }));
+      items = items
+        .map((item, index) => ({
+          ...item,
+          full_image_path: ogImages[index] || item.poster_url || item.thumb_url,
+        }))
+        .filter((item) => !isHiddenFilmResult(item));
 
       setResults(items);
 
